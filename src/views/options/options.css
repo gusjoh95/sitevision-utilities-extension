@@ -4,7 +4,7 @@
 
 /* Wrapper sections need full width; default form shrinks to content */
 #options-form {
-  display: block;
+  row-gap: 0;
 }
 
 #footer-wrapper {

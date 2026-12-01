@@ -44,6 +44,14 @@
   --icon-source: url('../icons/bootstrap/search.svg');
 }
 
+.icon--sort-down {
+  --icon-source: url('../icons/bootstrap/sort-down.svg');
+}
+
+.icon--sort-up {
+  --icon-source: url('../icons/bootstrap/sort-up.svg');
+}
+
 .icon--text-wrap {
   --icon-source: url('../icons/bootstrap/text-wrap.svg');
 }

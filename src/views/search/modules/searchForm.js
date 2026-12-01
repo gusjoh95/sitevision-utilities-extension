@@ -1,4 +1,5 @@
 import { dom, i18n } from '../../../api/index.js';
+import { initSortFields } from './sortFields.js';
 
 /** @param {import('../../../api/types.js').ModelVersion} initialVersion */
 export function initSearchForm(initialVersion) {
@@ -21,6 +22,7 @@ export function initSearchForm(initialVersion) {
   /** @type {HTMLInputElement} */
   const offlineInput = dom.getRequiredElement('input[name="version"][value="0"]');
   const versionInputs = [onlineInput, offlineInput];
+  const sorting = initSortFields();
 
   onlineInput.checked = initialVersion === '1';
   offlineInput.checked = initialVersion === '0';
@@ -38,13 +40,14 @@ export function initSearchForm(initialVersion) {
     return offlineInput.checked ? '0' : '1';
   }
 
-  /** @param {{ busy: boolean, targetLost: boolean }} state */
-  function updateControls({ busy, targetLost }) {
+  /** @param {{ busy: boolean, targetLost: boolean, indexesReady: boolean }} state */
+  function updateControls({ busy, targetLost, indexesReady }) {
     for (const input of [...versionInputs, queryInput, filterInput, fieldsInput, limitSelect]) {
       input.disabled = busy || targetLost;
     }
-    indexSelect.disabled = busy || targetLost || indexSelect.options.length <= 1;
-    submitButton.disabled = busy || targetLost || !indexSelect.value;
+    sorting.fieldset.disabled = busy || targetLost;
+    indexSelect.disabled = busy || targetLost || !indexesReady || indexSelect.options.length <= 1;
+    submitButton.disabled = busy || targetLost || !indexesReady || !indexSelect.value;
   }
 
   function resetIndexes() {
@@ -57,10 +60,13 @@ export function initSearchForm(initialVersion) {
     indexSelect.append(placeholder);
   }
 
-  /** @param {unknown} data */
-  function populateIndexes(data) {
+  /**
+   * @param {unknown} data
+   * @param {string} preferredIndexId
+   */
+  function populateIndexes(data, preferredIndexId) {
     if (!Array.isArray(data)) throw new Error(i18n.getMessage('search_invalidIndexes'));
-    const defaultName = getVersion() === '0' ? 'Offline' : 'Online';
+    let onlineIndexId = '';
     for (const node of data) {
       if (
         node &&
@@ -72,10 +78,14 @@ export function initSearchForm(initialVersion) {
         option.value = node.id;
         option.textContent = `${node.name} (${node.id})`;
         indexSelect.append(option);
-        if (node.name === defaultName) indexSelect.value = node.id;
+        if (node.name === 'Online') onlineIndexId = node.id;
       }
     }
     if (indexSelect.options.length === 1) throw new Error(i18n.getMessage('search_noIndexes'));
+    const preferredIndex = preferredIndexId
+      ? Array.from(indexSelect.options).find((option) => option.value === preferredIndexId)
+      : null;
+    indexSelect.value = preferredIndex?.value ?? onlineIndexId;
   }
 
   /** @returns {import('../../../api/types.js').SearchOptions | null} */
@@ -87,7 +97,7 @@ export function initSearchForm(initialVersion) {
       return null;
     }
     const limit = Number(limitSelect.value);
-    if (![10, 25, 50, 100].includes(limit)) {
+    if (![10, 25, 50, 100, 500].includes(limit)) {
       limitSelect.setCustomValidity(i18n.getMessage('search_invalidLimit'));
       limitSelect.reportValidity();
       return null;
@@ -97,11 +107,14 @@ export function initSearchForm(initialVersion) {
       .split(',')
       .map((field) => field.trim())
       .filter(Boolean);
+    const sortFields = sorting.getRules();
+    if (!sortFields) return null;
     return {
       query,
       limit,
       ...(filterQuery ? { filterQuery } : {}),
       ...(fields.length ? { fields } : {}),
+      ...(sortFields.length ? { sortFields } : {}),
     };
   }
 

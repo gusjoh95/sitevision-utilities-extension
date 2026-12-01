@@ -49,8 +49,29 @@
   "search_limit": {
     "message": "Limit"
   },
+  "search_sort": {
+    "message": "Sorting"
+  },
+  "search_sortHelp": {
+    "message": "The first field sorts the results. Later fields break ties."
+  },
+  "search_addSort": {
+    "message": "Add sort field"
+  },
+  "search_sortField": {
+    "message": "Index field"
+  },
+  "search_sortDescending": {
+    "message": "Descending sort"
+  },
+  "search_removeSort": {
+    "message": "Remove sort field"
+  },
+  "search_sortFieldRequired": {
+    "message": "Enter a field to sort by."
+  },
   "search_invalidLimit": {
-    "message": "Select a limit of 10, 25, 50 or 100."
+    "message": "Select a valid limit."
   },
   "search_invalidResults": {
     "message": "The search endpoint returned an unexpected response; expected an array of hits."

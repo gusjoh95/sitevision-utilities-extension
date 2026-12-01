@@ -7,7 +7,7 @@ export async function initSearchView() {
   const { origin, anchorTabId, siteId, version } = getCurrentState();
   const controls = initSearchForm(version);
   const results = initSearchResults();
-  const state = { busy: false, targetLost: false };
+  const state = { busy: false, targetLost: false, indexesReady: false };
 
   function updateControls() {
     controls.updateControls(state);
@@ -15,8 +15,9 @@ export async function initSearchView() {
 
   async function loadIndexes() {
     if (state.busy || state.targetLost) return;
+    const preferredIndexId = controls.indexSelect.value;
+    state.indexesReady = false;
     state.busy = true;
-    controls.resetIndexes();
     updateControls();
     results.showPending('search_loadingIndexes');
     try {
@@ -31,7 +32,9 @@ export async function initSearchView() {
         { spinnerEl: results.spinnerElement, delayMs: 250 }
       );
       if (state.targetLost) return;
-      controls.populateIndexes(data);
+      controls.resetIndexes();
+      controls.populateIndexes(data, preferredIndexId);
+      state.indexesReady = true;
       results.clearResults();
     } catch (error) {
       if (!state.targetLost) results.showError(error);
@@ -44,6 +47,7 @@ export async function initSearchView() {
   controls.form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (state.busy || state.targetLost || !controls.indexSelect.value) return;
+    if (!state.indexesReady) return;
     const options = controls.getSearchOptions();
     if (!options) return;
     const indexId = controls.indexSelect.value;

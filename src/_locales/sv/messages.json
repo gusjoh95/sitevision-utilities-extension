@@ -49,8 +49,29 @@
   "search_limit": {
     "message": "Max antal träffar"
   },
+  "search_sort": {
+    "message": "Sortering"
+  },
+  "search_sortHelp": {
+    "message": "Första fältet styr sorteringen. Nästa fält används när värdena är lika."
+  },
+  "search_addSort": {
+    "message": "Lägg till sorteringsfält"
+  },
+  "search_sortField": {
+    "message": "Indexfält"
+  },
+  "search_sortDescending": {
+    "message": "Fallande sortering"
+  },
+  "search_removeSort": {
+    "message": "Ta bort sorteringsfält"
+  },
+  "search_sortFieldRequired": {
+    "message": "Ange ett fält att sortera på."
+  },
   "search_invalidLimit": {
-    "message": "Välj max 10, 25, 50 eller 100 träffar."
+    "message": "Välj ett giltigt maxantal träffar."
   },
   "search_invalidResults": {
     "message": "Sökendpointen returnerade ett oväntat svar; en array med träffar förväntades."

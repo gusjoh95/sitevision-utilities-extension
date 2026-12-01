@@ -43,7 +43,6 @@ export async function initButtons(getPropertiesText, navigateToNode) {
    * @param {boolean} isActive
    */
   function applyWrapState(isActive) {
-    wrapBtn.classList.toggle('active', isActive);
     wrapBtn.setAttribute('aria-pressed', String(isActive));
     preElem.classList.toggle('wrap', isActive);
   }
@@ -55,7 +54,6 @@ export async function initButtons(getPropertiesText, navigateToNode) {
   function applyVersionState(version) {
     const isOnline = version === '1';
     versionToggleBtn.setAttribute('aria-pressed', String(isOnline));
-    versionToggleBtn.classList.toggle('active', isOnline);
   }
 
   /**
@@ -109,7 +107,7 @@ export async function initButtons(getPropertiesText, navigateToNode) {
   });
 
   wrapBtn.addEventListener('click', async () => {
-    const isActive = !wrapBtn.classList.contains('active');
+    const isActive = wrapBtn.getAttribute('aria-pressed') !== 'true';
     applyWrapState(isActive);
 
     try {

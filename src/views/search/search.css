@@ -3,20 +3,56 @@ body {
   width: unset;
 }
 
-#search-query,
-#search-filter,
-#search-fields {
-  font-family: var(--mono-font-family);
-}
-
-#search-form,
-#search-form label:has(textarea) {
+#search-sort {
+  display: grid;
+  justify-items: start;
+  gap: var(--spacing-sm);
   width: 100%;
 }
 
-#search-form .search-text-field {
+#search-sort-help,
+#search-sort-rows {
+  margin: 0;
+}
+
+#search-sort-rows {
+  padding-inline-start: 1.5em;
+  gap: var(--spacing-sm);
+  display: flex;
+  padding-inline-start: 1.5em;
+  width: 100%;
   flex-direction: column;
-  align-items: flex-start;
-  max-width: unset;
-  width: 100%;
+}
+
+#search-sort-rows:empty {
+  display: none;
+}
+
+.search-sort-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.search-sort-row button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.search-sort-direction[aria-pressed='false'] .icon--sort-down,
+.search-sort-direction[aria-pressed='true'] .icon--sort-up {
+  display: none;
+}
+
+.search-sort-remove span {
+  width: 1rem;
+  line-height: 1rem;
+}
+
+.search-sort-row label {
+  flex: 1;
+  max-width: none;
+  min-width: 0;
 }

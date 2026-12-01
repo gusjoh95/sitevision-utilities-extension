@@ -9,7 +9,7 @@
 
   <body>
     <div id="app">
-      <div id="header-buttons-wrapper" class="button-collection">
+      <div id="header-buttons-wrapper" class="flex-row button-collection">
         <button
           id="find-login"
           type="button"
@@ -120,7 +120,7 @@
       </div>
       <div id="session-params-wrapper">
         <h2 data-i18n="common_sessionParameters"></h2>
-        <form id="session-params-form">
+        <div id="session-params-form">
           <label>
             <input type="checkbox" disabled id="toggle-profiling" />
             ?profiling=true
@@ -136,7 +136,7 @@
             <input type="checkbox" disabled id="toggle-slimrender" />
             ?slimRender=true
           </label>
-        </form>
+        </div>
       </div>
       <div id="cookie-consent-wrapper">
         <h2 data-i18n="popup_consentCookie"></h2>

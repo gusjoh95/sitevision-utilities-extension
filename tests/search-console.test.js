@@ -2,72 +2,105 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-test('search console loads indexes and sends queries through the target tab', async () => {
-  const messages = JSON.parse(
-    await readFile(new URL('../src/_locales/en/messages.json', import.meta.url))
+const messages = JSON.parse(
+  await readFile(new URL('../src/_locales/en/messages.json', import.meta.url))
+);
+
+class Element {
+  constructor() {
+    this.disabled = false;
+    this.textContent = '';
+    this.value = '';
+    this.handlers = {};
+    this.classList = { add() {}, remove() {} };
+  }
+
+  addEventListener(type, handler) {
+    this.handlers[type] = handler;
+  }
+
+  setCustomValidity(message) {
+    this.validityMessage = message;
+  }
+
+  reportValidity() {}
+
+  focus() {}
+}
+
+class Select extends Element {
+  constructor() {
+    super();
+    this.options = [];
+  }
+
+  replaceChildren() {
+    this.options = [];
+    this.value = '';
+  }
+
+  append(option) {
+    this.options.push(option);
+  }
+}
+
+async function createSearchHarness(t) {
+  const originals = new Map(
+    ['window', 'document', 'browser', 'fetch'].map((name) => [
+      name,
+      Object.getOwnPropertyDescriptor(globalThis, name),
+    ])
   );
-  const requests = [];
-  let responseStatus = 200;
-  let searchResponse = [{ id: '12.abc', title: 'Result' }];
-  let targetListener;
-  let removedListener;
-  let beforeTabAccess = () => {};
   const windowHandlers = {};
-
-  class Element {
-    constructor() {
-      this.disabled = false;
-      this.textContent = '';
-      this.value = '';
-      this.handlers = {};
-      this.classList = { add() {}, remove() {} };
+  t.after(() => {
+    try {
+      windowHandlers.pagehide?.();
+    } finally {
+      for (const [name, descriptor] of originals) {
+        if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+        else delete globalThis[name];
+      }
     }
+  });
 
-    addEventListener(type, handler) {
-      this.handlers[type] = handler;
-    }
-
-    setCustomValidity(message) {
-      this.validityMessage = message;
-    }
-
-    reportValidity() {}
-  }
-
-  class Select extends Element {
-    constructor() {
-      super();
-      this.options = [];
-    }
-
-    replaceChildren() {
-      this.options = [];
-      this.value = '';
-    }
-
-    append(option) {
-      this.options.push(option);
-    }
-  }
-
-  const form = new Element();
-  let shortcutSubmissions = 0;
-  form.requestSubmit = () => {
-    shortcutSubmissions++;
+  const state = {
+    requests: [],
+    responseStatus: 200,
+    searchResponse: [{ id: '12.abc', title: 'Result' }],
+    indexResponse: [
+      { id: '303.custom', name: 'Custom', type: 'sv:nodeIndex' },
+      { id: '303.online-v1', name: 'Online', type: 'sv:nodeIndex' },
+      { id: '301.user-v1', name: 'User', type: 'sv:applicationIndex' },
+      { id: 'irrelevant', name: 'Other', type: 'sv:folder' },
+    ],
+    beforeTabAccess: () => {},
+    targetListener: null,
+    removedListener: null,
+    shortcutSubmissions: 0,
+    windowOptions: null,
   };
+  const form = new Element();
+  form.requestSubmit = () => state.shortcutSubmissions++;
   const index = new Select();
   const query = new Element();
+  query.value = '*:*';
   const filter = new Element();
   const fields = new Element();
   fields.value = 'id, name, title, URI, svtype, lastModified';
   const limit = new Element();
   limit.value = '25';
-  const submit = new Element();
+  const submitButton = new Element();
+  const sortFieldset = new Element();
+  const addSort = new Element();
+  const sortRows = [];
+  const sortList = { append: (row) => sortRows.push(row) };
+  const sortTemplate = { content: {} };
   const error = new Element();
   const status = new Element();
   const results = new Element();
-  const spinner = new Element();
   const versions = [new Element(), new Element()];
+  const openButton = new Element();
+  openButton.disabled = true;
   const elements = {
     '#search-form': form,
     '#search-index': index,
@@ -77,11 +110,16 @@ test('search console loads indexes and sends queries through the target tab', as
     '#search-limit': limit,
     'input[name="version"][value="1"]': versions[0],
     'input[name="version"][value="0"]': versions[1],
-    '#search-submit': submit,
+    '#search-submit': submitButton,
+    '#search-sort': sortFieldset,
+    '#search-add-sort': addSort,
+    '#search-sort-rows': sortList,
+    '#search-sort-row': sortTemplate,
     '#error': error,
     '#search-status': status,
     '#search-results': results,
-    '#spinner': spinner,
+    '#spinner': new Element(),
+    '#open-search': openButton,
   };
   globalThis.window = {
     addEventListener(type, handler) {
@@ -93,14 +131,35 @@ test('search console loads indexes and sends queries through the target tab', as
   };
   globalThis.document = {
     documentElement: {},
-    querySelector(selector) {
-      return elements[selector] ?? null;
-    },
-    querySelectorAll(selector) {
-      return selector === 'input[name="version"]' ? versions : [];
-    },
-    createElement() {
-      return new Element();
+    querySelector: (selector) => elements[selector] ?? null,
+    querySelectorAll: (selector) => (selector === 'input[name="version"]' ? versions : []),
+    createElement: () => new Element(),
+    importNode(template) {
+      assert.equal(template, sortTemplate.content);
+      const field = new Element();
+      const direction = new Element();
+      const removeButton = new Element();
+      const attributes = new Map([['aria-pressed', 'false']]);
+      direction.getAttribute = (name) => attributes.get(name) ?? null;
+      direction.setAttribute = (name, value) => attributes.set(name, value);
+      const row = {
+        field,
+        direction,
+        removeButton,
+        querySelector(selector) {
+          return {
+            li: this,
+            input: field,
+            '.search-sort-direction': direction,
+            '.search-sort-remove': removeButton,
+          }[selector];
+        },
+        querySelectorAll: () => [],
+        remove() {
+          sortRows.splice(sortRows.indexOf(this), 1);
+        },
+      };
+      return row;
     },
   };
   globalThis.browser = {
@@ -117,16 +176,16 @@ test('search console loads indexes and sends queries through the target tab', as
       sendMessage() {},
       onMessage: {
         addListener(listener) {
-          targetListener = listener;
+          state.targetListener = listener;
         },
         removeListener(listener) {
-          removedListener = listener;
+          state.removedListener = listener;
         },
       },
     },
     tabs: {
       async get() {
-        await beforeTabAccess();
+        await state.beforeTabAccess();
         return { url: 'https://example.test/page' };
       },
     },
@@ -136,8 +195,12 @@ test('search console loads indexes and sends queries through the target tab', as
         return [{ result: await func(...args) }];
       },
     },
+    windows: {
+      async create(options) {
+        state.windowOptions = options;
+      },
+    },
   };
-  const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input, options) => {
     if (input === '_locales/en/messages.json') {
       return {
@@ -148,18 +211,11 @@ test('search console loads indexes and sends queries through the target tab', as
       };
     }
     const url = new URL(input);
-    requests.push({ url, options });
-    const data = url.pathname.endsWith('/nodes')
-      ? [
-          { id: '303.custom', name: 'Custom', type: 'sv:nodeIndex' },
-          { id: '303.online-v1', name: 'Online', type: 'sv:nodeIndex' },
-          { id: '301.user-v1', name: 'User', type: 'sv:applicationIndex' },
-          { id: 'irrelevant', name: 'Other', type: 'sv:folder' },
-        ]
-      : searchResponse;
+    state.requests.push({ url, options });
+    const data = url.pathname.endsWith('/nodes') ? state.indexResponse : state.searchResponse;
     return {
-      ok: responseStatus === 200,
-      status: responseStatus,
+      ok: state.responseStatus === 200,
+      status: state.responseStatus,
       statusText: '',
       url: url.toString(),
       headers: new Headers(),
@@ -169,181 +225,295 @@ test('search console loads indexes and sends queries through the target tab', as
     };
   };
 
-  try {
-    await import('../src/views/search/search.js');
-    assert.equal(requests[0].url.pathname, '/rest-api/1/1/2.abc_indexRepository/nodes');
-    assert.equal(index.options.length, 4);
-    assert.equal(index.value, '303.online-v1');
-    assert.equal(submit.disabled, false);
+  const { i18n } = await import('../src/api/index.js');
+  await i18n.initialize();
+  return {
+    state,
+    form,
+    index,
+    query,
+    filter,
+    fields,
+    limit,
+    submitButton,
+    sortFieldset,
+    addSort,
+    sortRows,
+    error,
+    status,
+    results,
+    openButton,
+    windowHandlers,
+    async start() {
+      const { initSearchView } = await import('../src/views/search/modules/initSearchView.js');
+      await initSearchView();
+    },
+    submit: () => form.handlers.submit({ preventDefault() {} }),
+    async changeVersion(version) {
+      versions[0].checked = version === '1';
+      versions[1].checked = version === '0';
+      await versions[version === '1' ? 0 : 1].handlers.change();
+    },
+    searchOptions: () => JSON.parse(state.requests.at(-1).url.searchParams.get('json')),
+  };
+}
 
-    query.value = '+name.analyzed:(test & more)';
-    filter.value = '  +svtype:page  ';
-    fields.value = ' id, title, URI, , svtype, ';
-    await form.handlers.submit({ preventDefault() {} });
-    const search = requests.at(-1);
-    assert.equal(search.url.pathname, '/rest-api/1/1/303.online-v1/search');
-    assert.equal(search.url.searchParams.get('format'), 'json');
-    assert.deepEqual(JSON.parse(search.url.searchParams.get('json')), {
-      query: query.value,
-      filterQuery: '+svtype:page',
-      fields: ['id', 'title', 'URI', 'svtype'],
-      limit: 25,
-    });
-    assert.equal(search.options.headers['X-Requested-With'], 'Sitevision-Utilities-Extension');
-    assert.deepEqual(JSON.parse(results.textContent), [{ id: '12.abc', title: 'Result' }]);
-    assert.match(status.textContent, /^Showing 1 hits - \d+ ms\.$/);
+test('search console loads searchable indexes and sends queries through the target tab', async (t) => {
+  const h = await createSearchHarness(t);
+  await h.start();
+  assert.equal(h.state.requests[0].url.pathname, '/rest-api/1/1/2.abc_indexRepository/nodes');
+  assert.deepEqual(
+    h.index.options.slice(1).map((option) => option.value),
+    ['303.custom', '303.online-v1', '301.user-v1']
+  );
+  assert.equal(h.index.value, '303.online-v1');
+  assert.equal(h.submitButton.disabled, false);
 
-    filter.value = ' ';
-    fields.value = ' , ';
-    searchResponse = Array.from({ length: 25 }, (_, id) => ({ id: String(id) }));
-    await form.handlers.submit({ preventDefault() {} });
-    assert.deepEqual(JSON.parse(requests.at(-1).url.searchParams.get('json')), {
-      query: query.value,
-      limit: 25,
-    });
-    assert.match(status.textContent, /Showing 25 hits/);
-    assert.match(status.textContent, /Limit reached; more hits may exist/);
+  h.query.value = '+name.analyzed:(test & more)';
+  h.filter.value = '  +svtype:page  ';
+  h.fields.value = ' id, title, URI, , svtype, ';
+  await h.submit();
+  const search = h.state.requests.at(-1);
+  assert.equal(search.url.pathname, '/rest-api/1/1/303.online-v1/search');
+  assert.equal(search.url.searchParams.get('format'), 'json');
+  assert.deepEqual(h.searchOptions(), {
+    query: h.query.value,
+    filterQuery: '+svtype:page',
+    fields: ['id', 'title', 'URI', 'svtype'],
+    limit: 25,
+  });
+  assert.equal(search.options.headers['X-Requested-With'], 'Sitevision-Utilities-Extension');
+  assert.deepEqual(JSON.parse(h.results.textContent), h.state.searchResponse);
+  assert.match(h.status.textContent, /^Showing 1 hits - \d+ ms\.$/);
+});
 
-    limit.value = '100';
-    await form.handlers.submit({ preventDefault() {} });
-    assert.equal(JSON.parse(requests.at(-1).url.searchParams.get('json')).limit, 100);
-    assert.doesNotMatch(status.textContent, /Limit reached/);
+test('sorting validates fields and preserves rule order, direction and removal', async (t) => {
+  const h = await createSearchHarness(t);
+  await h.start();
+  h.addSort.handlers.click();
+  h.addSort.handlers.click();
+  const [first, second] = h.sortRows;
+  first.field.value = ' lastModified.sortable ';
+  first.direction.handlers.click();
+  second.field.value = '   ';
+  const requestCount = h.state.requests.length;
+  await h.submit();
+  assert.equal(h.state.requests.length, requestCount);
+  assert.equal(second.field.validityMessage, messages.search_sortFieldRequired.message);
 
-    searchResponse = [];
-    await form.handlers.submit({ preventDefault() {} });
-    assert.equal(results.textContent, '[]');
-    assert.match(status.textContent, /^Showing 0 hits - \d+ ms\.$/);
+  second.field.value = 'name.sortable';
+  second.field.handlers.input();
+  assert.equal(second.field.validityMessage, '');
+  await h.submit();
+  assert.deepEqual(h.searchOptions().sortFields, [
+    { name: 'lastModified.sortable', desc: true },
+    { name: 'name.sortable', desc: false },
+  ]);
+  first.direction.handlers.click();
+  await h.submit();
+  assert.deepEqual(h.searchOptions().sortFields, [
+    { name: 'lastModified.sortable', desc: false },
+    { name: 'name.sortable', desc: false },
+  ]);
+  first.removeButton.handlers.click();
+  await h.submit();
+  assert.deepEqual(h.searchOptions().sortFields, [{ name: 'name.sortable', desc: false }]);
+  second.removeButton.handlers.click();
+  await h.submit();
+  assert.equal(h.sortRows.length, 0);
+  assert.equal('sortFields' in h.searchOptions(), false);
+});
 
-    searchResponse = { unexpected: 'object' };
-    await form.handlers.submit({ preventDefault() {} });
-    assert.match(error.textContent, /expected an array/);
-    assert.equal(results.textContent, '');
-    assert.equal(status.textContent, '');
-    searchResponse = [{ id: '12.abc', title: 'Result' }];
+test('search omits empty optional fields and reports returned hits against the selected limit', async (t) => {
+  const h = await createSearchHarness(t);
+  await h.start();
+  h.filter.value = ' ';
+  h.fields.value = ' , ';
+  h.state.searchResponse = Array.from({ length: 25 }, (_, id) => ({ id: String(id) }));
+  await h.submit();
+  assert.deepEqual(h.searchOptions(), { query: '*:*', limit: 25 });
+  assert.match(h.status.textContent, /Showing 25 hits/);
+  assert.match(h.status.textContent, /Limit reached; more hits may exist/);
 
-    const requestCount = requests.length;
-    query.value = ' ';
-    await form.handlers.submit({ preventDefault() {} });
-    assert.equal(requests.length, requestCount);
-    assert.equal(query.validityMessage, messages.search_queryRequired.message);
-    query.handlers.input();
-    assert.equal(query.validityMessage, '');
-    query.value = '*:*';
-    limit.value = '500';
-    await form.handlers.submit({ preventDefault() {} });
-    assert.equal(requests.length, requestCount);
-    assert.equal(limit.validityMessage, messages.search_invalidLimit.message);
-    limit.value = '10';
-    limit.handlers.change();
-    assert.equal(limit.validityMessage, '');
+  for (const limit of [100, 500]) {
+    h.limit.value = String(limit);
+    const requestCount = h.state.requests.length;
+    await h.submit();
+    assert.equal(h.state.requests.length, requestCount + 1);
+    assert.equal(h.searchOptions().limit, limit);
+    assert.doesNotMatch(h.status.textContent, /Limit reached/);
+  }
+  h.state.searchResponse = [];
+  await h.submit();
+  assert.equal(h.results.textContent, '[]');
+  assert.match(h.status.textContent, /^Showing 0 hits - \d+ ms\.$/);
+});
+
+test('search rejects invalid responses and clears previous results', async (t) => {
+  const h = await createSearchHarness(t);
+  await h.start();
+  await h.submit();
+  h.state.searchResponse = { unexpected: 'object' };
+  await h.submit();
+  assert.match(h.error.textContent, /expected an array/);
+  assert.equal(h.results.textContent, '');
+  assert.equal(h.status.textContent, '');
+});
+
+test('search validates query and limit and supports keyboard submission', async (t) => {
+  const h = await createSearchHarness(t);
+  await h.start();
+  const requestCount = h.state.requests.length;
+  h.query.value = ' ';
+  await h.submit();
+  assert.equal(h.state.requests.length, requestCount);
+  assert.equal(h.query.validityMessage, messages.search_queryRequired.message);
+  h.query.value = '*:*';
+  h.query.handlers.input();
+  assert.equal(h.query.validityMessage, '');
+  h.limit.value = '501';
+  await h.submit();
+  assert.equal(h.state.requests.length, requestCount);
+  assert.equal(h.limit.validityMessage, messages.search_invalidLimit.message);
+  h.limit.value = '10';
+  h.limit.handlers.change();
+  assert.equal(h.limit.validityMessage, '');
+
+  for (const modifier of ['ctrlKey', 'metaKey']) {
     let defaultPrevented = false;
-    query.handlers.keydown({
+    h.query.handlers.keydown({
       key: 'Enter',
-      ctrlKey: true,
-      metaKey: false,
+      [modifier]: true,
       preventDefault() {
         defaultPrevented = true;
       },
     });
-
     assert.equal(defaultPrevented, true);
-    assert.equal(shortcutSubmissions, 1);
-
-    responseStatus = 400;
-    await form.handlers.submit({ preventDefault() {} });
-    assert.match(error.textContent, /HTTP 400/);
-    assert.equal(results.textContent, '');
-    assert.equal(submit.disabled, false);
-
-    responseStatus = 403;
-    await form.handlers.submit({ preventDefault() {} });
-    assert.match(error.textContent, /HTTP 403/);
-    responseStatus = 404;
-    await form.handlers.submit({ preventDefault() {} });
-    assert.match(error.textContent, /HTTP 404/);
-    index.handlers.change();
-    assert.equal(error.textContent, '');
-
-    responseStatus = 200;
-    versions[0].checked = false;
-    versions[1].checked = true;
-    await versions[1].handlers.change();
-    assert.equal(requests.at(-1).url.pathname, '/rest-api/1/0/2.abc_indexRepository/nodes');
-    assert.equal(index.value, '');
-    assert.equal(submit.disabled, true);
-    index.value = '303.custom';
-    index.handlers.change();
-    await form.handlers.submit({ preventDefault() {} });
-    assert.equal(requests.at(-1).url.pathname, '/rest-api/1/0/303.custom/search');
-
-    let releaseTabAccess;
-    beforeTabAccess = () =>
-      new Promise((resolve) => {
-        releaseTabAccess = resolve;
-      });
-    const pendingSearch = form.handlers.submit({ preventDefault() {} });
-    const requestsWhileBusy = requests.length;
-    assert.equal(submit.disabled, true);
-    await form.handlers.submit({ preventDefault() {} });
-    await versions[0].handlers.change();
-    assert.equal(requests.length, requestsWhileBusy);
-    releaseTabAccess();
-    await pendingSearch;
-    assert.equal(requests.length, requestsWhileBusy + 1);
-    assert.equal(submit.disabled, false);
-
-    const requestsBeforeTargetLoss = requests.length;
-    beforeTabAccess = () => {
-      targetListener({ type: 'TARGET_LOST', tabId: 42, reason: 'closed' });
-    };
-    await form.handlers.submit({ preventDefault() {} });
-    assert.equal(requests.length, requestsBeforeTargetLoss);
-    assert.equal(submit.disabled, true);
-    assert.equal(index.disabled, true);
-    assert.equal(filter.disabled, true);
-    assert.equal(fields.disabled, true);
-    assert.equal(limit.disabled, true);
-    assert.ok(error.textContent);
-    const targetLostMessage = error.textContent;
-    index.handlers.change();
-    await versions[0].handlers.change();
-    await form.handlers.submit({ preventDefault() {} });
-    assert.equal(requests.length, requestsBeforeTargetLoss);
-    assert.equal(error.textContent, targetLostMessage);
-    windowHandlers.pagehide();
-    assert.equal(removedListener, targetListener);
-  } finally {
-    globalThis.fetch = originalFetch;
   }
+  assert.equal(h.state.shortcutSubmissions, 2);
 });
 
-test('popup opens the console with the originating tab and edit-mode context', async () => {
-  const button = {
-    disabled: true,
-    addEventListener(type, handler) {
-      assert.equal(type, 'click');
-      this.click = handler;
-    },
+test('search displays HTTP failures and clears errors when changing index', async (t) => {
+  const h = await createSearchHarness(t);
+  await h.start();
+  await h.submit();
+  for (const status of [400, 403, 404]) {
+    h.state.responseStatus = status;
+    await h.submit();
+    assert.ok(h.error.textContent.includes(`HTTP ${status}`));
+    assert.equal(h.results.textContent, '');
+    assert.equal(h.submitButton.disabled, false);
+  }
+  h.index.handlers.change();
+  assert.equal(h.error.textContent, '');
+});
+
+test('version changes preserve available indexes and fall back to Online', async (t) => {
+  const h = await createSearchHarness(t);
+  await h.start();
+  h.index.value = '303.custom';
+  h.index.handlers.change();
+  await h.changeVersion('0');
+  assert.equal(h.state.requests.at(-1).url.pathname, '/rest-api/1/0/2.abc_indexRepository/nodes');
+  assert.equal(h.index.value, '303.custom');
+  assert.equal(h.submitButton.disabled, false);
+  await h.submit();
+  assert.equal(h.state.requests.at(-1).url.pathname, '/rest-api/1/0/303.custom/search');
+
+  h.state.indexResponse = h.state.indexResponse.filter((node) => node.id !== '303.custom');
+  await h.changeVersion('1');
+  assert.equal(h.index.value, '303.online-v1');
+});
+
+test('failed index reload blocks search until a successful reload', async (t) => {
+  const h = await createSearchHarness(t);
+  await h.start();
+  h.index.value = '303.custom';
+  h.index.handlers.change();
+  h.state.responseStatus = 503;
+  await h.changeVersion('0');
+  assert.match(h.error.textContent, /HTTP 503/);
+  assert.equal(h.index.value, '303.custom');
+  assert.equal(h.index.disabled, true);
+  assert.equal(h.submitButton.disabled, true);
+  const requestCount = h.state.requests.length;
+  await h.submit();
+  assert.equal(h.state.requests.length, requestCount);
+  h.index.handlers.change();
+  assert.equal(h.submitButton.disabled, true);
+  await h.submit();
+  assert.equal(h.state.requests.length, requestCount);
+
+  h.state.responseStatus = 200;
+  await h.changeVersion('1');
+  assert.equal(h.index.value, '303.custom');
+  assert.equal(h.index.disabled, false);
+  assert.equal(h.submitButton.disabled, false);
+  assert.equal(h.error.textContent, '');
+  await h.submit();
+  assert.equal(h.state.requests.at(-1).url.pathname, '/rest-api/1/1/303.custom/search');
+});
+
+test('busy search blocks duplicate submissions and index reloads', async (t) => {
+  const h = await createSearchHarness(t);
+  await h.start();
+  let releaseTabAccess;
+  h.state.beforeTabAccess = () =>
+    new Promise((resolve) => {
+      releaseTabAccess = resolve;
+    });
+  const pendingSearch = h.submit();
+  try {
+    const requestCount = h.state.requests.length;
+    assert.equal(h.submitButton.disabled, true);
+    assert.equal(h.sortFieldset.disabled, true);
+    await h.submit();
+    await h.changeVersion('0');
+    assert.equal(h.state.requests.length, requestCount);
+  } finally {
+    releaseTabAccess();
+    await pendingSearch;
+  }
+  assert.equal(h.state.requests.length, 2);
+  assert.equal(h.submitButton.disabled, false);
+  assert.equal(h.sortFieldset.disabled, false);
+});
+
+test('target loss blocks further requests and pagehide removes the listener', async (t) => {
+  const h = await createSearchHarness(t);
+  await h.start();
+  const requestCount = h.state.requests.length;
+  h.state.beforeTabAccess = () => {
+    h.state.targetListener({ type: 'TARGET_LOST', tabId: 42, reason: 'closed' });
   };
-  let windowOptions;
-  globalThis.document = {
-    querySelector: (selector) => (selector === '#open-search' ? button : null),
-  };
-  globalThis.browser.windows = {
-    async create(options) {
-      windowOptions = options;
-    },
-  };
+  await h.submit();
+  assert.equal(h.state.requests.length, requestCount);
+  for (const control of [h.submitButton, h.index, h.filter, h.fields, h.limit, h.sortFieldset]) {
+    assert.equal(control.disabled, true);
+  }
+  assert.ok(h.error.textContent);
+  const targetLostMessage = h.error.textContent;
+  h.index.handlers.change();
+  await h.changeVersion('0');
+  await h.submit();
+  assert.equal(h.state.requests.length, requestCount);
+  assert.equal(h.error.textContent, targetLostMessage);
+  h.windowHandlers.pagehide();
+  assert.equal(h.state.removedListener, h.state.targetListener);
+});
+
+test('popup opens the console with the originating tab and edit-mode context', async (t) => {
+  const h = await createSearchHarness(t);
   const { initSearch } = await import('../src/views/popup/modules/search.js');
   for (const siteId of ['', ' ', 'invalid', '4.abc', '2.abc_indexRepository', null, undefined]) {
     await initSearch({ id: 42, url: 'https://example.test/edit' }, siteId, true);
-    assert.equal(button.disabled, true);
-    assert.equal(button.click, undefined);
+    assert.equal(h.openButton.disabled, true);
+    assert.equal(h.openButton.handlers.click, undefined);
   }
   await initSearch({ id: 42, url: 'https://example.test/edit' }, '2.abc', true);
-  assert.equal(button.disabled, false);
-  await button.click();
-  const url = new URL(windowOptions.url, 'https://extension.invalid');
+  assert.equal(h.openButton.disabled, false);
+  await h.openButton.handlers.click();
+  const url = new URL(h.state.windowOptions.url, 'https://extension.invalid');
   assert.equal(url.pathname, '/views/search/search.html');
   assert.equal(url.searchParams.get('origin'), 'https://example.test');
   assert.equal(url.searchParams.get('anchorTabId'), '42');
@@ -351,21 +521,22 @@ test('popup opens the console with the originating tab and edit-mode context', a
   assert.equal(url.searchParams.get('version'), '0');
 });
 
-test('search entrypoint displays initialization failures', async () => {
-  const errorElement = { textContent: '' };
-  const originalDocument = globalThis.document;
-  const originalGet = globalThis.browser.storage.sync.get;
-  globalThis.document = {
-    querySelector: (selector) => (selector === '#error' ? errorElement : null),
-  };
-  globalThis.browser.storage.sync.get = async () => {
+test('search entrypoint initializes localization and the console', async (t) => {
+  const h = await createSearchHarness(t);
+  await import('../src/views/search/search.js');
+  assert.equal(document.documentElement.lang, 'en');
+  assert.equal(h.index.value, '303.online-v1');
+  assert.equal(h.submitButton.disabled, false);
+  assert.equal(h.error.textContent, '');
+  assert.equal(h.state.requests.length, 1);
+});
+
+test('search entrypoint displays initialization failures', async (t) => {
+  const h = await createSearchHarness(t);
+  browser.storage.sync.get = async () => {
     throw new Error('Storage unavailable');
   };
-  try {
-    await import('../src/views/search/search.js?initialization-failure');
-    assert.match(errorElement.textContent, /Storage unavailable/);
-  } finally {
-    globalThis.document = originalDocument;
-    globalThis.browser.storage.sync.get = originalGet;
-  }
+  await import('../src/views/search/search.js?initialization-failure');
+  assert.match(h.error.textContent, /Storage unavailable/);
+  assert.equal(h.state.requests.length, 0);
 });

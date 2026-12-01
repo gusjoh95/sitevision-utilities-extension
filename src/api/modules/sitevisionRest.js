@@ -16,6 +16,7 @@ import * as targetTab from './targetTab.js';
  * @property {string} [filterQuery]
  * @property {number} limit
  * @property {string[]} [fields]
+ * @property {{ name: string, desc: boolean }[]} [sortFields]
  */
 
 /** @type {readonly ['properties', 'nodes', 'contentnodes']} */
@@ -153,10 +154,10 @@ export async function searchIndex(
   tabId,
   origin,
   indexId,
-  { modelVersion, query, filterQuery, limit, fields }
+  { modelVersion, query, filterQuery, limit, fields, sortFields }
 ) {
   const url = new URL(`/rest-api/1/${modelVersion}/${encodeURIComponent(indexId)}/search`, origin);
   url.searchParams.set('format', 'json');
-  url.searchParams.set('json', JSON.stringify({ query, filterQuery, limit, fields }));
+  url.searchParams.set('json', JSON.stringify({ query, filterQuery, limit, fields, sortFields }));
   return fetchJson(tabId, url);
 }
