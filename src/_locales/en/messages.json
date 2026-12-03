@@ -337,6 +337,12 @@
   "popup_cookiePermissionForOrigin": {
     "message": "Host permissions for $1, is required to read cookies. Please grant permissions by clicking the button below."
   },
+  "rest_invalidChildResponse": {
+    "message": "Invalid child node response for $1: expected an array."
+  },
+  "rest_invalidChildNode": {
+    "message": "Invalid child node at index $1 in response for $2."
+  },
   "reindex_startingTreeReindex": {
     "message": "Starting tree reindex from root: $1"
   },

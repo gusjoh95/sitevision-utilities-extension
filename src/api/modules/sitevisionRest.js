@@ -1,12 +1,11 @@
 import * as targetTab from './targetTab.js';
+import { getMessage } from './i18n.js';
 
 /**
  * @typedef {Object} NodeNode
  * @property {string} id
- * @property {string} name
- * @property {string} path
  * @property {string} type
- * @property {{ robotsIndex?: boolean, displayName?: string }} [properties]
+ * @property {{ robotsIndex?: boolean | null, displayName?: string | null } | null} [properties]
  */
 /** @typedef {{ 'jcr:uuid': string, 'jcr:primaryType': string, displayName?: string, robotsIndex?: boolean }} NodeProperties */
 /** @typedef {'0' | '1'} ModelVersion */
@@ -121,6 +120,42 @@ export function getNodeEndpointUrl(origin, nodeId, { modelVersion, endpoint }) {
 }
 
 /**
+ * @param {unknown} value
+ * @returns {value is NodeNode}
+ */
+function isNodeNode(value) {
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    Array.isArray(value) ||
+    !('id' in value) ||
+    typeof value.id !== 'string' ||
+    !value.id.trim() ||
+    !('type' in value) ||
+    typeof value.type !== 'string' ||
+    !value.type.trim()
+  ) {
+    return false;
+  }
+
+  if (!('properties' in value) || value.properties == null) return true;
+  const properties = value.properties;
+  if (typeof properties !== 'object' || Array.isArray(properties)) return false;
+  if (
+    'robotsIndex' in properties &&
+    properties.robotsIndex != null &&
+    typeof properties.robotsIndex !== 'boolean'
+  ) {
+    return false;
+  }
+  return (
+    !('displayName' in properties) ||
+    properties.displayName == null ||
+    typeof properties.displayName === 'string'
+  );
+}
+
+/**
  * Fetches a node's direct children through the Sitevision Model REST API.
  * @param {number} tabId
  * @param {string} origin
@@ -139,7 +174,14 @@ export async function fetchNodeNodes(
   url.searchParams.set('json', JSON.stringify({ includes, properties }));
 
   const data = await fetchJson(tabId, url);
-  return Array.isArray(data) ? /** @type {NodeNode[]} */ (data) : [];
+  if (!Array.isArray(data)) {
+    throw new Error(getMessage('rest_invalidChildResponse', [nodeId]));
+  }
+  if (!data.every(isNodeNode)) {
+    const index = data.findIndex((node) => !isNodeNode(node));
+    throw new Error(getMessage('rest_invalidChildNode', [String(index), nodeId]));
+  }
+  return data;
 }
 
 /**

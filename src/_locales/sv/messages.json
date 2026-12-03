@@ -337,6 +337,12 @@
   "popup_cookiePermissionForOrigin": {
     "message": "Värdbehörighet för $1 krävs för att läsa kakor. Ge behörighet genom att klicka på knappen nedan."
   },
+  "rest_invalidChildResponse": {
+    "message": "Ogiltigt svar för undernoder till $1: en lista förväntades."
+  },
+  "rest_invalidChildNode": {
+    "message": "Ogiltig undernod på plats $1 i svaret för $2."
+  },
   "reindex_startingTreeReindex": {
     "message": "Startar omindexering av nodträdet från roten: $1"
   },

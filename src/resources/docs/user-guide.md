@@ -41,6 +41,8 @@ Use **Reindex node tree** to discover and reindex the tree starting at the curre
 
 Both delay settings default to 125 ms: one paces reindex requests and the other tree-discovery REST calls. Delays below 100 ms require confirmation and may trigger rate limits or freeze the session. **Cancel** stops further requests; one already in progress may finish. Leaving or reloading the Sitevision tab during Preview or reindexing may show a browser confirmation.
 
+An invalid child-list response stops the operation and reports an error. Nodes already reindexed are not rolled back.
+
 ### Node properties
 
 Choose **Online** (published data) or **Offline** (editor data). The popup defaults to Offline in edit mode and Online otherwise. Use **Current node**, **Current user**, or enter a node ID. Outside edit mode, **Current node** uses the ID exposed as `window.sv.PageContext.pageId`. In edit mode, it prefers the most specific node ID in the URL; when the current view has no URL ID, it reads the matching entry in `window.editor.appContext.lastNode` (for example, `page`, `file`, or `template`). If no node can be resolved, **Current node** is unavailable. **Current user** uses the identity in the page context and is unavailable if that identity cannot be read.

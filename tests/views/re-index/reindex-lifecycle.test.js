@@ -6,7 +6,7 @@ import { englishMessages, preserveGlobals } from '../../helpers/support.js';
 const root = { id: '2.abc', type: 'sv:site', displayName: 'Site', robotsIndex: true };
 const options = { includeRobotsIndexFalse: false, apiDelayMs: 0, reindexDelayMs: 0 };
 
-function createHarness(t, { install = true, status = 200 } = {}) {
+function createHarness(t, { install = true, status = 200, response = [] } = {}) {
   preserveGlobals(t, ['browser', 'document', 'window', 'fetch', 'getComputedStyle']);
   const listeners = new Map();
   const guardMessages = [];
@@ -66,10 +66,10 @@ function createHarness(t, { install = true, status = 200 } = {}) {
       statusText: '',
       url: input,
       headers: new Headers(),
-      text: async () => '[]',
+      text: async () => JSON.stringify(response),
     };
   };
-  return { listeners, guardMessages, requests, badge, container };
+  return { listeners, guardMessages, requests, badge, container, summary };
 }
 
 test('a failed navigation guard prevents reindex requests', async (t) => {
@@ -97,6 +97,24 @@ test('navigation guard is removed after a request fails', async (t) => {
   assert.equal(guardMessages[0].guardId, guardMessages[1].guardId);
   assert.equal(badge.className, 'badge badge-error');
   assert.equal(listeners.get('pagehide').size, 0);
+});
+
+test('invalid child data is reported as an error in preview and reindex', async (t) => {
+  const { guardMessages, badge, summary } = createHarness(t, {
+    response: { unexpected: 'response' },
+  });
+
+  await previewReindex(42, 'https://example.test', root, options);
+  assert.equal(badge.className, 'badge badge-error');
+  assert.match(summary.textContent, /Invalid child node response/);
+
+  await runReindex(42, 'https://example.test', root, 'token', options);
+  assert.equal(badge.className, 'badge badge-error');
+  assert.match(summary.textContent, /Invalid child node response/);
+  assert.deepEqual(
+    guardMessages.map((message) => message.action),
+    ['install', 'remove', 'install', 'remove']
+  );
 });
 
 test('closing the view requests guard removal while a request is in flight', async (t) => {
