@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import test from 'node:test';
+import { i18n } from '../../../src/api/index.js';
 import { englishMessages, preserveGlobals } from '../../helpers/support.js';
 
 class Element {
@@ -29,6 +30,14 @@ class Element {
     this.children.push(...children);
   }
 
+  appendChild(child) {
+    this.children.push(child);
+  }
+
+  replaceChildren(...children) {
+    this.children = children;
+  }
+
   querySelectorAll() {
     return this.children.flatMap((label) =>
       label.children.filter((child) => child.name === 'endpoint')
@@ -48,8 +57,19 @@ async function waitFor(predicate) {
   assert.fail('Properties view did not reach the expected state');
 }
 
-function createHarness(t) {
-  preserveGlobals(t, ['window', 'document', 'browser', 'fetch', 'sessionStorage', 'CustomEvent']);
+function createHarness(t, { highlight = false } = {}) {
+  preserveGlobals(t, [
+    'window',
+    'document',
+    'browser',
+    'fetch',
+    'sessionStorage',
+    'CustomEvent',
+    'Element',
+    'HTMLButtonElement',
+  ]);
+  globalThis.Element = Element;
+  globalThis.HTMLButtonElement = Element;
   const selectors = [
     '.json-holder pre',
     '#json-id-copy-template',
@@ -142,13 +162,14 @@ function createHarness(t) {
     querySelector: (selector) => elements[selector] ?? null,
     querySelectorAll: () => [],
     createElement: () => new Element(),
+    createDocumentFragment: () => new Element(),
     createTextNode: (text) => ({ text }),
   };
   globalThis.browser = {
     storage: {
       sync: {
         async get(defaults) {
-          return { ...defaults, locale: 'en', useSyntaxHighlighting: false };
+          return { ...defaults, locale: 'en', useSyntaxHighlighting: highlight };
         },
       },
     },
@@ -197,10 +218,15 @@ function createHarness(t) {
   };
 }
 
+test('properties modules can be imported without initializing the view', async () => {
+  await import('../../../src/views/properties/modules/initPropertiesView.js');
+});
+
 test('properties navigation retains its target and restores version and controls in history', async (t) => {
   const { elements, requests, location, activateOtherTab } = createHarness(t);
   await import('../../../src/views/properties/properties.js');
   await waitFor(() => elements['.json-holder pre'].textContent.includes('/1/1/19.abc/properties'));
+  assert.equal(document.title, 'https://example.test/rest-api/1/1/19.abc/properties');
 
   activateOtherTab();
   assert.equal(elements['#back'].disabled, true);
@@ -227,4 +253,79 @@ test('properties navigation retains its target and restores version and controls
     '/rest-api/1/1/19.abc/properties',
     '/rest-api/1/0/19.abc/properties',
   ]);
+});
+
+test('highlighted node IDs still navigate after renderer initialization', async (t) => {
+  const { elements, requests, location } = createHarness(t, { highlight: true });
+  const { initPropertiesView } =
+    await import('../../../src/views/properties/modules/initPropertiesView.js');
+  await i18n.initialize();
+  await initPropertiesView();
+
+  const node = new Element();
+  node.textContent = '"19.def"';
+  node.closest = (selector) => (selector === '.json-id' ? node : null);
+  elements['.json-holder pre'].handlers.click({ target: node });
+  await waitFor(() => document.title === 'https://example.test/rest-api/1/1/19.def/properties');
+
+  assert.ok(requests.includes('/rest-api/1/1/19.def/properties'));
+  assert.equal(new URLSearchParams(location.search).get('node'), '19.def');
+});
+
+test('a later navigation remains visible when an earlier request finishes last', async (t) => {
+  const { elements, location } = createHarness(t);
+  const { initPropertiesView } =
+    await import('../../../src/views/properties/modules/initPropertiesView.js');
+  await i18n.initialize();
+  await initPropertiesView();
+
+  const fetchResponse = globalThis.fetch;
+  let releaseRequest;
+  let requestStarted;
+  const started = new Promise((resolve) => {
+    requestStarted = resolve;
+  });
+  const released = new Promise((resolve) => {
+    releaseRequest = resolve;
+  });
+  globalThis.fetch = async (input, ...args) => {
+    if (new URL(input).pathname === '/rest-api/1/0/19.abc/properties') {
+      requestStarted();
+      await released;
+    }
+    return fetchResponse(input, ...args);
+  };
+
+  const first = elements['#version-toggle'].handlers.click();
+  try {
+    await Promise.race([
+      started,
+      first.then(() => {
+        throw new Error('The earlier navigation completed without starting the expected request');
+      }),
+    ]);
+    await elements['#version-toggle'].handlers.click();
+  } finally {
+    releaseRequest();
+    await first;
+  }
+
+  assert.equal(new URLSearchParams(location.search).get('version'), '1');
+  assert.match(elements['.json-holder pre'].textContent, /\/1\/1\/19\.abc\/properties/);
+  assert.equal(document.title, 'https://example.test/rest-api/1/1/19.abc/properties');
+});
+
+test('renderer initialization errors are displayed in the properties view', async (t) => {
+  const { elements, requests } = createHarness(t);
+  const getOptions = browser.storage.sync.get;
+  browser.storage.sync.get = async (defaults) => {
+    if ('useSyntaxHighlighting' in defaults) throw new Error('Settings unavailable');
+    return getOptions(defaults);
+  };
+
+  await import('../../../src/views/properties/properties.js?settings-error');
+  await waitFor(() => elements['.json-holder pre'].textContent.includes('Settings unavailable'));
+
+  assert.equal(elements['.json-holder pre'].textContent, 'Error: Settings unavailable');
+  assert.equal(requests.length, 0);
 });

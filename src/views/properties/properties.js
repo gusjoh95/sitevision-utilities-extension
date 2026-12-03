@@ -4,8 +4,6 @@ import { initPropertiesView } from './modules/initPropertiesView.js';
 await i18n.initialize();
 i18n.localizeDocument();
 
-export const restApiPath = '/rest-api/1';
-
 async function init() {
   /** @type {HTMLPreElement} */
   const jsonHolder = dom.getRequiredElement('.json-holder pre');

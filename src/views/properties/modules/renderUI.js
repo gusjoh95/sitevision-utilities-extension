@@ -8,19 +8,19 @@ import {
   spinner,
   targetPermissions,
 } from '../../../api/index.js';
-import { restApiPath } from '../properties.js';
 import { getCurrentState } from './getCurrentState.js';
 
 /** @typedef {import('./endpointOptions.js').ApiEndpoint} ApiEndpoint */
 /** @typedef {import('../../../api/types.js').ModelVersion} ModelVersion */
 
-const useSyntaxHighlighting = await options.getOption('useSyntaxHighlighting');
-
+/** @type {boolean} */
+let useSyntaxHighlighting;
 /** @type {HTMLPreElement} */
-const preElem = dom.getRequiredElement('.json-holder pre');
+let preElem;
 /** @type {HTMLButtonElement} */
-const copyButtonTemplate = dom.getRequiredElement('#json-id-copy-template');
-const errorElem = dom.getRequiredElement('#error');
+let copyButtonTemplate;
+/** @type {HTMLElement} */
+let errorElem;
 let currentPropertiesText = '';
 let activeNavigationId = 0;
 
@@ -28,47 +28,54 @@ export function getCurrentPropertiesText() {
   return currentPropertiesText;
 }
 
-if (useSyntaxHighlighting) {
-  // Event Delegation: Set up click listener once on the parent container
-  preElem.addEventListener('click', (event) => {
-    if (!(event.target instanceof Element)) {
-      return;
-    }
+export async function initRenderUI() {
+  useSyntaxHighlighting = await options.getOption('useSyntaxHighlighting');
+  preElem = dom.getRequiredElement('.json-holder pre');
+  copyButtonTemplate = dom.getRequiredElement('#json-id-copy-template');
+  errorElem = dom.getRequiredElement('#error');
 
-    const copyButton = event.target.closest('.json-id-copy[data-copy-id]');
-    if (copyButton instanceof HTMLButtonElement) {
-      const nodeId = copyButton.dataset.copyId;
-      if (nodeId) {
-        void navigator.clipboard.writeText(nodeId).catch((error) => {
-          console.error('Failed to copy node ID:', errors.messageOf(error));
+  if (useSyntaxHighlighting) {
+    // Event Delegation: Set up click listener once on the parent container
+    preElem.addEventListener('click', (event) => {
+      if (!(event.target instanceof Element)) {
+        return;
+      }
+
+      const copyButton = event.target.closest('.json-id-copy[data-copy-id]');
+      if (copyButton instanceof HTMLButtonElement) {
+        const nodeId = copyButton.dataset.copyId;
+        if (nodeId) {
+          void navigator.clipboard.writeText(nodeId).catch((error) => {
+            console.error('Failed to copy node ID:', errors.messageOf(error));
+          });
+        }
+        return;
+      }
+
+      const target = event.target.closest('.json-id');
+      if (target) {
+        const nextNode = target.textContent.replace(/"/g, '');
+        void navigateToNode(nextNode).catch((error) => {
+          currentPropertiesText = i18n.getMessage('common_errorPrefix', [errors.messageOf(error)]);
+          preElem.textContent = currentPropertiesText;
         });
       }
-      return;
-    }
+    });
 
-    const target = event.target.closest('.json-id');
-    if (target) {
-      const nextNode = target.textContent.replace(/"/g, '');
-      void navigateToNode(nextNode).catch((error) => {
-        currentPropertiesText = i18n.getMessage('common_errorPrefix', [errors.messageOf(error)]);
-        preElem.textContent = currentPropertiesText;
-      });
-    }
-  });
+    preElem.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' || !(event.target instanceof Element)) {
+        return;
+      }
 
-  preElem.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter' || !(event.target instanceof Element)) {
-      return;
-    }
-
-    const target = /** @type {HTMLElement | null} */ (
-      event.target.closest('.json-id[role="link"]')
-    );
-    if (target) {
-      event.preventDefault();
-      target.click();
-    }
-  });
+      const target = /** @type {HTMLElement | null} */ (
+        event.target.closest('.json-id[role="link"]')
+      );
+      if (target) {
+        event.preventDefault();
+        target.click();
+      }
+    });
+  }
 }
 
 /**
@@ -76,7 +83,7 @@ if (useSyntaxHighlighting) {
  * @param {{ origin: string, version: ModelVersion, node: string, anchorTabId: string, endpoint: ApiEndpoint }} state
  */
 export function renderUI(data, state) {
-  document.title = `${state.origin}${restApiPath}/${state.version}/${state.node}/${state.endpoint}`;
+  document.title = `${state.origin}/rest-api/1/${state.version}/${state.node}/${state.endpoint}`;
 
   if (!data) {
     currentPropertiesText = i18n.getMessage('properties_noDataToRender');
