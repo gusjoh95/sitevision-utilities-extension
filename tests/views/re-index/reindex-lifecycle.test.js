@@ -1,0 +1,151 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { previewReindex, runReindex } from '../../../src/views/re-index/modules/runReindex.js';
+import { englishMessages, preserveGlobals } from '../../helpers/support.js';
+
+const root = { id: '2.abc', type: 'sv:site', displayName: 'Site', robotsIndex: true };
+const options = { includeRobotsIndexFalse: false, apiDelayMs: 0, reindexDelayMs: 0 };
+
+function createHarness(t, { install = true, status = 200 } = {}) {
+  preserveGlobals(t, ['browser', 'document', 'window', 'fetch', 'getComputedStyle']);
+  const listeners = new Map();
+  const guardMessages = [];
+  const requests = [];
+  const summary = {};
+  const badge = {};
+  const container = {
+    style: {},
+    scrollHeight: 0,
+    scrollTop: 0,
+    clientHeight: 0,
+    getBoundingClientRect: () => ({ top: 0 }),
+    appendChild(entry) {
+      this.lastElementChild = entry;
+    },
+  };
+  globalThis.window = {
+    innerHeight: 600,
+    addEventListener(type, handler) {
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type).add(handler);
+    },
+    removeEventListener(type, handler) {
+      listeners.get(type)?.delete(handler);
+    },
+  };
+  globalThis.document = {
+    body: {},
+    getElementById: (id) => (id === 'log-container' ? container : null),
+    querySelector(selector) {
+      if (selector === '#summary-text') return summary;
+      if (selector === '#status-wrapper') return { querySelector: () => badge };
+      return null;
+    },
+    createElement: () => ({ textContent: '' }),
+  };
+  globalThis.getComputedStyle = () => ({ paddingBottom: '0px' });
+  globalThis.browser = {
+    i18n: { getMessage: (key) => englishMessages[key]?.message ?? '' },
+    runtime: {
+      async sendMessage(message) {
+        guardMessages.push(message);
+        return message.action === 'install' ? { installed: install } : { removed: true };
+      },
+    },
+    scripting: {
+      async executeScript({ func, args }) {
+        return [{ result: await func(...args) }];
+      },
+    },
+  };
+  globalThis.fetch = async (input) => {
+    requests.push(input);
+    return {
+      ok: status === 200,
+      status,
+      statusText: '',
+      url: input,
+      headers: new Headers(),
+      text: async () => '[]',
+    };
+  };
+  return { listeners, guardMessages, requests, badge, container };
+}
+
+test('a failed navigation guard prevents reindex requests', async (t) => {
+  const { requests, guardMessages, badge } = createHarness(t, { install: false });
+
+  await runReindex(42, 'https://example.test', root, 'token', options);
+
+  assert.equal(guardMessages.length, 1);
+  assert.equal(guardMessages[0].type, 'BEFORE_UNLOAD_GUARD');
+  assert.equal(guardMessages[0].tabId, 42);
+  assert.equal(requests.length, 0);
+  assert.equal(badge.className, 'badge badge-error');
+});
+
+test('navigation guard is removed after a request fails', async (t) => {
+  const { guardMessages, requests, badge, listeners } = createHarness(t, { status: 403 });
+
+  await runReindex(42, 'https://example.test', root, 'token', options);
+
+  assert.equal(requests.length, 1);
+  assert.deepEqual(
+    guardMessages.map((message) => message.action),
+    ['install', 'remove']
+  );
+  assert.equal(guardMessages[0].guardId, guardMessages[1].guardId);
+  assert.equal(badge.className, 'badge badge-error');
+  assert.equal(listeners.get('pagehide').size, 0);
+});
+
+test('closing the view requests guard removal while a request is in flight', async (t) => {
+  const { listeners, guardMessages } = createHarness(t);
+  const fetchResponse = globalThis.fetch;
+  let releaseRequest;
+  let notifyStarted;
+  const started = new Promise((resolve) => {
+    notifyStarted = resolve;
+  });
+  const released = new Promise((resolve) => {
+    releaseRequest = resolve;
+  });
+  globalThis.fetch = async (...args) => {
+    notifyStarted();
+    await released;
+    return fetchResponse(...args);
+  };
+
+  const operation = previewReindex(42, 'https://example.test', root, options);
+  await Promise.race([
+    started,
+    operation.then(() => {
+      throw new Error('Preview completed without starting the expected request');
+    }),
+  ]);
+  try {
+    assert.ok(listeners.get('pagehide'));
+    for (const handler of listeners.get('pagehide')) handler();
+  } finally {
+    releaseRequest();
+    await operation;
+  }
+
+  assert.deepEqual(
+    guardMessages.map((message) => message.action),
+    ['install', 'remove']
+  );
+  assert.equal(guardMessages[0].guardId, guardMessages[1].guardId);
+});
+
+test('repeated previews do not accumulate logger resize listeners', async (t) => {
+  const { listeners, container } = createHarness(t);
+
+  await previewReindex(42, 'https://example.test', root, options);
+  await previewReindex(42, 'https://example.test', root, options);
+
+  assert.ok((listeners.get('resize')?.size ?? 0) <= 1);
+  window.innerHeight = 800;
+  for (const handler of listeners.get('resize') ?? []) handler();
+  assert.equal(container.style.maxHeight, '776px');
+});
