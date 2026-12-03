@@ -67,6 +67,15 @@ export function cancelReindex() {
 }
 
 /**
+ * Prepares cancellation state for a new reindex operation.
+ *
+ * @returns {void}
+ */
+export function resetReindexCancellation() {
+  isCancelled = false;
+}
+
+/**
  * @typedef {Object} ReindexQueueParams
  * @property {number} tabId - ID of the tab containing the Sitevision page.
  * @property {string} origin - Sitevision origin.
@@ -246,7 +255,6 @@ export async function runReindexQueue({
   }
 
   const rootNodeId = rootNode.id;
-  isCancelled = false;
 
   const preview =
     cachedPreview?.tabId === tabId &&
@@ -384,7 +392,6 @@ export async function previewReindexQueue({
   }
 
   const rootNodeId = rootNode.id;
-  isCancelled = false;
   cachedPreview = null;
   logger.log('info', i18n.getMessage('reindex_previewingReindexTree', [rootNodeId]));
 

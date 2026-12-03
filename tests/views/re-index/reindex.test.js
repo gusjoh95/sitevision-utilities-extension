@@ -3,13 +3,24 @@ import test from 'node:test';
 import { walkNodeTree } from '../../../src/views/re-index/modules/treeWalker.js';
 import {
   cancelReindex,
-  previewReindexQueue,
-  runReindexQueue,
+  previewReindexQueue as executePreviewQueue,
+  resetReindexCancellation,
+  runReindexQueue as executeReindexQueue,
   updateCachedPreviewSummary,
 } from '../../../src/views/re-index/modules/reindexQueue.js';
 import { englishMessages, preserveGlobals } from '../../helpers/support.js';
 
 const root = { id: '2.abc', type: 'sv:site', displayName: 'Site', robotsIndex: true };
+
+function previewReindexQueue(params) {
+  resetReindexCancellation();
+  return executePreviewQueue(params);
+}
+
+function runReindexQueue(params) {
+  resetReindexCancellation();
+  return executeReindexQueue(params);
+}
 
 function createHarness(t) {
   preserveGlobals(t, ['browser', 'document', 'fetch']);

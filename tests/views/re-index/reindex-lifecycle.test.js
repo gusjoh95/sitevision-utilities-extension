@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { previewReindex, runReindex } from '../../../src/views/re-index/modules/runReindex.js';
+import {
+  cancelReindex,
+  previewReindex,
+  runReindex,
+} from '../../../src/views/re-index/modules/runReindex.js';
 import { updateCachedPreviewSummary } from '../../../src/views/re-index/modules/reindexQueue.js';
 import { englishMessages, preserveGlobals } from '../../helpers/support.js';
 
@@ -156,6 +160,60 @@ test('closing the view requests guard removal while a request is in flight', asy
   );
   assert.equal(guardMessages[0].guardId, guardMessages[1].guardId);
 });
+
+for (const { kind, id, cached } of [
+  { kind: 'preview', id: '19.abc', cached: false },
+  { kind: 'reindex', id: '19.def', cached: false },
+  { kind: 'reindex with a cached preview', id: '19.ghi', cached: true },
+]) {
+  test(`cancellation during guard installation stops ${kind} and permits a later run`, async (t) => {
+    const { listeners, guardMessages, requests, badge } = createHarness(t);
+    const page = { id, type: 'sv:page', displayName: 'Page', robotsIndex: true };
+    if (cached) {
+      await previewReindex(42, 'https://example.test', page, options);
+      assert.equal(badge.className, 'badge badge-idle');
+      requests.length = 0;
+      guardMessages.length = 0;
+    }
+
+    const sendMessage = browser.runtime.sendMessage;
+    let releaseInstall;
+    const installationPending = new Promise((resolve) => {
+      releaseInstall = resolve;
+    });
+    browser.runtime.sendMessage = async (message) => {
+      if (message.action === 'install') await installationPending;
+      return sendMessage(message);
+    };
+    const run = () =>
+      kind === 'preview'
+        ? previewReindex(42, 'https://example.test', page, options)
+        : runReindex(42, 'https://example.test', page, 'token', options);
+
+    const operation = run();
+    cancelReindex();
+    releaseInstall();
+    await operation;
+
+    assert.equal(requests.length, 0);
+    assert.equal(badge.className, 'badge badge-warn');
+    assert.deepEqual(
+      guardMessages.map((message) => message.action),
+      ['install', 'remove']
+    );
+    assert.equal(guardMessages[0].guardId, guardMessages[1].guardId);
+    assert.equal(listeners.get('pagehide').size, 0);
+
+    await run();
+    assert.ok(requests.length > 0);
+    assert.equal(badge.className, kind === 'preview' ? 'badge badge-idle' : 'badge badge-success');
+    assert.deepEqual(
+      guardMessages.map((message) => message.action),
+      ['install', 'remove', 'install', 'remove']
+    );
+    assert.equal(guardMessages[2].guardId, guardMessages[3].guardId);
+  });
+}
 
 test('previews and reindex replace the logger resize listener', async (t) => {
   const { listeners, container, badge } = createHarness(t);

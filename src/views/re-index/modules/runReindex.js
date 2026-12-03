@@ -1,7 +1,12 @@
 import { errors, i18n, logger } from '../../../api/index.js';
 import { BEFORE_UNLOAD_GUARD_MESSAGE } from '../../../background/messages.js';
 import { setStatus } from './status.js';
-import { runReindexQueue, previewReindexQueue, cancelReindex } from './reindexQueue.js';
+import {
+  runReindexQueue,
+  previewReindexQueue,
+  cancelReindex,
+  resetReindexCancellation,
+} from './reindexQueue.js';
 
 export { cancelReindex };
 
@@ -90,6 +95,7 @@ async function runLoggedOperation(
   const logContainer = document.getElementById('log-container');
   if (!logContainer) return;
 
+  resetReindexCancellation();
   viewLogger?.destroy();
   const loggerInstance = logger.create(logContainer);
   viewLogger = loggerInstance;
