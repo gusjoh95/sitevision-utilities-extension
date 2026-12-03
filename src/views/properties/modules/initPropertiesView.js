@@ -1,4 +1,4 @@
-import { dom, errors, i18n, targetPermissions, theme } from '../../../api/index.js';
+import { dom, errors, i18n, targetPermissions, targetTab, theme } from '../../../api/index.js';
 import { isApiEndpoint } from './endpointOptions.js';
 import { initButtons } from './initButtons.js';
 import { getCurrentState } from './getCurrentState.js';
@@ -40,6 +40,13 @@ export async function initPropertiesView() {
 
   if (!state.origin || !state.node || !state.anchorTabId) {
     preElement.textContent = i18n.getMessage('properties_missingPropertiesParameters');
+    return;
+  }
+
+  if (!targetTab.isValidTargetContext(state.origin, state.anchorTabId)) {
+    preElement.textContent = i18n.getMessage('common_errorPrefix', [
+      i18n.getMessage('common_invalidViewContext'),
+    ]);
     return;
   }
 

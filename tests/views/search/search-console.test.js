@@ -269,9 +269,24 @@ test('search console loads searchable indexes and sends queries through the targ
     fields: ['id', 'title', 'URI', 'svtype'],
     limit: 25,
   });
+
   assert.equal(search.options.headers['X-Requested-With'], 'Sitevision-Utilities-Extension');
   assert.deepEqual(JSON.parse(h.results.textContent), h.state.searchResponse);
   assert.match(h.status.textContent, /^Showing 1 hits - \d+ ms\.$/);
+});
+
+test('search view rejects an invalid target before making requests', async (t) => {
+  const h = await createSearchHarness(t);
+  window.location.search = '?origin=https%3A%2F%2Fexample.test&anchorTabId=1e2&siteId=2.abc';
+  let registrations = 0;
+  browser.runtime.sendMessage = () => registrations++;
+
+  await h.start();
+
+  assert.match(h.error.textContent, /site address or target tab.*invalid/i);
+  assert.equal(h.submitButton.disabled, true);
+  assert.equal(registrations, 0);
+  assert.equal(h.state.requests.length, 0);
 });
 
 test('sorting validates fields and preserves rule order, direction and removal', async (t) => {

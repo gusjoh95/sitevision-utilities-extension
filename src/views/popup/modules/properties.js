@@ -87,17 +87,14 @@ export async function initProperties(
         return;
       }
       const origin = new URL(tab.url).origin;
-      const anchorTabId = tab.id;
+      const params = new URLSearchParams({
+        origin,
+        version,
+        node,
+        anchorTabId: String(tab.id),
+      });
       await browser.windows.create({
-        url:
-          '/views/properties/properties.html?origin=' +
-          origin +
-          '&version=' +
-          version +
-          '&node=' +
-          node +
-          '&anchorTabId=' +
-          anchorTabId,
+        url: `/views/properties/properties.html?${params}`,
         type: 'popup',
         width: 1000,
         height: 600,

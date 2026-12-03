@@ -88,6 +88,9 @@
   "search_missingContext": {
     "message": "Site context or target tab is missing. Open the console from a Sitevision page with a site ID."
   },
+  "common_invalidViewContext": {
+    "message": "The site address or target tab is missing or invalid. Open this window from the extension."
+  },
   "search_invalidIndexes": {
     "message": "The index repository returned an unexpected response."
   },

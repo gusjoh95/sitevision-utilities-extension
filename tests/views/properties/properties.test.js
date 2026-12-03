@@ -329,3 +329,22 @@ test('renderer initialization errors are displayed in the properties view', asyn
   assert.equal(elements['.json-holder pre'].textContent, 'Error: Settings unavailable');
   assert.equal(requests.length, 0);
 });
+
+test('properties view rejects an invalid target before making requests', async (t) => {
+  const { elements, requests } = createHarness(t);
+  const { initPropertiesView } =
+    await import('../../../src/views/properties/modules/initPropertiesView.js');
+  window.history.replaceState(
+    null,
+    '',
+    '?origin=https%3A%2F%2Fexample.test&node=19.abc&anchorTabId=1e2'
+  );
+  let registrations = 0;
+  browser.runtime.sendMessage = () => registrations++;
+  await i18n.initialize();
+  await initPropertiesView();
+
+  assert.match(elements['.json-holder pre'].textContent, /site address or target tab.*invalid/i);
+  assert.equal(registrations, 0);
+  assert.equal(requests.length, 0);
+});

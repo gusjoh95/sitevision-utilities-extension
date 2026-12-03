@@ -164,6 +164,27 @@ export async function fetch(tabId, url, options = {}) {
 }
 
 /**
+ * Checks the origin and tab ID received in an extension view's URL.
+ *
+ * @param {string} origin - Serialized HTTP(S) origin.
+ * @param {string} tabId - Decimal tab ID from the view URL.
+ * @returns {boolean} Whether both values identify a valid target context.
+ */
+export function isValidTargetContext(origin, tabId) {
+  const numericTabId = Number(tabId);
+  if (!/^\d+$/.test(tabId) || !Number.isSafeInteger(numericTabId) || numericTabId <= 0) {
+    return false;
+  }
+
+  try {
+    const url = new URL(origin);
+    return (url.protocol === 'http:' || url.protocol === 'https:') && url.origin === origin;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Retrieves the tab in which the extension action was invoked.
  *
  * @returns {Promise<chrome.tabs.Tab | undefined>}

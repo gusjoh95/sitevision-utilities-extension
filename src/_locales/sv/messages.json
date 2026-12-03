@@ -88,6 +88,9 @@
   "search_missingContext": {
     "message": "Webbplatskontext eller målflik saknas. Öppna konsolen från en Sitevision-sida med ett site-ID."
   },
+  "common_invalidViewContext": {
+    "message": "Webbplatsadressen eller målfliken saknas eller är ogiltig. Öppna fönstret från tillägget."
+  },
   "search_invalidIndexes": {
     "message": "Index-repositoryt returnerade ett oväntat svar."
   },

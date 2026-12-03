@@ -1,4 +1,12 @@
-import { dom, errors, i18n, options, spinner, targetPermissions } from '../../api/index.js';
+import {
+  dom,
+  errors,
+  i18n,
+  options,
+  spinner,
+  targetPermissions,
+  targetTab,
+} from '../../api/index.js';
 import { getCurrentState } from './modules/getCurrentState.js';
 import { runDiscovery } from './modules/runDiscovery.js';
 
@@ -11,6 +19,13 @@ async function initFindLoginView() {
   const spinnerEl = dom.getRequiredElement('#spinner');
   const errorElem = dom.getRequiredElement('#error');
   const summaryLink = dom.getRequiredElement('#summary-link');
+
+  if (!targetTab.isValidTargetContext(origin, anchorTabId)) {
+    errorElem.textContent = i18n.getMessage('common_errorPrefix', [
+      i18n.getMessage('common_invalidViewContext'),
+    ]);
+    return;
+  }
 
   targetPermissions.registerTargetPermissionListener({
     tabId: Number(anchorTabId),

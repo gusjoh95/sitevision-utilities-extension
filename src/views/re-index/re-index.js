@@ -71,6 +71,20 @@ async function initializeReindexView() {
   );
   const nodeOutput = /** @type {HTMLOutputElement} */ (dom.getRequiredElement('#current-node-id'));
   const errorElement = dom.getRequiredElement('#error');
+
+  if (!targetTab.isValidTargetContext(origin, anchorTabId)) {
+    errorElement.textContent = i18n.getMessage('common_errorPrefix', [
+      i18n.getMessage('common_invalidViewContext'),
+    ]);
+    return;
+  }
+  if (!rootNodeId) {
+    errorElement.textContent = i18n.getMessage('common_errorPrefix', [
+      i18n.getMessage('reindex_rootIdMissing'),
+    ]);
+    return;
+  }
+
   let csrfToken = null;
   /** @type {import('./modules/types.js').DiscoveredNode | null} */
   let rootNode = null;
