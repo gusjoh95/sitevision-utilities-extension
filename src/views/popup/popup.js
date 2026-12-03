@@ -27,6 +27,26 @@ const appEl = dom.getRequiredElement('#app');
 const initialHTML = appEl.innerHTML;
 let tabReloadListenerRegistered = false;
 
+/** @param {string} message */
+function appendPopupError(message) {
+  const errorElement = dom.getRequiredElement('#error');
+  errorElement.textContent = [errorElement.textContent, message].filter(Boolean).join(' ');
+}
+
+/**
+ * @param {string} sectionKey
+ * @param {unknown} error
+ */
+function reportInitializationError(sectionKey, error) {
+  const section = i18n.getMessage(sectionKey);
+  const message = i18n.getMessage('popup_sectionInitializationFailed', [
+    section,
+    errors.messageOf(error),
+  ]);
+  appendPopupError(message);
+  console.error(`Failed to initialize ${section}:`, error);
+}
+
 async function init() {
   try {
     const invocationTab = await targetTab.getInvocationTab();
@@ -70,39 +90,48 @@ async function init() {
       throw new Error(i18n.getMessage('popup_activeTabNotSitevision'));
     }
 
-    const editInfo = await editMode.getEditInfo(invocationTab);
-    const currentPageNodeId = editInfo.isEditMode
-      ? (editInfo.nodes[0] ?? null)
+    /** @type {import('../../api/types.js').EditInfo | undefined} */
+    let editInfo;
+    try {
+      editInfo = await editMode.getEditInfo(invocationTab);
+    } catch (error) {
+      reportInitializationError('popup_currentNode', error);
+    }
+    const isEditMode = editInfo?.isEditMode ?? editMode.isEdit(invocationTab);
+    const currentPageNodeId = isEditMode
+      ? (editInfo?.nodes[0] ?? null)
       : (context?.pageId ?? null);
 
-    // Initialize UI tasks array for parallel execution
     const uiTasks = [
-      initFindLogin(invocationTab),
-      initProperties(invocationTab, context, currentPageNodeId, editInfo.isEditMode),
-      initParamButtons(invocationTab, sitevisionMode),
-      initCookieConsent(invocationTab),
-      initSearch(invocationTab, context?.siteId ?? '', editInfo.isEditMode),
+      { section: 'common_findLoginPage', task: initFindLogin(invocationTab) },
+      {
+        section: 'common_nodeProperties',
+        task: initProperties(invocationTab, context, currentPageNodeId, isEditMode),
+      },
+      { section: 'common_sessionParameters', task: initParamButtons(invocationTab, sitevisionMode) },
+      { section: 'popup_consentCookie', task: initCookieConsent(invocationTab) },
+      { section: 'search_open', task: initSearch(invocationTab, context?.siteId ?? '', isEditMode) },
     ];
 
-    if (sitevisionMode === 'online' || sitevisionMode === 'offline') {
+    if (editInfo && (sitevisionMode === 'online' || sitevisionMode === 'offline')) {
       const rootNodeId =
         editInfo.viewType === 'file' || editInfo.viewType === 'image'
           ? editInfo.viewNodeId
           : context?.pageId || editInfo.nodeId;
 
       if (rootNodeId) {
-        uiTasks.push(initReindex(invocationTab, rootNodeId));
+        uiTasks.push({
+          section: 'popup_reindexNodeTree',
+          task: initReindex(invocationTab, rootNodeId),
+        });
       }
     }
 
-    // Execute all independent UI initialization promises concurrently.
-    // Promise.allSettled ensures one failing module doesn't crash the others.
-    const results = await Promise.allSettled(uiTasks);
+    const results = await Promise.allSettled(uiTasks.map(({ task }) => task));
 
-    // Log failures to console for easier debugging
     results.forEach((result, index) => {
       if (result.status === 'rejected') {
-        console.error(`UI Module at index ${index} failed to initialize:`, result.reason);
+        reportInitializationError(uiTasks[index].section, result.reason);
       }
     });
 
@@ -112,18 +141,18 @@ async function init() {
     }
   } catch (error) {
     const msg = errors.messageOf(error);
-    /** @type {HTMLDivElement} */
-    const errEl = dom.getRequiredElement('#error');
-    errEl.textContent = i18n.getMessage('common_errorPrefix', [msg]);
+    appendPopupError(i18n.getMessage('common_errorPrefix', [msg]));
   } finally {
-    try {
-      await Promise.all([initOpenDocs(), initOpenOptions()]);
-    } catch (error) {
-      const msg = errors.messageOf(error);
-      /** @type {HTMLDivElement} */
-      const errEl = dom.getRequiredElement('#error');
-      errEl.textContent = i18n.getMessage('common_errorPrefix', [msg]);
-    }
+    const uiTasks = [
+      { section: 'popup_openUserGuide', task: initOpenDocs() },
+      { section: 'popup_openExtensionOptions', task: initOpenOptions() },
+    ];
+    const results = await Promise.allSettled(uiTasks.map(({ task }) => task));
+    results.forEach((result, index) => {
+      if (result.status === 'rejected') {
+        reportInitializationError(uiTasks[index].section, result.reason);
+      }
+    });
   }
 }
 

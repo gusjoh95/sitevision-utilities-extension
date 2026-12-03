@@ -88,7 +88,7 @@ export async function initProperties(
       }
       const origin = new URL(tab.url).origin;
       const anchorTabId = tab.id;
-      browser.windows.create({
+      await browser.windows.create({
         url:
           '/views/properties/properties.html?origin=' +
           origin +

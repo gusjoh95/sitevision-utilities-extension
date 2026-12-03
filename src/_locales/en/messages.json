@@ -130,6 +130,12 @@
   "popup_currentNode": {
     "message": "Current node"
   },
+  "popup_sectionInitializationFailed": {
+    "message": "$1 could not be initialized: $2"
+  },
+  "editMode_noEditorStateResult": {
+    "message": "Could not read the current editor state."
+  },
   "popup_currentUser": {
     "message": "Current user"
   },

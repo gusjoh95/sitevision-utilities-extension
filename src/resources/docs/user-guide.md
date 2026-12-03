@@ -47,6 +47,8 @@ An invalid child-list response stops the operation and reports an error. Nodes a
 
 Choose **Online** (published data) or **Offline** (editor data). The popup defaults to Offline in edit mode and Online otherwise. Use **Current node**, **Current user**, or enter a node ID. Outside edit mode, **Current node** uses the ID exposed as `window.sv.PageContext.pageId`. In edit mode, it prefers the most specific node ID in the URL; when the current view has no URL ID, it reads the matching entry in `window.editor.appContext.lastNode` (for example, `page`, `file`, or `template`). If no node can be resolved, **Current node** is unavailable. **Current user** uses the identity in the page context and is unavailable if that identity cannot be read.
 
+If the editor state cannot be read, the popup reports the error and disables **Current node** and **Reindex node tree**. Other available features, including entering a node ID, remain usable.
+
 The Properties window shows node data as JSON. Its toolbar provides back/forward navigation, copy, word wrap, and an Online/Offline switch. The selected version follows node navigation and browser history; word wrap is remembered. **Rich JSON view** in Options adds syntax highlighting and clickable, individually copyable node IDs. The JSON theme changes colors only; with Rich JSON view off, node IDs are not clickable.
 
 ### Session parameters

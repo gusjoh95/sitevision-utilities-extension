@@ -130,6 +130,12 @@
   "popup_currentNode": {
     "message": "Aktuell nod"
   },
+  "popup_sectionInitializationFailed": {
+    "message": "$1 kunde inte initieras: $2"
+  },
+  "editMode_noEditorStateResult": {
+    "message": "Kunde inte läsa redigerarens aktuella tillstånd."
+  },
   "popup_currentUser": {
     "message": "Aktuell användare"
   },

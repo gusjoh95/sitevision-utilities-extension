@@ -51,11 +51,8 @@ test('properties popup opens the selected node and version for the target tab', 
 });
 
 test('properties popup displays failures to open its window', async (t) => {
-  const { submit, error } = await createHarness(t, () => {
-    const result = Promise.reject(new Error('window creation denied'));
-    // The current implementation does not handle this rejection.
-    result.catch(() => {});
-    return result;
+  const { submit, error } = await createHarness(t, async () => {
+    throw new Error('window creation denied');
   });
   await submit();
 

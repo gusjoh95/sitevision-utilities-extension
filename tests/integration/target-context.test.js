@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { editMode, pageContext } from '../../src/api/index.js';
 import { initParamButtons } from '../../src/views/popup/modules/params.js';
-import { preserveGlobals } from '../helpers/support.js';
+import { englishMessages, preserveGlobals } from '../helpers/support.js';
 
 test('enabling profiling updates the session on the active Sitevision tab', async (t) => {
   preserveGlobals(t, ['browser', 'document', 'fetch']);
@@ -93,16 +93,30 @@ test('a bare edit URL is recognized without a page context', async (t) => {
 
 test('editor state access errors are not mistaken for a missing node', async (t) => {
   preserveGlobals(t, ['browser']);
+  const failure = new Error('Target is inaccessible');
   globalThis.browser = {
     scripting: {
       async executeScript() {
-        throw new Error('Target is inaccessible');
+        throw failure;
       },
     },
   };
 
   await assert.rejects(
     editMode.getEditInfo({ id: 42, url: 'https://example.test/edit/19.abc/file' }),
-    /Target is inaccessible/
+    (error) => error.message === 'Target is inaccessible' && error.cause === failure
+  );
+});
+
+test('a missing script result is not mistaken for an absent editor node', async (t) => {
+  preserveGlobals(t, ['browser']);
+  globalThis.browser = {
+    i18n: { getMessage: (key) => englishMessages[key]?.message ?? '' },
+    scripting: { executeScript: async () => [] },
+  };
+
+  await assert.rejects(
+    editMode.getEditInfo({ id: 42, url: 'https://example.test/edit/19.abc/file' }),
+    /Could not read the current editor state/
   );
 });
