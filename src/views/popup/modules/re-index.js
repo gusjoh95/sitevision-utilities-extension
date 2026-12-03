@@ -22,8 +22,9 @@ export async function initReindex(tab, rootNodeId) {
 
     reindexBtn.addEventListener('click', async () => {
       try {
-        await chrome.windows.create({
-          url: `/views/re-index/re-index.html?origin=${encodeURIComponent(origin)}&anchorTabId=${tab.id}&rootNodeId=${encodeURIComponent(rootNodeId)}`,
+        const params = new URLSearchParams({ origin, anchorTabId: String(tab.id), rootNodeId });
+        await browser.windows.create({
+          url: `/views/re-index/re-index.html?${params}`,
           type: 'popup',
           width: 800,
           height: 600,

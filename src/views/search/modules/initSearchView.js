@@ -1,10 +1,11 @@
-import { i18n, sitevisionRest, spinner, targetPermissions } from '../../../api/index.js';
+import { i18n, sitevisionRest, spinner, targetPermissions, targetTab } from '../../../api/index.js';
 import { getCurrentState } from './getCurrentState.js';
 import { initSearchForm } from './searchForm.js';
 import { initSearchResults } from './renderUI.js';
 
 export async function initSearchView() {
-  const { origin, anchorTabId, siteId, version } = getCurrentState();
+  const { origin, anchorTabId: rawTabId, siteId, version } = getCurrentState();
+  const anchorTabId = Number(rawTabId);
   const controls = initSearchForm(version);
   const results = initSearchResults();
   const state = { busy: false, targetLost: false, indexesReady: false };
@@ -87,7 +88,14 @@ export async function initSearchView() {
     updateControls();
   });
 
-  if (!origin || !Number.isInteger(anchorTabId) || anchorTabId <= 0 || !siteId) {
+  if (!targetTab.isValidTargetContext(origin, rawTabId)) {
+    state.targetLost = true;
+    results.showError(new Error(i18n.getMessage('common_invalidViewContext')));
+    updateControls();
+    return;
+  }
+
+  if (!siteId) {
     state.targetLost = true;
     results.showError(new Error(i18n.getMessage('search_missingContext')));
     updateControls();

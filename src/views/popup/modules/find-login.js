@@ -23,8 +23,9 @@ export async function initFindLogin(tab) {
 
     findLoginBtn.addEventListener('click', async () => {
       try {
+        const params = new URLSearchParams({ origin, anchorTabId: String(tab.id) });
         await browser.windows.create({
-          url: `/views/find-login/find-login.html?origin=${encodeURIComponent(origin)}&anchorTabId=${tab.id}`,
+          url: `/views/find-login/find-login.html?${params}`,
           type: 'popup',
           width: 800,
           height: 600,

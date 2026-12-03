@@ -1,31 +1,34 @@
-import { dom, errors, i18n, targetPermissions, theme } from '../../../api/index.js';
+import { dom, errors, i18n, targetPermissions, targetTab, theme } from '../../../api/index.js';
 import { isApiEndpoint } from './endpointOptions.js';
 import { initButtons } from './initButtons.js';
 import { getCurrentState } from './getCurrentState.js';
-import { getCurrentPropertiesText, navigateToNode } from './renderUI.js';
-
-// Re-fetch the state represented by the restored URL on browser Back / Forward.
-window.addEventListener('popstate', (event) => {
-  const urlState = getCurrentState();
-  const historyState = event.state;
-  const node = typeof historyState?.node === 'string' ? historyState.node : urlState.node;
-  const version =
-    historyState?.version === '0' || historyState?.version === '1'
-      ? historyState.version
-      : urlState.version;
-  const endpoint = isApiEndpoint(historyState?.endpoint)
-    ? historyState.endpoint
-    : urlState.endpoint;
-
-  void navigateToNode(node, { version, endpoint, historyAction: 'none' }).catch((error) => {
-    dom.getRequiredElement('.json-holder pre').textContent = i18n.getMessage('common_errorPrefix', [
-      errors.messageOf(error),
-    ]);
-  });
-});
+import { getCurrentPropertiesText, initRenderUI, navigateToNode } from './renderUI.js';
 
 // Entrypoint
 export async function initPropertiesView() {
+  await initRenderUI();
+
+  // Re-fetch the state represented by the restored URL on browser Back / Forward.
+  window.addEventListener('popstate', (event) => {
+    const urlState = getCurrentState();
+    const historyState = event.state;
+    const node = typeof historyState?.node === 'string' ? historyState.node : urlState.node;
+    const version =
+      historyState?.version === '0' || historyState?.version === '1'
+        ? historyState.version
+        : urlState.version;
+    const endpoint = isApiEndpoint(historyState?.endpoint)
+      ? historyState.endpoint
+      : urlState.endpoint;
+
+    void navigateToNode(node, { version, endpoint, historyAction: 'none' }).catch((error) => {
+      dom.getRequiredElement('.json-holder pre').textContent = i18n.getMessage(
+        'common_errorPrefix',
+        [errors.messageOf(error)]
+      );
+    });
+  });
+
   const state = getCurrentState();
   /** @type {HTMLLinkElement} */
   const jsonLinkElement = dom.getRequiredElement('#json-theme');
@@ -37,6 +40,13 @@ export async function initPropertiesView() {
 
   if (!state.origin || !state.node || !state.anchorTabId) {
     preElement.textContent = i18n.getMessage('properties_missingPropertiesParameters');
+    return;
+  }
+
+  if (!targetTab.isValidTargetContext(state.origin, state.anchorTabId)) {
+    preElement.textContent = i18n.getMessage('common_errorPrefix', [
+      i18n.getMessage('common_invalidViewContext'),
+    ]);
     return;
   }
 

@@ -88,6 +88,9 @@
   "search_missingContext": {
     "message": "Site context or target tab is missing. Open the console from a Sitevision page with a site ID."
   },
+  "common_invalidViewContext": {
+    "message": "The site address or target tab is missing or invalid. Open this window from the extension."
+  },
   "search_invalidIndexes": {
     "message": "The index repository returned an unexpected response."
   },
@@ -129,6 +132,12 @@
   },
   "popup_currentNode": {
     "message": "Current node"
+  },
+  "popup_sectionInitializationFailed": {
+    "message": "$1 could not be initialized: $2"
+  },
+  "editMode_noEditorStateResult": {
+    "message": "Could not read the current editor state."
   },
   "popup_currentUser": {
     "message": "Current user"
@@ -336,6 +345,12 @@
   },
   "popup_cookiePermissionForOrigin": {
     "message": "Host permissions for $1, is required to read cookies. Please grant permissions by clicking the button below."
+  },
+  "rest_invalidChildResponse": {
+    "message": "Invalid child node response for $1: expected an array."
+  },
+  "rest_invalidChildNode": {
+    "message": "Invalid child node at index $1 in response for $2."
   },
   "reindex_startingTreeReindex": {
     "message": "Starting tree reindex from root: $1"

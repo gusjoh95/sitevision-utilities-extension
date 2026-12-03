@@ -1,4 +1,5 @@
 import { executeScript } from './targetTab.js';
+import { getMessage } from './i18n.js';
 
 /**
  * Regular expression to capture the primary node ID immediately following /edit/
@@ -108,23 +109,21 @@ function parseEditInfo(tab) {
  * @returns {Promise<string|null>}
  */
 async function getEditorStateNodeId(tabId, viewType) {
-  try {
-    return (
-      (await executeScript(
-        tabId,
-        (contextType) => {
-          /** @type {Window & { editor?: { appContext?: { lastNode?: Record<string, unknown> } } }} */
-          const targetWindow = window;
-          const nodeId = targetWindow.editor?.appContext?.lastNode?.[contextType];
-          return typeof nodeId === 'string' && /^\d{1,3}\.[a-f\d]+$/i.test(nodeId) ? nodeId : null;
-        },
-        [viewType],
-        { world: 'MAIN' }
-      )) ?? null
-    );
-  } catch {
-    return null;
+  const result = await executeScript(
+    tabId,
+    (contextType) => {
+      /** @type {Window & { editor?: { appContext?: { lastNode?: Record<string, unknown> } } }} */
+      const targetWindow = window;
+      const nodeId = targetWindow.editor?.appContext?.lastNode?.[contextType];
+      return typeof nodeId === 'string' && /^\d{1,3}\.[a-f\d]+$/i.test(nodeId) ? nodeId : null;
+    },
+    [viewType],
+    { world: 'MAIN' }
+  );
+  if (result === undefined) {
+    throw new Error(getMessage('editMode_noEditorStateResult'));
   }
+  return result;
 }
 
 /**

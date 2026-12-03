@@ -1,10 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-
-const messages = JSON.parse(
-  await readFile(new URL('../src/_locales/en/messages.json', import.meta.url))
-);
+import { englishMessages as messages, preserveGlobals } from '../../helpers/support.js';
 
 class Element {
   constructor() {
@@ -45,23 +41,8 @@ class Select extends Element {
 }
 
 async function createSearchHarness(t) {
-  const originals = new Map(
-    ['window', 'document', 'browser', 'fetch'].map((name) => [
-      name,
-      Object.getOwnPropertyDescriptor(globalThis, name),
-    ])
-  );
   const windowHandlers = {};
-  t.after(() => {
-    try {
-      windowHandlers.pagehide?.();
-    } finally {
-      for (const [name, descriptor] of originals) {
-        if (descriptor) Object.defineProperty(globalThis, name, descriptor);
-        else delete globalThis[name];
-      }
-    }
-  });
+  preserveGlobals(t, ['window', 'document', 'browser', 'fetch'], () => windowHandlers.pagehide?.());
 
   const state = {
     requests: [],
@@ -122,8 +103,13 @@ async function createSearchHarness(t) {
     '#open-search': openButton,
   };
   globalThis.window = {
-    addEventListener(type, handler) {
-      windowHandlers[type] = handler;
+    addEventListener(type, handler, options) {
+      windowHandlers[type] = options?.once
+        ? (...args) => {
+            delete windowHandlers[type];
+            return handler(...args);
+          }
+        : handler;
     },
     location: {
       search: '?origin=https%3A%2F%2Fexample.test&anchorTabId=42&siteId=2.abc&version=1',
@@ -225,7 +211,7 @@ async function createSearchHarness(t) {
     };
   };
 
-  const { i18n } = await import('../src/api/index.js');
+  const { i18n } = await import('../../../src/api/index.js');
   await i18n.initialize();
   return {
     state,
@@ -245,7 +231,8 @@ async function createSearchHarness(t) {
     openButton,
     windowHandlers,
     async start() {
-      const { initSearchView } = await import('../src/views/search/modules/initSearchView.js');
+      const { initSearchView } =
+        await import('../../../src/views/search/modules/initSearchView.js');
       await initSearchView();
     },
     submit: () => form.handlers.submit({ preventDefault() {} }),
@@ -282,9 +269,24 @@ test('search console loads searchable indexes and sends queries through the targ
     fields: ['id', 'title', 'URI', 'svtype'],
     limit: 25,
   });
+
   assert.equal(search.options.headers['X-Requested-With'], 'Sitevision-Utilities-Extension');
   assert.deepEqual(JSON.parse(h.results.textContent), h.state.searchResponse);
   assert.match(h.status.textContent, /^Showing 1 hits - \d+ ms\.$/);
+});
+
+test('search view rejects an invalid target before making requests', async (t) => {
+  const h = await createSearchHarness(t);
+  window.location.search = '?origin=https%3A%2F%2Fexample.test&anchorTabId=1e2&siteId=2.abc';
+  let registrations = 0;
+  browser.runtime.sendMessage = () => registrations++;
+
+  await h.start();
+
+  assert.match(h.error.textContent, /site address or target tab.*invalid/i);
+  assert.equal(h.submitButton.disabled, true);
+  assert.equal(registrations, 0);
+  assert.equal(h.state.requests.length, 0);
 });
 
 test('sorting validates fields and preserves rule order, direction and removal', async (t) => {
@@ -504,7 +506,7 @@ test('target loss blocks further requests and pagehide removes the listener', as
 
 test('popup opens the console with the originating tab and edit-mode context', async (t) => {
   const h = await createSearchHarness(t);
-  const { initSearch } = await import('../src/views/popup/modules/search.js');
+  const { initSearch } = await import('../../../src/views/popup/modules/search.js');
   for (const siteId of ['', ' ', 'invalid', '4.abc', '2.abc_indexRepository', null, undefined]) {
     await initSearch({ id: 42, url: 'https://example.test/edit' }, siteId, true);
     assert.equal(h.openButton.disabled, true);
@@ -523,7 +525,7 @@ test('popup opens the console with the originating tab and edit-mode context', a
 
 test('search entrypoint initializes localization and the console', async (t) => {
   const h = await createSearchHarness(t);
-  await import('../src/views/search/search.js');
+  await import('../../../src/views/search/search.js');
   assert.equal(document.documentElement.lang, 'en');
   assert.equal(h.index.value, '303.online-v1');
   assert.equal(h.submitButton.disabled, false);
@@ -536,7 +538,7 @@ test('search entrypoint displays initialization failures', async (t) => {
   browser.storage.sync.get = async () => {
     throw new Error('Storage unavailable');
   };
-  await import('../src/views/search/search.js?initialization-failure');
+  await import('../../../src/views/search/search.js?initialization-failure');
   assert.match(h.error.textContent, /Storage unavailable/);
   assert.equal(h.state.requests.length, 0);
 });

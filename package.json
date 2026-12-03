@@ -10,6 +10,7 @@
   },
   "type": "module",
   "scripts": {
+    "test": "node --test",
     "lint": "eslint src",
     "format": "prettier --write .",
     "create-release": "node ./scripts/create-release.js",

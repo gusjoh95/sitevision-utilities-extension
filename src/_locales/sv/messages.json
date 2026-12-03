@@ -88,6 +88,9 @@
   "search_missingContext": {
     "message": "Webbplatskontext eller målflik saknas. Öppna konsolen från en Sitevision-sida med ett site-ID."
   },
+  "common_invalidViewContext": {
+    "message": "Webbplatsadressen eller målfliken saknas eller är ogiltig. Öppna fönstret från tillägget."
+  },
   "search_invalidIndexes": {
     "message": "Index-repositoryt returnerade ett oväntat svar."
   },
@@ -129,6 +132,12 @@
   },
   "popup_currentNode": {
     "message": "Aktuell nod"
+  },
+  "popup_sectionInitializationFailed": {
+    "message": "$1 kunde inte initieras: $2"
+  },
+  "editMode_noEditorStateResult": {
+    "message": "Kunde inte läsa redigerarens aktuella tillstånd."
   },
   "popup_currentUser": {
     "message": "Aktuell användare"
@@ -336,6 +345,12 @@
   },
   "popup_cookiePermissionForOrigin": {
     "message": "Värdbehörighet för $1 krävs för att läsa kakor. Ge behörighet genom att klicka på knappen nedan."
+  },
+  "rest_invalidChildResponse": {
+    "message": "Ogiltigt svar för undernoder till $1: en lista förväntades."
+  },
+  "rest_invalidChildNode": {
+    "message": "Ogiltig undernod på plats $1 i svaret för $2."
   },
   "reindex_startingTreeReindex": {
     "message": "Startar omindexering av nodträdet från roten: $1"
