@@ -5,6 +5,9 @@ import { runReindexQueue, previewReindexQueue, cancelReindex } from './reindexQu
 
 export { cancelReindex };
 
+/** @type {import('../../../api/types.js').Logger | null} */
+let viewLogger = null;
+
 /**
  * Keeps the user from accidentally leaving the target tab while a re-index operation is active.
  *
@@ -87,7 +90,9 @@ async function runLoggedOperation(
   const logContainer = document.getElementById('log-container');
   if (!logContainer) return;
 
+  viewLogger?.destroy();
   const loggerInstance = logger.create(logContainer);
+  viewLogger = loggerInstance;
   loggerInstance.clear();
   setStatus('running', startingMessage);
   loggerInstance.log('info', i18n.getMessage('reindex_targetOrigin', [origin]));

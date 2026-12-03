@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { previewReindex, runReindex } from '../../../src/views/re-index/modules/runReindex.js';
+import { updateCachedPreviewSummary } from '../../../src/views/re-index/modules/reindexQueue.js';
 import { englishMessages, preserveGlobals } from '../../helpers/support.js';
 
 const root = { id: '2.abc', type: 'sv:site', displayName: 'Site', robotsIndex: true };
@@ -156,13 +157,32 @@ test('closing the view requests guard removal while a request is in flight', asy
   assert.equal(guardMessages[0].guardId, guardMessages[1].guardId);
 });
 
-test('repeated previews do not accumulate logger resize listeners', async (t) => {
-  const { listeners, container } = createHarness(t);
+test('previews and reindex replace the logger resize listener', async (t) => {
+  const { listeners, container, badge } = createHarness(t);
 
   await previewReindex(42, 'https://example.test', root, options);
   await previewReindex(42, 'https://example.test', root, options);
+  await runReindex(42, 'https://example.test', root, 'token', options);
 
-  assert.ok((listeners.get('resize')?.size ?? 0) <= 1);
+  assert.equal(badge.className, 'badge badge-success');
+  assert.equal(listeners.get('resize')?.size, 1);
+  window.innerHeight = 800;
+  for (const handler of listeners.get('resize') ?? []) handler();
+  assert.equal(container.style.maxHeight, '776px');
+});
+
+test('cached preview can update its log after a later guard installation fails', async (t) => {
+  const { listeners, container, summary } = createHarness(t);
+  const hiddenPage = { id: '19.abc', type: 'sv:page', displayName: 'Hidden', robotsIndex: false };
+
+  await previewReindex(42, 'https://example.test', hiddenPage, options);
+  browser.runtime.sendMessage = async () => ({ installed: false });
+  await runReindex(42, 'https://example.test', hiddenPage, 'token', options);
+
+  assert.equal(updateCachedPreviewSummary(true), true);
+  assert.match(summary.textContent, /1 discovered; 1 to reindex; 0 skipped by robotsIndex=false/);
+  assert.match(container.lastElementChild.textContent, /1 discovered; 1 to reindex/);
+  assert.equal(listeners.get('resize')?.size, 1);
   window.innerHeight = 800;
   for (const handler of listeners.get('resize') ?? []) handler();
   assert.equal(container.style.maxHeight, '776px');
