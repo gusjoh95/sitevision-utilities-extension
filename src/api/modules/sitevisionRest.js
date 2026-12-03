@@ -177,11 +177,11 @@ export async function fetchNodeNodes(
   if (!Array.isArray(data)) {
     throw new Error(getMessage('rest_invalidChildResponse', [nodeId]));
   }
-  if (!data.every(isNodeNode)) {
-    const index = data.findIndex((node) => !isNodeNode(node));
+  const index = data.findIndex((node) => !isNodeNode(node));
+  if (index !== -1) {
     throw new Error(getMessage('rest_invalidChildNode', [String(index), nodeId]));
   }
-  return data;
+  return /** @type {NodeNode[]} */ (data);
 }
 
 /**
