@@ -384,7 +384,7 @@ pre .json-id-copy:active:not(:disabled) {
   color: var(--json-bg);
 }
 
-[data-tooltip] {
+[data-tooltip]:where(:not(:disabled, [disabled], :has(:disabled, [disabled]))) {
   anchor-name: --tooltip-anchor;
   anchor-scope: --tooltip-anchor;
 
@@ -410,6 +410,7 @@ pre .json-id-copy:active:not(:disabled) {
     color: var(--fg-color-light);
     font-size: 0.875rem;
     padding: 0.25rem 0.5rem;
+    border: 1px solid var(--fg-color-light);
     border-radius: calc(var(--border-radius) / 2);
     pointer-events: none;
     z-index: 1000;
@@ -433,7 +434,7 @@ pre .json-id-copy:active:not(:disabled) {
     outline-offset: 2px;
   }
 
-  &:is(label) span::after {
+  &:is(label) > span:not(.sr-only)::after {
     content: '?';
     display: inline-flex;
     align-items: center;

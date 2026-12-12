@@ -53,7 +53,7 @@ The Properties window shows node data as JSON. Its toolbar provides back/forward
 
 ### Session parameters
 
-The popup's `profiling`, `jsdebug`, and `slimRender` controls are available on online pages, not in edit mode. The page reloads after an update if **Reload on parameter update** is enabled in Options; otherwise, reload it when needed.
+The popup's `profiling`, `jsdebug`, and `slimRender` controls are available on online pages, not in edit mode. Hover over or focus a control for a short description. The page reloads after an update if **Reload on parameter update** is enabled in Options; otherwise, reload it when needed.
 
 The displayed `jsdebug` state is inferred from page assets and may be inaccurate.
 

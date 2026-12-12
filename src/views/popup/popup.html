@@ -121,20 +121,26 @@
       <div id="session-params-wrapper">
         <h2 data-i18n="common_sessionParameters"></h2>
         <div id="session-params-form">
-          <label>
+          <label data-i18n-tooltip="popup_profilingTooltip">
             <input type="checkbox" disabled id="toggle-profiling" />
-            ?profiling=true
+            <span>?profiling=true</span>
+            <span class="sr-only">
+              <span data-i18n="popup_profilingTooltip"></span>
+            </span>
           </label>
           <label data-i18n-tooltip="popup_jsdebugTooltip">
             <input type="checkbox" disabled id="toggle-jsdebug" />
-            ?jsdebug=true
+            <span>?jsdebug=true</span>
             <span class="sr-only">
               <span data-i18n="popup_jsdebugTooltip"></span>
             </span>
           </label>
-          <label>
+          <label data-i18n-tooltip="popup_slimrenderTooltip">
             <input type="checkbox" disabled id="toggle-slimrender" />
-            ?slimRender=true
+            <span>?slimRender=true</span>
+            <span class="sr-only">
+              <span data-i18n="popup_slimrenderTooltip"></span>
+            </span>
           </label>
         </div>
       </div>

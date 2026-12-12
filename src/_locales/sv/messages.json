@@ -145,8 +145,14 @@
   "common_sessionParameters": {
     "message": "Sessionsparametrar"
   },
+  "popup_profilingTooltip": {
+    "message": "Visar profileringsresultat för att analysera sidans prestanda."
+  },
   "popup_jsdebugTooltip": {
-    "message": "jsdebug-läget uppskattas utifrån tillgångsfiler i DOM:en och kan vara felaktigt."
+    "message": "Stänger av minifiering och ihopslagning av Sitevisions CSS och JavaScript."
+  },
+  "popup_slimrenderTooltip": {
+    "message": "Aktiverar ett lättare renderingsläge som minskar mängden CSS och JavaScript."
   },
   "popup_consentCookie": {
     "message": "Samtyckeskaka"

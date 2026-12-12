@@ -145,8 +145,14 @@
   "common_sessionParameters": {
     "message": "Session parameters"
   },
+  "popup_profilingTooltip": {
+    "message": "Displays profiling results to help analyze page performance."
+  },
   "popup_jsdebugTooltip": {
-    "message": "jsdebug state is inferred from asset files in the DOM and may be inaccurate."
+    "message": "Disables minification and bundling of Sitevision CSS and JavaScript."
+  },
+  "popup_slimrenderTooltip": {
+    "message": "Enables a lightweight rendering mode that reduces the amount of CSS and JavaScript."
   },
   "popup_consentCookie": {
     "message": "Consent cookie"
