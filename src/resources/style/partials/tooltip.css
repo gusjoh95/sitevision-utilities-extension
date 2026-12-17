@@ -1,0 +1,68 @@
+[data-tooltip]:where(:not(:disabled, [disabled], :has(:disabled, [disabled]))) {
+  anchor-name: --tooltip-anchor;
+  anchor-scope: --tooltip-anchor;
+
+  &::before {
+    content: attr(data-tooltip);
+    position: fixed;
+    position-anchor: --tooltip-anchor;
+    position-area: top;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    max-inline-size: calc(100vw - var(--view-padding-inline) - var(--view-padding-inline));
+    margin: 0 var(--view-padding-inline) var(--spacing-sm);
+    background-color: var(--bg-color-dark);
+    color: var(--fg-color-light);
+    font-size: 0.875rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--fg-color-light);
+    border-radius: calc(var(--border-radius) / 2);
+    pointer-events: none;
+    z-index: 1000;
+
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.15s ease,
+      visibility 0s;
+    transition-delay: 0.15s;
+  }
+
+  &[data-tooltip='']::before {
+    content: attr(aria-label);
+  }
+
+  &:is(label):has(> input[type='text'], > textarea)::before {
+    justify-self: start;
+  }
+
+  &:hover::before,
+  &:focus-visible::before,
+  &:has(> :is(input, textarea, select):focus-visible)::before {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0.4s;
+  }
+
+  &:is(label) > span:not(.sr-only)::after {
+    content: '?';
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 1px solid var(--fg-color-light);
+    border-radius: 50%;
+    background-color: var(--bg-color-dark);
+    color: var(--fg-color-light);
+    font-size: 0.75rem;
+    margin-left: var(--spacing-xs);
+    flex-shrink: 0;
+    vertical-align: baseline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-tooltip]::before {
+    transition-duration: 0s;
+  }
+}

@@ -20,10 +20,46 @@ body.markdown-page {
     margin: 0;
     border: 0;
     padding: 0;
+
+    &::before {
+      content: '';
+      display: inline-block;
+      width: 1.5rem;
+      height: 1.5rem;
+      margin-right: var(--spacing-md);
+      background: url('../icons/32.png') center / contain no-repeat;
+      vertical-align: middle;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      &::before {
+        animation: markdown-icon-wobble 60s ease-in-out 15s infinite;
+      }
+    }
   }
 
   > a {
     margin-left: auto;
+  }
+}
+
+@keyframes markdown-icon-wobble {
+  0%,
+  2%,
+  100% {
+    transform: rotate(0);
+  }
+  0.4% {
+    transform: rotate(-12deg);
+  }
+  0.8% {
+    transform: rotate(12deg);
+  }
+  1.2% {
+    transform: rotate(-8deg);
+  }
+  1.6% {
+    transform: rotate(4deg);
   }
 }
 

@@ -1,3 +1,6 @@
+import { messageOf } from './errors.js';
+import { getMessage } from './i18n.js';
+
 /**
  * Parses JSON and returns a syntax-highlighted fragment for insertion into a view.
  *
@@ -34,6 +37,7 @@ export function highlight(input) {
     }
 
     const token = match[0];
+    let endIndex = tokenRe.lastIndex;
     if (match[1] !== undefined) {
       const stringLiteral = match[1];
       const hasColon = match[2] !== undefined;
@@ -51,9 +55,18 @@ export function highlight(input) {
       fragment.appendChild(createSpan('json-null', token));
     } else {
       fragment.appendChild(createSpan('json-number', token));
+      const timestamp = parseTimestamp(token);
+      if (timestamp) {
+        const trailingComma = /^[ \t\r\n]*,/.exec(json.slice(endIndex));
+        if (trailingComma) {
+          fragment.appendChild(document.createTextNode(trailingComma[0]));
+          endIndex += trailingComma[0].length;
+        }
+        fragment.appendChild(createDateElement(timestamp));
+      }
     }
 
-    lastIndex = tokenRe.lastIndex;
+    lastIndex = endIndex;
   }
 
   if (lastIndex < json.length) {
@@ -61,4 +74,105 @@ export function highlight(input) {
   }
 
   return fragment;
+}
+
+/**
+ * @param {string} token
+ * @returns {Date | null}
+ */
+function parseTimestamp(token) {
+  if (!/^-?(?:\d{10}|\d{13})$/.test(token)) return null;
+  const milliseconds = Number(token) * (token.replace('-', '').length === 10 ? 1000 : 1);
+  return new Date(milliseconds);
+}
+
+/**
+ * @param {Date} timestamp
+ * @returns {HTMLTimeElement}
+ */
+function createDateElement(timestamp) {
+  const formatted = timestamp.toISOString();
+  const date = document.createElement('time');
+  date.className = 'json-date';
+  date.dateTime = formatted;
+  date.dataset.date = formatted;
+  date.textContent = ` (${formatLocalDateTime(timestamp)})`;
+  return date;
+}
+
+/**
+ * @param {Date} date
+ * @returns {string}
+ */
+function formatLocalDateTime(date) {
+  /** @type {(value: number) => string} */
+  const pad = (value) => String(value).padStart(2, '0');
+  const year = String(date.getFullYear()).padStart(4, '0');
+
+  return `${year}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+/**
+ * Adds copy buttons for node IDs and formatted dates in highlighted JSON.
+ * @param {HTMLPreElement} preElement
+ * @param {HTMLButtonElement} buttonTemplate
+ */
+export function addCopyButtons(preElement, buttonTemplate) {
+  for (const idElement of preElement.querySelectorAll('.json-id')) {
+    const button = /** @type {HTMLButtonElement} */ (buttonTemplate.cloneNode(true));
+    button.removeAttribute('id');
+    button.dataset.copyId = JSON.parse(idElement.textContent ?? '""');
+    button.setAttribute('aria-label', getMessage('common_copyNodeId'));
+    insertCopyButton(idElement, button);
+  }
+
+  const dates = /** @type {NodeListOf<HTMLElement>} */ (
+    preElement.querySelectorAll('.json-date[data-date]')
+  );
+  for (const dateElement of dates) {
+    const button = /** @type {HTMLButtonElement} */ (buttonTemplate.cloneNode(true));
+    button.removeAttribute('id');
+    button.removeAttribute('data-i18n-aria-label');
+    button.dataset.copyDate = dateElement.dataset.date;
+    button.setAttribute('aria-label', getMessage('common_copyDateTime'));
+    insertCopyButton(dateElement, button);
+  }
+}
+
+/**
+ * Copies a JSON annotation when its button is clicked.
+ * @param {MouseEvent} event
+ * @returns {boolean} Whether the click was on a copy button.
+ */
+export function handleCopyClick(event) {
+  if (!(event.target instanceof Element)) return false;
+
+  const dateButton = event.target.closest('.json-id-copy[data-copy-date]');
+  const idButton = event.target.closest('.json-id-copy[data-copy-id]');
+  const button = dateButton ?? idButton;
+  if (!(button instanceof HTMLButtonElement)) return false;
+
+  const isDate = button === dateButton;
+  const value = isDate ? button.dataset.copyDate : button.dataset.copyId;
+  if (value) {
+    void navigator.clipboard.writeText(value).catch((error) => {
+      const label = isDate ? 'date and time' : 'node ID';
+      console.error(`Failed to copy ${label}:`, messageOf(error));
+    });
+  }
+  return true;
+}
+
+/**
+ * @param {Element} element
+ * @param {HTMLButtonElement} button
+ */
+function insertCopyButton(element, button) {
+  const nextNode = element.nextSibling;
+  if (nextNode instanceof Text && nextNode.data.startsWith(',')) {
+    const textAfterComma = nextNode.splitText(1);
+    nextNode.parentNode?.insertBefore(button, textAfterComma);
+  } else {
+    element.after(button);
+  }
 }

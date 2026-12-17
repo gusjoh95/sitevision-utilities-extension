@@ -73,21 +73,7 @@ async function initializeOptionsView() {
     applyColorScheme(colorSchemeSelect.value);
   });
 
-  preview.addEventListener('click', (event) => {
-    if (!(event.target instanceof Element)) {
-      return;
-    }
-
-    const copyButton = event.target.closest('.json-id-copy[data-copy-id]');
-    if (copyButton instanceof HTMLButtonElement) {
-      const nodeId = copyButton.dataset.copyId;
-      if (nodeId) {
-        void navigator.clipboard.writeText(nodeId).catch((error) => {
-          console.error('Failed to copy node ID:', errors.messageOf(error));
-        });
-      }
-    }
-  });
+  preview.addEventListener('click', jsonRenderer.handleCopyClick);
 
   /** @type {HTMLLinkElement} */
   const themeLink = dom.getRequiredElement('#json-theme');
@@ -189,7 +175,7 @@ async function initializeOptionsView() {
             );
           }
           preview.replaceChildren(jsonRenderer.highlight(await dummyJson.json()));
-          dom.addNodeIdCopyButtons(preview, copyButtonTemplate);
+          jsonRenderer.addCopyButtons(preview, copyButtonTemplate);
         }
       }
     } catch (error) {

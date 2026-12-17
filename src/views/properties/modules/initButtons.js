@@ -23,6 +23,7 @@ export async function initButtons(getPropertiesText, navigateToNode) {
   const wrapBtn = dom.getRequiredElement('#wrap');
   /** @type {HTMLButtonElement} */
   const versionToggleBtn = dom.getRequiredElement('#version-toggle');
+  const propertiesTitle = dom.getRequiredElement('#properties-title');
   const endpointSelector = dom.getRequiredElement('#endpoint-selector');
   for (const [value, text] of Object.entries(API_ENDPOINTS)) {
     const label = document.createElement('label');
@@ -64,6 +65,7 @@ export async function initButtons(getPropertiesText, navigateToNode) {
     for (const radio of endpointRadios) {
       radio.checked = radio.value === endpoint;
     }
+    propertiesTitle.textContent = i18n.getMessage(API_ENDPOINTS[endpoint]);
   }
 
   /**

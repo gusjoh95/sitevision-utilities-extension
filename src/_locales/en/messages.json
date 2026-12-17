@@ -211,9 +211,6 @@
   "options_dark": {
     "message": "Dark"
   },
-  "options_notApplicableInEditMode": {
-    "message": "Not applicable in edit mode"
-  },
   "options_reloadOnParameterUpdate": {
     "message": "Reload on parameter update"
   },
@@ -240,6 +237,9 @@
   },
   "common_copyNodeId": {
     "message": "Copy node ID"
+  },
+  "common_copyDateTime": {
+    "message": "Copy date and time as ISO 8601 (UTC)"
   },
   "properties_properties": {
     "message": "Properties"
@@ -354,6 +354,12 @@
   },
   "rest_invalidChildResponse": {
     "message": "Invalid child node response for $1: expected an array."
+  },
+  "rest_accessDenied": {
+    "message": "Access denied (HTTP $1)."
+  },
+  "rest_apiError": {
+    "message": "REST API error (HTTP $1)."
   },
   "rest_invalidChildNode": {
     "message": "Invalid child node at index $1 in response for $2."

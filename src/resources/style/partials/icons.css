@@ -1,0 +1,60 @@
+.icon,
+.icon-button::before {
+  display: inline-block;
+  width: var(--icon-size, 1rem);
+  height: var(--icon-size, 1rem);
+  background-color: currentColor;
+  mask: var(--icon-source) center / contain no-repeat;
+}
+
+.icon-button::before {
+  content: '';
+}
+
+.icon--arrow-left {
+  --icon-source: url('../../icons/bootstrap/arrow-left.svg');
+}
+
+.icon--arrow-repeat {
+  --icon-source: url('../../icons/bootstrap/arrow-repeat.svg');
+}
+
+.icon--arrow-right {
+  --icon-source: url('../../icons/bootstrap/arrow-right.svg');
+}
+
+.icon--book {
+  --icon-source: url('../../icons/bootstrap/book.svg');
+}
+
+.icon--crosshair {
+  --icon-source: url('../../icons/bootstrap/crosshair.svg');
+}
+
+.icon--copy {
+  --icon-source: url('../../icons/bootstrap/copy.svg');
+}
+
+.icon--gear {
+  --icon-source: url('../../icons/bootstrap/gear.svg');
+}
+
+.icon--globe2 {
+  --icon-source: url('../../icons/bootstrap/globe2.svg');
+}
+
+.icon--search {
+  --icon-source: url('../../icons/bootstrap/search.svg');
+}
+
+.icon--sort-down {
+  --icon-source: url('../../icons/bootstrap/sort-down.svg');
+}
+
+.icon--sort-up {
+  --icon-source: url('../../icons/bootstrap/sort-up.svg');
+}
+
+.icon--text-wrap {
+  --icon-source: url('../../icons/bootstrap/text-wrap.svg');
+}

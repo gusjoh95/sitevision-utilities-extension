@@ -4,7 +4,7 @@ import { editMode, pageContext } from '../../src/api/index.js';
 import { initParamButtons } from '../../src/views/popup/modules/params.js';
 import { englishMessages, preserveGlobals } from '../helpers/support.js';
 
-test('enabling profiling updates the session on the active Sitevision tab', async (t) => {
+test('enabling profiling updates the session when the invocation tab remains active', async (t) => {
   preserveGlobals(t, ['browser', 'document', 'fetch']);
   const tab = { id: 42, url: 'https://example.test/page' };
   const buttons = Object.fromEntries(

@@ -49,7 +49,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
 
 Versions use four numeric components: `MAJOR.MINOR.PATCH.HOTFIX`. Keep browser manifest versions aligned unless a release intentionally targets one browser.
 
-For a release, update the source manifests, add `src/resources/releases/<version>.md`, and add the version to `src/resources/releases/versions.json`. Set `hotfixTarget` to `chrome` or `firefox` only for platform-specific notes. `npm run create-release` validates the notes and catalogue, then creates browser-specific archives under `dist/`.
+For a release, update the source manifests, add `src/resources/releases/<version>.md`, and add the version to `src/resources/releases/versions.json`. Set `hotfixTarget` to `chrome` or `firefox` only for platform-specific notes. `npm run create-release` validates the notes and catalogue, then creates browser-specific archives under `dist/`, using the default locale's extension name for their filenames.
 
 Use `--force` to overwrite existing archives and `--yes` to skip prompts. The release script may limit output to the higher-version browser when manifest versions differ.
 

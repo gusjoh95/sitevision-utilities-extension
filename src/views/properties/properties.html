@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script src="../../resources/theme-init.js"></script>
     <link rel="stylesheet" href="../../resources/style/base.css" />
+    <link rel="stylesheet" href="../../resources/style/json.css" />
     <link id="json-theme" href="../../resources/style/json-themes/default.css" rel="stylesheet" />
     <link rel="stylesheet" href="properties.css" />
     <title data-i18n="properties_properties"></title>
@@ -12,7 +13,10 @@
 
   <body>
     <div id="header-wrapper" class="properties-header">
-      <h1 data-i18n="properties_properties"></h1>
+      <h1 id="properties-title" data-i18n="properties_properties"></h1>
+      <div class="request-address">
+        <a id="request-url" target="_blank" rel="noopener noreferrer"></a>
+      </div>
       <fieldset
         id="endpoint-selector"
         aria-label="REST endpoint"
@@ -72,9 +76,6 @@
         >
           <span class="icon icon--globe2" aria-hidden="true"></span>
         </button>
-      </div>
-      <div class="request-address">
-        <a id="request-url" target="_blank" rel="noopener noreferrer"></a>
       </div>
     </div>
     <div id="error"></div>

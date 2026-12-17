@@ -4,6 +4,7 @@
     <title data-i18n="options_optionsTitle"></title>
     <script src="../../resources/theme-init.js"></script>
     <link rel="stylesheet" href="../../resources/style/base.css" />
+    <link rel="stylesheet" href="../../resources/style/json.css" />
     <link rel="stylesheet" type="text/css" href="options.css" />
     <link id="json-theme" href="../../resources/style/json-themes/default.css" rel="stylesheet" />
   </head>
@@ -86,22 +87,16 @@
       </div>
       <div id="session-params-wrapper">
         <h2 data-i18n="common_sessionParameters"></h2>
-        <label
-          data-tooltip="Not applicable in edit mode"
-          data-i18n-tooltip="options_notApplicableInEditMode"
-        >
+        <label>
           <input type="checkbox" id="reload-on-change" />
           <span data-i18n="options_reloadOnParameterUpdate"></span>
-          <span id="param-desc" class="sr-only" data-i18n="options_notApplicableInEditMode">
-            Not applicable in edit mode
-          </span>
         </label>
       </div>
       <div id="save-wrapper">
         <button id="save" type="button" disabled data-i18n="common_save"></button>
       </div>
     </form>
-    <div id="footer-wrapper">
+    <footer>
       <a
         href="https://github.com/gusjoh95/sitevision-utilities-extension"
         target="_blank"
@@ -110,7 +105,7 @@
         GitHub
       </a>
       <a id="release-notes-link" hidden></a>
-    </div>
+    </footer>
     <button
       data-tooltip
       type="button"

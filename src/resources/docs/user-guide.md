@@ -27,6 +27,8 @@ The search prefers a Sitevision login form. If none is found, a WebDAV endpoint 
 
 ### REST Search Console
 
+**Experimental:** This feature is still being developed, particularly its presentation of search results.
+
 **REST Search Console** is available when the extension can identify the current site. It discovers searchable indexes through `/rest-api/1/{version}/{siteId}_indexRepository/nodes` and sends Solr queries to `/rest-api/1/{version}/{indexId}/search` on the same site. Search options are sent as JSON in the request's `json` parameter.
 
 The model version is Offline (`0`) in edit mode and Online (`1`) otherwise. This setting selects the REST API model version, not necessarily an index with the same name. Changing versions reloads the indexes and keeps the selected index if it is still available; otherwise, the index named `Online` is selected when present.
@@ -49,7 +51,7 @@ Choose **Online** (published data) or **Offline** (editor data). The popup defau
 
 If the editor state cannot be read, the popup reports the error and disables **Current node** and **Reindex node tree**. Other available features, including entering a node ID, remain usable.
 
-The Properties window shows node data as JSON. Its toolbar provides back/forward navigation, copy, word wrap, and an Online/Offline switch. The selected version follows node navigation and browser history; word wrap is remembered. **Rich JSON view** in Options adds syntax highlighting and clickable, individually copyable node IDs. The JSON theme changes colors only; with Rich JSON view off, node IDs are not clickable.
+The Properties window shows node data as JSON. Its toolbar provides back/forward navigation, copy, word wrap, an Online/Offline switch, and a choice of REST endpoint: Properties, Nodes, or Content nodes. The selected version follows node navigation and browser history; word wrap is remembered. **Rich JSON view** in Options adds syntax highlighting and clickable, individually copyable node IDs. It also interprets 10- and 13-digit integers as Unix times in seconds and milliseconds, displaying individually copyable ISO 8601 dates in UTC. Other numbers of those lengths may also be interpreted as dates. The original JSON remains unchanged when copied. The JSON theme changes colors only; with Rich JSON view off, node IDs are not clickable and dates are not displayed.
 
 ### Session parameters
 
@@ -65,6 +67,7 @@ The popup shows accepted and denied entries in the active site's `sv-cookie-cons
 
 Open Options from the popup's gear button. Changes apply when you select **Save**:
 
+- **Language** follows the browser language with **Auto**, or can be set to **English** or **Swedish**. The user guide and release-note content are in English.
 - **Extension color scheme** follows your system setting with **Auto**, or can be set to **Light** or **Dark**.
 - **Target paths** lets you add site-relative paths for Find login page to check. Separate paths with newlines or commas; a leading slash is added if missing.
 - **Rich JSON view** enables syntax highlighting and clickable node IDs in Properties. **JSON theme** changes the colors; its preview uses sample data.

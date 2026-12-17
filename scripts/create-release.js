@@ -128,7 +128,17 @@ for (const target of activeTargets) {
 /** Helper to build a target-specific zip package using its own manifest. */
 async function buildPackage(target) {
   const { manifest, path: manifestPath } = TARGETS[target];
-  const name = manifest.name.toLowerCase().replace(/\s+/g, '-');
+  let name = manifest.name;
+  const localizedName = /^__MSG_(\w+)__$/.exec(name);
+  if (localizedName) {
+    const messagesPath = path.resolve('src', '_locales', manifest.default_locale, 'messages.json');
+    const messages = JSON.parse(fs.readFileSync(messagesPath, 'utf8'));
+    name = messages[localizedName[1]]?.message;
+    if (typeof name !== 'string' || !name.trim()) {
+      throw new Error(`Missing localized manifest name ${localizedName[1]} in ${messagesPath}`);
+    }
+  }
+  name = name.toLowerCase().replace(/\s+/g, '-');
   const version = manifest.version.toLowerCase().replace(/\s+/g, '-');
   const zipName = `${name}_${version}.zip`;
 

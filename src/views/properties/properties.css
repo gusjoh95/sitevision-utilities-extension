@@ -7,6 +7,21 @@ body {
   width: unset;
 }
 
+.request-address {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.request-address a {
+  display: block;
+  direction: rtl;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 #copy:active:not(:disabled) {
   background-color: var(--bg-color-dark);
   color: var(--fg-color-light);

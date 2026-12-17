@@ -41,14 +41,7 @@ export async function initRenderUI() {
         return;
       }
 
-      const copyButton = event.target.closest('.json-id-copy[data-copy-id]');
-      if (copyButton instanceof HTMLButtonElement) {
-        const nodeId = copyButton.dataset.copyId;
-        if (nodeId) {
-          void navigator.clipboard.writeText(nodeId).catch((error) => {
-            console.error('Failed to copy node ID:', errors.messageOf(error));
-          });
-        }
+      if (jsonRenderer.handleCopyClick(event)) {
         return;
       }
 
@@ -117,7 +110,7 @@ export function renderUI(data, state) {
     nodeId.setAttribute('role', 'link');
     nodeId.tabIndex = 0;
   }
-  dom.addNodeIdCopyButtons(preElem, copyButtonTemplate);
+  jsonRenderer.addCopyButtons(preElem, copyButtonTemplate);
 }
 
 /**

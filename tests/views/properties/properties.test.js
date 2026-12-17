@@ -67,6 +67,7 @@ function createHarness(t, { highlight = false } = {}) {
     'CustomEvent',
     'Element',
     'HTMLButtonElement',
+    'navigator',
   ]);
   globalThis.Element = Element;
   globalThis.HTMLButtonElement = Element;
@@ -80,6 +81,7 @@ function createHarness(t, { highlight = false } = {}) {
     '#copy',
     '#wrap',
     '#version-toggle',
+    '#properties-title',
     '#endpoint-selector',
     '#request-url',
     '#spinner',
@@ -255,6 +257,43 @@ test('properties navigation retains its target and restores version and controls
   ]);
 });
 
+test('properties heading follows the selected endpoint and browser history', async (t) => {
+  const { elements, requests } = createHarness(t);
+  const { initPropertiesView } =
+    await import('../../../src/views/properties/modules/initPropertiesView.js');
+  await i18n.initialize();
+  await initPropertiesView();
+
+  assert.equal(elements['#properties-title'].textContent, 'Properties');
+
+  const endpointRadios = elements['#endpoint-selector'].children.map((label) => label.children[0]);
+  const nodesRadio = endpointRadios.find((radio) => radio.value === 'nodes');
+  assert.ok(nodesRadio);
+  nodesRadio.checked = true;
+  await nodesRadio.handlers.change();
+  await waitFor(() => requests.includes('/rest-api/1/1/19.abc/nodes'));
+  assert.equal(elements['#properties-title'].textContent, 'Nodes');
+
+  const contentNodesRadio = endpointRadios.find((radio) => radio.value === 'contentnodes');
+  assert.ok(contentNodesRadio);
+  contentNodesRadio.checked = true;
+  await contentNodesRadio.handlers.change();
+  await waitFor(() => requests.includes('/rest-api/1/1/19.abc/contentnodes'));
+  assert.equal(elements['#properties-title'].textContent, 'Content nodes');
+
+  elements['#back'].handlers.click();
+  await waitFor(() => elements['#properties-title'].textContent === 'Nodes');
+  await waitFor(() => elements['.json-holder pre'].textContent.includes('/1/1/19.abc/nodes'));
+  assert.equal(nodesRadio.checked, true);
+
+  elements['#back'].handlers.click();
+  await waitFor(() => elements['#properties-title'].textContent === 'Properties');
+  await waitFor(() =>
+    elements['.json-holder pre'].textContent.includes('/1/1/19.abc/properties')
+  );
+  assert.equal(elements['#endpoint-selector'].children[0].children[0].checked, true);
+});
+
 test('highlighted node IDs still navigate after renderer initialization', async (t) => {
   const { elements, requests, location } = createHarness(t, { highlight: true });
   const { initPropertiesView } =
@@ -270,6 +309,28 @@ test('highlighted node IDs still navigate after renderer initialization', async 
 
   assert.ok(requests.includes('/rest-api/1/1/19.def/properties'));
   assert.equal(new URLSearchParams(location.search).get('node'), '19.def');
+});
+
+test('a date copy button copies the formatted date without navigating', async (t) => {
+  const { elements, requests } = createHarness(t, { highlight: true });
+  const { initPropertiesView } =
+    await import('../../../src/views/properties/modules/initPropertiesView.js');
+  await i18n.initialize();
+  await initPropertiesView();
+
+  let copied;
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: { clipboard: { writeText: async (text) => (copied = text) } },
+  });
+  const button = new Element();
+  button.dataset = { copyDate: '2023-11-14T22:13:20.000Z' };
+  button.closest = (selector) => (selector === '.json-id-copy[data-copy-date]' ? button : null);
+  const requestCount = requests.length;
+  elements['.json-holder pre'].handlers.click({ target: button });
+
+  assert.equal(copied, button.dataset.copyDate);
+  assert.equal(requests.length, requestCount);
 });
 
 test('a later navigation remains visible when an earlier request finishes last', async (t) => {

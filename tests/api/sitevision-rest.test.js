@@ -81,3 +81,17 @@ test('invalid child response errors are available in Swedish', async (t) => {
   await assert.rejects(fetchChildren({}), /Ogiltigt svar för undernoder till 19\.abc/);
   await assert.rejects(fetchChildren([{}]), /Ogiltig undernod på plats 0.*19\.abc/);
 });
+
+test('REST HTTP errors follow the selected language', async (t) => {
+  createHarness(t);
+  assert.equal(new sitevisionRest.RestApiError(403).message, 'Access denied (HTTP 403).');
+  assert.equal(new sitevisionRest.RestApiError(503).message, 'REST API error (HTTP 503).');
+
+  const messages = JSON.parse(
+    await readFile(new URL('../../src/_locales/sv/messages.json', import.meta.url))
+  );
+  browser.i18n.getMessage = (key) => messages[key]?.message ?? '';
+
+  assert.equal(new sitevisionRest.RestApiError(403).message, 'Åtkomst nekad (HTTP 403).');
+  assert.equal(new sitevisionRest.RestApiError(503).message, 'REST API-fel (HTTP 503).');
+});

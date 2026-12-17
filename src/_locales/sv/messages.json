@@ -211,9 +211,6 @@
   "options_dark": {
     "message": "Mörkt"
   },
-  "options_notApplicableInEditMode": {
-    "message": "Gäller inte i redigeringsläge"
-  },
   "options_reloadOnParameterUpdate": {
     "message": "Läs in sidan igen när en parameter ändras"
   },
@@ -240,6 +237,9 @@
   },
   "common_copyNodeId": {
     "message": "Kopiera nod-ID"
+  },
+  "common_copyDateTime": {
+    "message": "Kopiera datum och tid som ISO 8601 (UTC)"
   },
   "properties_properties": {
     "message": "Egenskaper"
@@ -354,6 +354,12 @@
   },
   "rest_invalidChildResponse": {
     "message": "Ogiltigt svar för undernoder till $1: en lista förväntades."
+  },
+  "rest_accessDenied": {
+    "message": "Åtkomst nekad (HTTP $1)."
+  },
+  "rest_apiError": {
+    "message": "REST API-fel (HTTP $1)."
   },
   "rest_invalidChildNode": {
     "message": "Ogiltig undernod på plats $1 i svaret för $2."

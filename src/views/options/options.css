@@ -7,15 +7,12 @@
   row-gap: 0;
 }
 
-#footer-wrapper {
+footer {
   display: flex;
   justify-content: space-between;
   margin-inline: calc(0px - var(--view-padding-inline));
   margin-block-end: calc(0px - var(--spacing-md));
   padding-inline: var(--view-padding-inline);
   background-color: var(--bg-color-dark);
-}
-
-#footer-wrapper a {
-  color: var(--fg-color);
+  padding-block: var(--spacing-md);
 }

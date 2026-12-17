@@ -1,4 +1,7 @@
-@import url('./icons.css');
+@import url('./partials/icons.css');
+@import url('./partials/spinner.css');
+@import url('./partials/tooltip.css');
+@import url('./partials/helpers.css');
 
 /* 1. Variables & Design Tokens */
 
@@ -245,14 +248,17 @@ select {
 [id$='-wrapper'] {
   padding: var(--spacing-md) 0 var(--spacing-md);
 
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--spacing-sm);
+  & h1,
   & h2,
-  & h3,
-  & p {
-    margin: 0 0 var(--spacing-sm);
+  & h3 {
+    margin: 0;
   }
 
-  & > div {
-    margin: var(--spacing-sm) 0;
+  p {
+    margin: 0 0 var(--spacing-sm);
   }
 
   & ~ [id$='-wrapper'] {
@@ -262,6 +268,7 @@ select {
 
 .flex-row {
   display: flex;
+  flex-direction: row;
   gap: var(--spacing-sm);
   flex-wrap: wrap;
 }
@@ -315,14 +322,7 @@ button[aria-pressed='true']:active:not(:disabled) {
   border-color: var(--fg-color);
 }
 
-.icon,
-.icon-button::before {
-  display: inline-block;
-  width: var(--icon-size, 1rem);
-  height: var(--icon-size, 1rem);
-}
-
-div.button-collection {
+.button-collection {
   button {
     display: inline-flex;
     align-items: center;
@@ -336,161 +336,11 @@ div.button-collection {
   }
 }
 
-.json-holder pre {
-  line-height: 1.25;
-
-  :is(.json-id, .json-id-copy):focus-visible {
-    position: relative;
-    z-index: 1;
-    outline: 2px solid var(--json-fg);
-    outline-offset: 2px;
-    box-shadow: 0 0 0 4px var(--json-bg);
-  }
-
-  &.wrap {
-    white-space: pre-wrap;
-    word-break: break-word;
-  }
-}
-
-.json-id-copy {
-  display: none;
-}
-
-pre .json-id-copy {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--icon-size, 1rem);
-  height: 1em;
-  margin: 0 0 0 0.25em;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--json-fg);
-  vertical-align: middle;
-  cursor: pointer;
-  user-select: none;
-
-  .icon {
-    display: block;
-    width: 0.7em;
-    height: 0.7em;
-  }
-}
-
-pre .json-id-copy:active:not(:disabled) {
-  background-color: var(--json-fg);
-  color: var(--json-bg);
-}
-
-[data-tooltip]:where(:not(:disabled, [disabled], :has(:disabled, [disabled]))) {
-  anchor-name: --tooltip-anchor;
-  anchor-scope: --tooltip-anchor;
-
-  &::before {
-    content: attr(data-tooltip);
-  }
-
-  &:is([data-tooltip='']) {
-    &::before {
-      content: attr(aria-label);
-    }
-  }
-
-  &::before {
-    position: fixed;
-    position-anchor: --tooltip-anchor;
-    position-area: top;
-    position-try-fallbacks: flip-block, flip-inline;
-    max-inline-size: calc(100vw - var(--view-padding-inline) - var(--view-padding-inline));
-    margin: 0 var(--view-padding-inline) var(--spacing-sm);
-
-    background-color: var(--bg-color-dark);
-    color: var(--fg-color-light);
-    font-size: 0.875rem;
-    padding: 0.25rem 0.5rem;
-    border: 1px solid var(--fg-color-light);
-    border-radius: calc(var(--border-radius) / 2);
-    pointer-events: none;
-    z-index: 1000;
-
-    opacity: 0;
-    visibility: hidden;
-    transition-delay: 0.15s;
-  }
-
-  &:hover::before,
-  &:focus-visible::before,
-  &:has(> :is(input, textarea):focus-visible)::before {
-    opacity: 1;
-    visibility: visible;
-    transition-delay: 0.4s;
-  }
-
-  &:not([data-tooltip]):not([aria-label]),
-  &:not(:has(::before)) {
-    outline: 3px solid red;
-    outline-offset: 2px;
-  }
-
-  &:is(label) > span:not(.sr-only)::after {
-    content: '?';
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.125rem;
-    height: 1.125rem;
-    border: 1px solid var(--fg-color-light);
-    border-radius: 50%;
-    background-color: var(--bg-color-dark);
-    color: var(--fg-color-light);
-    font-size: 0.75rem;
-    margin-left: var(--spacing-xs);
-    flex-shrink: 0;
-    vertical-align: baseline;
-  }
-}
-
 #error {
   margin-bottom: 10px;
   color: red;
 
   &:empty {
     display: none;
-  }
-}
-
-#spinner.bar {
-  width: 100%;
-  height: var(--spacing-xs);
-  background-color: var(--bg-color-dark);
-  position: relative;
-  overflow: hidden;
-  transition: opacity 0.2s ease-in-out;
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: -100%;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(90deg, transparent, var(--fg-color-light), transparent);
-    animation: spinner-loading 1.5s infinite linear;
-  }
-
-  &.hidden {
-    opacity: 0;
-    pointer-events: none;
-  }
-}
-
-@keyframes spinner-loading {
-  0% {
-    left: -100%;
-  }
-  100% {
-    left: 100%;
   }
 }

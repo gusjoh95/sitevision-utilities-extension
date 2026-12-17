@@ -49,11 +49,8 @@ function assertNodeEndpoint(endpoint) {
 export class RestApiError extends Error {
   /** @param {number} status */
   constructor(status) {
-    super(
-      status === 401 || status === 403
-        ? `Access denied (HTTP ${status}).`
-        : `REST API error (HTTP ${status}).`
-    );
+    const messageKey = status === 401 || status === 403 ? 'rest_accessDenied' : 'rest_apiError';
+    super(getMessage(messageKey, [String(status)]));
     this.name = 'RestApiError';
     this.status = status;
   }
