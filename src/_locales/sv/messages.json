@@ -4,7 +4,7 @@
     "description": "Tilläggets namn."
   },
   "manifest_extensionDescription": {
-    "message": "Inofficiellt Sitevision-tillägg för nodegenskaper, inloggningsupptäckt, sessionsparametrar, rekursiv omindexering med mera.",
+    "message": "Inofficiellt Sitevision-tillägg för nodegenskaper, att hitta inloggningssidor, sessionsparametrar, rekursiv omindexering med mera.",
     "description": "Kort beskrivning av tillägget."
   },
   "common_findLoginPage": {
@@ -38,7 +38,7 @@
     "message": "Söker..."
   },
   "search_filterQuery": {
-    "message": "Filter Query (valfritt)"
+    "message": "Filterfråga (valfritt)"
   },
   "search_fields": {
     "message": "Fält"
@@ -92,7 +92,7 @@
     "message": "Webbplatsadressen eller målfliken saknas eller är ogiltig. Öppna fönstret från tillägget."
   },
   "search_invalidIndexes": {
-    "message": "Index-repositoryt returnerade ett oväntat svar."
+    "message": "Indexrepositoriet returnerade ett oväntat svar."
   },
   "search_noIndexes": {
     "message": "Inga sökbara index hittades."
@@ -155,28 +155,28 @@
     "message": "Aktiverar ett lättare renderingsläge som minskar mängden CSS och JavaScript."
   },
   "popup_consentCookie": {
-    "message": "Samtyckeskaka"
+    "message": "Samtyckescookie"
   },
   "popup_cookiePermissionPrompt": {
-    "message": "Värdbehörighet krävs för att läsa kakor. Ge behörighet genom att klicka på knappen nedan."
+    "message": "Utökad behörighet krävs för att läsa cookies. Ge behörighet genom att klicka på knappen nedan."
   },
   "popup_grantPermissions": {
     "message": "Ge behörighet"
   },
   "popup_acceptedCookies": {
-    "message": "Godkända kakor:"
+    "message": "Godkända cookies:"
   },
   "popup_deniedCookies": {
-    "message": "Nekade kakor:"
+    "message": "Nekade cookies:"
   },
   "popup_acceptedCookiesCount": {
-    "message": "Godkända kakor ($1):"
+    "message": "Godkända cookies ($1):"
   },
   "popup_deniedCookiesCount": {
-    "message": "Nekade kakor ($1):"
+    "message": "Nekade cookies ($1):"
   },
   "popup_deleteConsentCookie": {
-    "message": "Ta bort samtyckeskaka"
+    "message": "Ta bort samtyckescookie"
   },
   "options_targetPaths": {
     "message": "Målsökvägar"
@@ -230,7 +230,7 @@
     "message": "Auto"
   },
   "options_english": {
-    "message": "Engelska"
+    "message": "English"
   },
   "options_swedish": {
     "message": "Svenska"
@@ -260,7 +260,7 @@
     "message": "Onlineversion"
   },
   "properties_restEndpoint": {
-    "message": "REST-slutpunkt"
+    "message": "REST-endpoint"
   },
   "properties_endpointNodes": {
     "message": "Noder"
@@ -281,7 +281,7 @@
     "message": "Starta omindexering"
   },
   "reindex_startReindexTooltip": {
-    "message": "Startar en djupet-först-omindexering av nodträdet. En färdig förhandsvisning används om den finns."
+    "message": "Startar omindexering av nodträdet med djupet först. En färdig förhandsvisning används om den finns."
   },
   "reindex_preview": {
     "message": "Förhandsvisa"
@@ -314,7 +314,7 @@
     "message": "Varning för kort fördröjning"
   },
   "reindex_lowDelayWarningText": {
-    "message": "Fördröjningar under 100 ms används på egen risk. Korta fördröjningar kan utlösa hastighetsbegränsningar eller låsa sessionen."
+    "message": "Använd fördröjningar med omsorg. Fördröjningar under 100 ms ökar risken för hastighetsbegränsning eller att sessionen slutar svara."
   },
   "common_ok": {
     "message": "OK"
@@ -347,13 +347,13 @@
     "message": "Fel när fönstret öppnades: $1"
   },
   "popup_missingCookie": {
-    "message": "Kakan \"$1\" hittades inte"
+    "message": "Cookien \"$1\" hittades inte"
   },
   "popup_cookiePermissionForOrigin": {
-    "message": "Värdbehörighet för $1 krävs för att läsa kakor. Ge behörighet genom att klicka på knappen nedan."
+    "message": "Utökad behörighet för $1 krävs för att läsa cookies. Ge behörighet genom att klicka på knappen nedan."
   },
   "rest_invalidChildResponse": {
-    "message": "Ogiltigt svar för undernoder till $1: en lista förväntades."
+    "message": "Ogiltigt svar för undernoder till $1: en array förväntades."
   },
   "rest_accessDenied": {
     "message": "Åtkomst nekad (HTTP $1)."
@@ -371,7 +371,7 @@
     "message": "Förhandsvisar nodträdet från roten: $1"
   },
   "reindex_targetOrigin": {
-    "message": "Måladress: $1"
+    "message": "Målets origin: $1"
   },
   "reindex_reindexFailed": {
     "message": "Omindexeringen misslyckades: $1"
@@ -398,7 +398,7 @@
     "message": "Kunde inte installera navigeringsskyddet i Sitevision-fliken."
   },
   "reindex_previewSummary": {
-    "message": "$1 noder hittades; $2 ska indexeras om; $3 hoppades över på grund av robotsIndex=false; $4 kan inte indexeras. $5"
+    "message": "$1 noder hittades; $2 ska indexeras om; $3 kommer att hoppas över på grund av robotsIndex=false; $4 kan inte indexeras. $5"
   },
   "reindex_includingRobotsIndexFalse": {
     "message": "robotsIndex=false inkluderas."
@@ -407,7 +407,7 @@
     "message": "robotsIndex respekteras."
   },
   "reindex_previewUpdatedFromCache": {
-    "message": "Förhandsvisningen uppdaterades från sparad genomsökning: $1"
+    "message": "Förhandsvisningen uppdaterades från cachad genomsökning: $1"
   },
   "reindex_previewSummaryStatus": {
     "message": "Förhandsvisning: $1"
@@ -419,7 +419,7 @@
     "message": "robotsIndex=false"
   },
   "reindex_traversingChildren": {
-    "message": "genomsöker underordnade noder..."
+    "message": "går igenom underordnade noder..."
   },
   "reindex_notTraversingChildren": {
     "message": "genomsöker inte underordnade noder."
@@ -434,25 +434,25 @@
     "message": "-> OK"
   },
   "reindex_reusingPreview": {
-    "message": "Återanvänder förhandsvisning: indexerar om $1 tidigare hittade noder..."
+    "message": "Återanvänder förhandsvisning: bearbetar $1 tidigare hittade noder..."
   },
   "reindex_fetchingRootChildren": {
     "message": "Hämtar underordnade noder till roten $1..."
   },
   "reindex_processedIndexed": {
-    "message": "Bearbetat $1 noder; $2 har indexerats..."
+    "message": "$1 noder har bearbetats; $2 har indexerats..."
   },
   "reindex_reindexCancelled": {
     "message": "Omindexeringen avbröts av användaren."
   },
   "reindex_cancelledProcessedIndexed": {
-    "message": "Avbruten. Bearbetat $1 noder; $2 har indexerats."
+    "message": "Avbruten. $1 noder har bearbetats; $2 har indexerats."
   },
   "reindex_reindexFinished": {
-    "message": "Klart! Bearbetat $1 noder; $2 har indexerats."
+    "message": "Klart! $1 noder har bearbetats; $2 har indexerats."
   },
   "reindex_reindexCompleted": {
-    "message": "Slutfört. Bearbetat $1 noder; $2 har indexerats."
+    "message": "Slutfört. $1 noder har bearbetats; $2 har indexerats."
   },
   "reindex_previewingReindexTree": {
     "message": "Förhandsvisar omindexering av nodträdet från roten $1..."
@@ -479,7 +479,7 @@
     "message": "Den ursprungliga webbplatsfliken stängdes. Öppna den här vyn igen från en aktiv sida."
   },
   "common_targetUnavailable": {
-    "message": "Den ursprungliga webbplatsfliken har navigerat till en annan plats eller så har webbläsarbehörigheter återkallats. Öppna den här vyn igen från en aktiv sida."
+    "message": "Den ursprungliga fliken har lämnat webbplatsen eller så har webbläsarens behörigheter återkallats. Öppna den här vyn igen från en aktiv sida."
   },
   "common_inaccessibleTarget": {
     "message": "Målfliken finns inte längre eller är inte tillgänglig."
@@ -497,13 +497,13 @@
     "message": "-> Nätverksfel ($1)"
   },
   "findLogin_httpCrossOriginRedirect": {
-    "message": "-> HTTP $1 omdirigering till annan värd ($2)"
+    "message": "-> HTTP $1: omdirigering till annan origin ($2)"
   },
   "findLogin_internalRedirect": {
     "message": "-> Intern omdirigering ($1)"
   },
   "findLogin_basicAuthDetected": {
-    "message": "-> DELVIS HITTAD! Basic Auth upptäcktes."
+    "message": "-> Basic Auth upptäcktes."
   },
   "findLogin_metaRefreshDetected": {
     "message": "-> Omdirigering via meta refresh upptäcktes"
@@ -512,10 +512,10 @@
     "message": "-> Meta refresh till en annan origin ($1) följdes inte"
   },
   "findLogin_metaRefreshLoop": {
-    "message": "-> Meta-refresh-loop eller omdirigeringsgräns nåddes; avbryter"
+    "message": "-> Omdirigeringsloop via meta refresh eller gränsen för omdirigeringar nåddes; avbryter"
   },
   "findLogin_loginFormDetected": {
-    "message": "-> HITTAD! Lokalt inloggningsformulär upptäcktes"
+    "message": "-> HITTAT! Lokalt inloggningsformulär upptäcktes"
   },
   "findLogin_httpNoLoginForm": {
     "message": "-> HTTP $1 Inget inloggningsformulär"
@@ -539,7 +539,7 @@
     "message": "Sökningen är klar, endast Basic Auth hittades."
   },
   "findLogin_noLoginFound": {
-    "message": "Inget inloggningsställe hittades."
+    "message": "Ingen inloggningsmöjlighet hittades."
   },
   "findLogin_discoveryError": {
     "message": "-> Fel: $1"
@@ -554,7 +554,7 @@
     "message": "Fel: Det finns inga data att visa"
   },
   "common_targetAccessUnavailable": {
-    "message": "Målåtkomst saknas"
+    "message": "Tilläggsbehörighet saknas"
   },
   "reindex_rootIdMissing": {
     "message": "Rotnoden saknar ett ID."
@@ -584,7 +584,7 @@
     "message": "Ingen URL hittades för den aktiva fliken."
   },
   "popup_noActiveTabCookieUrl": {
-    "message": "Ingen URL för aktiv flik är tillgänglig för kontroll av samtyckeskakor."
+    "message": "Ingen URL för aktiv flik är tillgänglig för kontroll av samtyckescookies."
   },
   "popup_noActiveTabSessionParameters": {
     "message": "Ingen aktiv flik är tillgänglig för kontroll av sessionsparametrar."

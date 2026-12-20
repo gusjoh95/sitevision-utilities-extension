@@ -138,11 +138,11 @@ test('preview traverses containers and replay honors the current robotsIndex opt
   assert.equal(requests.filter((request) => request.method === 'PUT').length, 0);
 
   const discoveryCount = requests.length;
-  assert.match(summary.textContent, /4 discovered; 1 to reindex; 1 skipped by robotsIndex=false/);
+  assert.match(summary.textContent, /4 discovered; 1 to reindex; 1 to skip due to robotsIndex=false/);
   assert.equal(updateCachedPreviewSummary(true), true);
-  assert.match(summary.textContent, /4 discovered; 2 to reindex; 0 skipped by robotsIndex=false/);
+  assert.match(summary.textContent, /4 discovered; 2 to reindex; 0 to skip due to robotsIndex=false/);
   assert.equal(updateCachedPreviewSummary(false), true);
-  assert.match(summary.textContent, /4 discovered; 1 to reindex; 1 skipped by robotsIndex=false/);
+  assert.match(summary.textContent, /4 discovered; 1 to reindex; 1 to skip due to robotsIndex=false/);
   assert.equal(updateCachedPreviewSummary(true), true);
   await runReindexQueue(params(logger, { includeRobotsIndexFalse: true }));
   assert.equal(requests.filter((request) => request.method === 'GET').length, discoveryCount);

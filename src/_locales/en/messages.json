@@ -38,7 +38,7 @@
     "message": "Searching..."
   },
   "search_filterQuery": {
-    "message": "Filter Query (optional)"
+    "message": "Filter query (optional)"
   },
   "search_fields": {
     "message": "Fields"
@@ -125,7 +125,7 @@
     "message": "Offline"
   },
   "common_nodeId": {
-    "message": "Node-id"
+    "message": "Node ID"
   },
   "popup_getNodeProperties": {
     "message": "Get node properties"
@@ -158,7 +158,7 @@
     "message": "Consent cookie"
   },
   "popup_cookiePermissionPrompt": {
-    "message": "Host permissions is required to read cookies. Please grant permissions by clicking the button below."
+    "message": "Host permission is required to read cookies. Please grant permission by clicking the button below."
   },
   "popup_grantPermissions": {
     "message": "Grant permissions"
@@ -233,7 +233,7 @@
     "message": "English"
   },
   "options_swedish": {
-    "message": "Swedish"
+    "message": "Svenska"
   },
   "common_copyNodeId": {
     "message": "Copy node ID"
@@ -314,7 +314,7 @@
     "message": "Low delay warning"
   },
   "reindex_lowDelayWarningText": {
-    "message": "Delays below 100 ms are at your own risk. Low values may trigger rate limits or freeze your session."
+    "message": "Use delays responsibly. Delays below 100 ms are more likely to cause rate limiting or an unresponsive session."
   },
   "common_ok": {
     "message": "OK"
@@ -350,7 +350,7 @@
     "message": "Cookie \"$1\" not found"
   },
   "popup_cookiePermissionForOrigin": {
-    "message": "Host permissions for $1, is required to read cookies. Please grant permissions by clicking the button below."
+    "message": "Host permission for $1 is required to read cookies. Please grant permission by clicking the button below."
   },
   "rest_invalidChildResponse": {
     "message": "Invalid child node response for $1: expected an array."
@@ -398,7 +398,7 @@
     "message": "Could not install the navigation guard in the Sitevision tab."
   },
   "reindex_previewSummary": {
-    "message": "$1 discovered; $2 to reindex; $3 skipped by robotsIndex=false; $4 not indexable. $5"
+    "message": "$1 discovered; $2 to reindex; $3 to skip due to robotsIndex=false; $4 not indexable. $5"
   },
   "reindex_includingRobotsIndexFalse": {
     "message": "Including robotsIndex=false."
@@ -434,7 +434,7 @@
     "message": "-> OK"
   },
   "reindex_reusingPreview": {
-    "message": "Reusing preview: reindexing $1 previously discovered nodes..."
+    "message": "Reusing preview: processing $1 previously discovered nodes..."
   },
   "reindex_fetchingRootChildren": {
     "message": "Fetching subnodes of root $1..."
@@ -503,7 +503,7 @@
     "message": "-> Internal redirect ($1)"
   },
   "findLogin_basicAuthDetected": {
-    "message": "-> SEMI-FOUND! Basic Auth detected."
+    "message": "-> Basic Auth detected."
   },
   "findLogin_metaRefreshDetected": {
     "message": "-> Meta-refresh redirect detected"
@@ -554,7 +554,7 @@
     "message": "Error: No data available to render"
   },
   "common_targetAccessUnavailable": {
-    "message": "Target access unavailable"
+    "message": "Extension permissions missing"
   },
   "reindex_rootIdMissing": {
     "message": "Root node is missing an ID."

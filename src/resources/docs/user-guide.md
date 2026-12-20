@@ -43,7 +43,7 @@ Use **Reindex node tree** to discover and reindex the tree starting at the curre
 
 **Preview** discovers nodes depth-first and shows which will be reindexed, which will be skipped because `robotsIndex=false`, and which are unsupported. It sends no reindex requests. Containers such as `sv:folder` and repositories are traversed to reach their children, but are not reindexed themselves. By default, nodes with `robotsIndex=false` are skipped; the checkbox includes otherwise eligible nodes without changing that property. A completed preview is reused by **Start Reindex** for the same tab, site, and root; the current checkbox setting still determines which eligible nodes are sent.
 
-Both delay settings default to 125 ms: one paces reindex requests and the other tree-discovery REST calls. Delays below 100 ms require confirmation and may trigger rate limits or freeze the session. **Cancel** stops further requests; one already in progress may finish. Leaving or reloading the Sitevision tab during Preview or reindexing may show a browser confirmation.
+Both delay settings default to 125 ms: one paces reindex requests and the other tree-discovery REST calls. Delays below 100 ms require confirmation and are more likely to cause rate limiting or an unresponsive session. **Cancel** stops further requests; one already in progress may finish. Leaving or reloading the Sitevision tab during Preview or reindexing may show a browser confirmation.
 
 An invalid child-list response stops the operation and reports an error. Nodes already reindexed are not rolled back.
 

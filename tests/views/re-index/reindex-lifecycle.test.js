@@ -238,7 +238,7 @@ test('cached preview can update its log after a later guard installation fails',
   await runReindex(42, 'https://example.test', hiddenPage, 'token', options);
 
   assert.equal(updateCachedPreviewSummary(true), true);
-  assert.match(summary.textContent, /1 discovered; 1 to reindex; 0 skipped by robotsIndex=false/);
+  assert.match(summary.textContent, /1 discovered; 1 to reindex; 0 to skip due to robotsIndex=false/);
   assert.match(container.lastElementChild.textContent, /1 discovered; 1 to reindex/);
   assert.equal(listeners.get('resize')?.size, 1);
   window.innerHeight = 800;
