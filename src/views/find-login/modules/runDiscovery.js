@@ -1,6 +1,7 @@
 import { dom, errors, i18n, logger, targetPermissions, targetTab } from '../../../api/index.js';
 
 const LOGIN_SELECTORS = ['.sv-login-portlet', '.sv-login-form'].join(',');
+const MAX_META_REFRESH_REDIRECTS = 5;
 
 /**
  * Updates the view's status summary bar.
@@ -58,14 +59,39 @@ function hasLocalLoginForm(html) {
 }
 
 /**
- * Checks raw HTML for meta-refresh redirect tags.
+ * Resolves the target of an HTML meta-refresh redirect.
  *
  * @param {string} html - Raw HTML markup to test.
- * @returns {boolean} True if a meta-refresh tag is found.
+ * @param {string} baseUrl - URL used to resolve relative redirect targets.
+ * @returns {URL | null} The redirect target, or null if no valid target is present.
  */
-function hasMetaRefresh(html) {
-  if (!html?.trim()) return false;
-  return dom.matchDOM(html, { selector: 'meta[http-equiv="refresh"]' });
+function getMetaRefreshTarget(html, baseUrl) {
+  if (!html?.trim()) return null;
+
+  const parsedDocument = new DOMParser().parseFromString(html, 'text/html');
+  const refreshElement = Array.from(parsedDocument.querySelectorAll('meta[http-equiv]')).find(
+    (element) => element.getAttribute('http-equiv')?.trim().toLowerCase() === 'refresh'
+  );
+  const content = refreshElement?.getAttribute('content');
+  if (content === undefined || content === null) return null;
+  const target = content.match(/(?:^|;)\s*url\s*=\s*(['"]?)(.*?)\1\s*$/i)?.[2] || baseUrl;
+
+  try {
+    return new URL(target.trim(), baseUrl);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Normalizes URLs for redirect-loop detection. Fragments are not sent in HTTP requests.
+ * @param {string} url
+ * @returns {string}
+ */
+function getRequestUrlKey(url) {
+  const parsedUrl = new URL(url);
+  parsedUrl.hash = '';
+  return parsedUrl.href;
 }
 
 /**
@@ -91,9 +117,19 @@ function isCrossOrigin(targetUrl, origin) {
  * @param {string} targetUrl - Full target URL to fetch.
  * @param {string} origin - Expected target site origin.
  * @param {import('../../../api/types.js').Logger} logger - Logger instance for status logging.
+ * @param {Set<string>} [visitedUrls] - URLs already visited while following meta-refresh redirects.
+ * @param {number} [redirectCount=0] - Number of followed meta-refresh redirects.
  * @returns {Promise<ProbeResult>}
  */
-async function probeEndpoint(tabId, targetUrl, origin, logger) {
+async function probeEndpoint(
+  tabId,
+  targetUrl,
+  origin,
+  logger,
+  visitedUrls = new Set(),
+  redirectCount = 0
+) {
+  visitedUrls.add(getRequestUrlKey(targetUrl));
   let res;
   try {
     res = await targetTab.fetch(tabId, targetUrl, {
@@ -114,6 +150,7 @@ async function probeEndpoint(tabId, targetUrl, origin, logger) {
   }
 
   const finalUrl = new URL(res.finalUrl || targetUrl);
+  visitedUrls.add(getRequestUrlKey(finalUrl.href));
 
   // 1. Check HTTP 3xx cross-origin redirect
   if (isCrossOrigin(finalUrl.href, origin)) {
@@ -137,16 +174,32 @@ async function probeEndpoint(tabId, targetUrl, origin, logger) {
   if (res.ok) {
     const html = res.data || '';
 
-    // 3. Check HTML meta-refresh redirect
-    if (hasMetaRefresh(html)) {
-      logger.append(i18n.getMessage('findLogin_metaRefreshDetected'));
-      return { outcome: 'CROSS_ORIGIN_REDIRECT' };
-    }
-
-    // 4. Evaluate local login selectors
+    // 3. Evaluate the current page before following any client-side redirect.
     if (hasLocalLoginForm(html)) {
       logger.append(i18n.getMessage('findLogin_loginFormDetected'));
       return { outcome: 'FOUND', matchUrl: finalUrl.toString(), type: 'FORM' };
+    }
+
+    // 4. Follow same-origin meta-refresh redirects, but never probe another origin.
+    const metaRefreshTarget = getMetaRefreshTarget(html, finalUrl.href);
+    if (metaRefreshTarget) {
+      logger.append(i18n.getMessage('findLogin_metaRefreshDetected'));
+      if (metaRefreshTarget.origin !== origin) {
+        logger.append(
+          i18n.getMessage('findLogin_metaRefreshCrossOrigin', [metaRefreshTarget.host])
+        );
+        return { outcome: 'CROSS_ORIGIN_REDIRECT' };
+      }
+
+      const targetUrl = metaRefreshTarget.href;
+      const targetUrlKey = getRequestUrlKey(targetUrl);
+      if (redirectCount >= MAX_META_REFRESH_REDIRECTS || visitedUrls.has(targetUrlKey)) {
+        logger.append(i18n.getMessage('findLogin_metaRefreshLoop'));
+        return { outcome: 'NOT_FOUND' };
+      }
+
+      logger.append(i18n.getMessage('findLogin_internalRedirect', [metaRefreshTarget.pathname]));
+      return probeEndpoint(tabId, targetUrl, origin, logger, visitedUrls, redirectCount + 1);
     }
 
     logger.append(i18n.getMessage('findLogin_httpNoLoginForm', [String(res.status)]));

@@ -25,6 +25,8 @@ Use **Find login page** to look for login endpoints on the active site's origin.
 
 The search prefers a Sitevision login form. If none is found, a WebDAV endpoint protected by HTTP Basic Auth can be reported as a fallback. Select the result link to open its URL in a new tab. A path that redirects to another origin is not treated as a login result.
 
+The search follows up to five same-origin meta-refresh redirects, stopping earlier if it detects a loop. Meta-refresh targets on another origin are not followed.
+
 ### REST Search Console
 
 **Experimental:** This feature is still being developed, particularly its presentation of search results.

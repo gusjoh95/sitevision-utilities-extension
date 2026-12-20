@@ -508,6 +508,12 @@
   "findLogin_metaRefreshDetected": {
     "message": "-> Omdirigering via meta refresh upptäcktes"
   },
+  "findLogin_metaRefreshCrossOrigin": {
+    "message": "-> Meta refresh till en annan origin ($1) följdes inte"
+  },
+  "findLogin_metaRefreshLoop": {
+    "message": "-> Meta-refresh-loop eller omdirigeringsgräns nåddes; avbryter"
+  },
   "findLogin_loginFormDetected": {
     "message": "-> HITTAD! Lokalt inloggningsformulär upptäcktes"
   },

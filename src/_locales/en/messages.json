@@ -508,6 +508,12 @@
   "findLogin_metaRefreshDetected": {
     "message": "-> Meta-refresh redirect detected"
   },
+  "findLogin_metaRefreshCrossOrigin": {
+    "message": "-> Meta-refresh to another origin ($1) was not followed"
+  },
+  "findLogin_metaRefreshLoop": {
+    "message": "-> Meta-refresh loop or redirect limit reached; stopping"
+  },
   "findLogin_loginFormDetected": {
     "message": "-> FOUND! Local login form detected"
   },
