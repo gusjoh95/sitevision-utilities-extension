@@ -1,5 +1,5 @@
-import { messageOf } from './errors.js';
-import { getMessage } from './i18n.js';
+import { messageOf } from '../errors.js';
+import { getMessage } from '../extension/i18n.js';
 
 /**
  * Parses JSON and returns a syntax-highlighted fragment for insertion into a view.

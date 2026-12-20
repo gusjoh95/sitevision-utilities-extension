@@ -6,7 +6,7 @@
 - Keep changes focused, follow the existing structure and style, and avoid unnecessary dependencies or unrelated refactors.
 - Use the standard `browser.*` namespace at runtime. Chromium support relies on the minimum version declared in the manifest templates.
 - Outside `src/api`, including tests, import shared API implementations through `src/api/index.js`, not directly from individual implementation modules.
-- `src/api/types.js` is the intentional shared type surface for API-defined JSDoc types. Keep each canonical type definition in its owning API module, surface it through `types.js`, and import it from `types.js` rather than directly from `src/api/modules/`.
+- `src/api/types.js` is the intentional shared type surface for API-defined JSDoc types. Keep each canonical type definition in its owning API module, surface it through `types.js`, and import it from `types.js` rather than directly from API implementation modules.
 - Use `dom.getRequiredElement(selector)` from `src/api/index.js` for required DOM elements. For optional elements, use a nullable lookup and handle the missing case explicitly. The helper checks presence, not the element's subtype, so keep the appropriate JSDoc type or runtime `instanceof` check when needed.
 - Include the `.js` extension in relative JavaScript imports.
 - Treat `src/manifest.chrome.json` and `src/manifest.firefox.json` as the source manifests. `src/manifest.json` is generated locally; select the target with `npm run dev:ch` or `npm run dev:ff` instead of editing the generated file.
@@ -25,7 +25,7 @@
 
 - The user-facing feature guide is `src/resources/docs/user-guide.md`. Keep it concise and verify behavioral claims against the implementation.
 - Release notes are versioned in `src/resources/releases/<version>.md`; `src/resources/releases/versions.json` is their navigation catalogue. Do not recreate a root changelog or suggestions file.
-- These Markdown files are rendered by `src/api/modules/markdownRenderer.js`, which supports a limited syntax: headings, paragraphs, nested bullet lists, bold, strikethrough, code, and links. Use two spaces for each nested list level; do not rely on unsupported Markdown or embedded HTML.
+- These Markdown files are rendered by `src/api/ui/markdownRenderer.js`, which supports a limited syntax: headings, paragraphs, nested bullet lists, bold, strikethrough, code, and links. Use two spaces for each nested list level; do not rely on unsupported Markdown or embedded HTML.
 
 ## Edit mode and reindexing
 

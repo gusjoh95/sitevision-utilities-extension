@@ -1,4 +1,4 @@
-import { getOptions } from './options.js';
+import { getOptions } from '../extension/options.js';
 
 /**
  * Asynchronously loads and applies the user-selected JSON theme to a given link element.

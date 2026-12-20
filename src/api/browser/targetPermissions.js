@@ -1,5 +1,5 @@
 import { SET_ACTIVE_TARGET_MESSAGE, TARGET_LOST_MESSAGE } from '../../background/messages.js';
-import { getMessage } from './i18n.js';
+import { getMessage } from '../extension/i18n.js';
 
 /**
  * @typedef {'closed' | 'cross-origin'} TargetLostReason

@@ -1,4 +1,4 @@
-import { isFirefox } from './environment.js';
+import { isFirefox } from '../browser/environment.js';
 
 /**
  * @typedef {Object} ReleaseEntry

@@ -1,5 +1,5 @@
-import { executeScript } from './targetTab.js';
-import { getMessage } from './i18n.js';
+import { executeScript } from '../browser/targetTab.js';
+import { getMessage } from '../extension/i18n.js';
 
 /**
  * Regular expression to capture the primary node ID immediately following /edit/

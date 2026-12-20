@@ -1,16 +1,16 @@
 /**
- * @typedef {import('./modules/pageContext.js').PageContext} PageContext
- * @typedef {import('./modules/pageContext.js').SitevisionMode} SitevisionMode
- * @typedef {import('./modules/options.js').Options} Options
- * @typedef {import('./modules/options.js').OptionKey} OptionKey
- * @typedef {import('./modules/editMode.js').EditInfo} EditInfo
- * @typedef {import('./modules/logger.js').Logger} Logger
- * @typedef {import('./modules/targetTab.js').FetchResult} FetchResult
- * @typedef {import('./modules/sitevisionRest.js').ModelVersion} ModelVersion
- * @typedef {import('./modules/sitevisionRest.js').NodeEndpoint} NodeEndpoint
- * @typedef {import('./modules/sitevisionRest.js').NodeProperties} NodeProperties
- * @typedef {import('./modules/sitevisionRest.js').NodeNode} NodeNode
- * @typedef {import('./modules/sitevisionRest.js').SearchOptions} SearchOptions
+ * @typedef {import('./sitevision/pageContext.js').PageContext} PageContext
+ * @typedef {import('./sitevision/pageContext.js').SitevisionMode} SitevisionMode
+ * @typedef {import('./extension/options.js').Options} Options
+ * @typedef {import('./extension/options.js').OptionKey} OptionKey
+ * @typedef {import('./sitevision/editMode.js').EditInfo} EditInfo
+ * @typedef {import('./ui/logger.js').Logger} Logger
+ * @typedef {import('./browser/targetTab.js').FetchResult} FetchResult
+ * @typedef {import('./sitevision/sitevisionRest.js').ModelVersion} ModelVersion
+ * @typedef {import('./sitevision/sitevisionRest.js').NodeEndpoint} NodeEndpoint
+ * @typedef {import('./sitevision/sitevisionRest.js').NodeProperties} NodeProperties
+ * @typedef {import('./sitevision/sitevisionRest.js').NodeNode} NodeNode
+ * @typedef {import('./sitevision/sitevisionRest.js').SearchOptions} SearchOptions
  */
 
 export {};

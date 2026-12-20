@@ -1,5 +1,5 @@
-import * as targetTab from './targetTab.js';
-import { getMessage } from './i18n.js';
+import * as targetTab from '../browser/targetTab.js';
+import { getMessage } from '../extension/i18n.js';
 
 /**
  * @typedef {Object} NodeNode

@@ -1,5 +1,5 @@
-import { messageOf } from './errors.js';
-import { executeScript, getInvocationTab } from './targetTab.js';
+import { messageOf } from '../errors.js';
+import { executeScript, getInvocationTab } from '../browser/targetTab.js';
 
 /**
  * Updates a session state on the active page by making a GET request with a query parameter.

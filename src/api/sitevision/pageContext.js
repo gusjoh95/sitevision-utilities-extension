@@ -1,5 +1,5 @@
 import * as SiteVerification from './siteVerification.js';
-import { executeScript } from './targetTab.js';
+import { executeScript } from '../browser/targetTab.js';
 import { isEdit } from './editMode.js';
 
 /** @type {'window' | 'frame' | null | undefined} */

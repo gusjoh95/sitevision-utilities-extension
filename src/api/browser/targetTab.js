@@ -1,5 +1,5 @@
-import { messageOf } from './errors.js';
-import { getOptions } from './options.js';
+import { messageOf } from '../errors.js';
+import { getOptions } from '../extension/options.js';
 
 /**
  * @typedef {Object} ExecuteScriptOptions
@@ -185,7 +185,8 @@ export function isValidTargetContext(origin, tabId) {
 }
 
 /**
- * Retrieves the tab in which the extension action was invoked.
+ * Queries the active tab in the current window to identify the tab from which
+ * the extension's action popup was opened.
  *
  * @returns {Promise<chrome.tabs.Tab | undefined>}
  */
@@ -199,7 +200,7 @@ export async function getInvocationTab() {
 }
 
 /**
- * Reloads the tab where the extension was invoked using browser.scripting, provided it's not in edit mode.
+ * Reloads the provided tab using browser.scripting, provided it's not in edit mode.
  *
  * @param {chrome.tabs.Tab} invocationTab - The tab where the extension was invoked.
  * @param {boolean} [respectOption=true] - Whether to respect the "reloadOnChange" user option.
