@@ -6,6 +6,7 @@
     "chrome-types": "^0.1.448",
     "eslint": "^10.4.0",
     "globals": "^17.6.0",
+    "playwright": "^1.57.0",
     "prettier": "^3.3.0"
   },
   "type": "module",
@@ -15,6 +16,7 @@
     "format": "prettier --write .",
     "create-release": "node ./scripts/create-release.js",
     "check:theme-contrast": "node scripts/check-theme-contrast.js",
+    "screenshots": "node scripts/screenshots/capture.js",
     "dev:ch": "node scripts/switch-manifest.js chrome",
     "dev:ff": "node scripts/switch-manifest.js firefox"
   }

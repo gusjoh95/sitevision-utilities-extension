@@ -45,6 +45,31 @@ Then load `src/` as an unpacked extension. Re-run the matching `dev` command whe
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
 
+### Store screenshots
+
+The screenshot script runs the real views in Playwright with mock browser APIs and fictional Sitevision data. Page requests are intercepted locally; it does not connect to a real Sitevision site or perform a reindex. It is a visual aid, not a browser-extension integration test.
+
+After installing dependencies, install Playwright's Chromium once and generate screenshots:
+
+```bash
+npx playwright install chromium
+npm run screenshots
+```
+
+By default this captures all eight views, including popup cookie and reindex preview variants, in English, light mode, at 640 × 400 pixels. Files are written to `assets/store/generated/<size>/<locale>/<theme>/`, which is gitignored. Re-running overwrites generated files for the selected scenarios, but does not touch the existing store screenshots.
+
+Options can be combined, for example:
+
+```bash
+npm run screenshots -- --locale=sv --theme=dark --size=1280x800 --view=re-index-preview
+```
+
+Supported locales are `en` and `sv`; themes are `light` and `dark`; sizes are `640x400` and `1280x800`. View names are `popup`, `popup-cookies`, `properties`, `options`, `find-login`, `re-index`, `re-index-preview`, `search`, `docs`, and `changelog`. The guide and release notes are English regardless of the locale setting.
+
+Each view is rendered at an approximate native viewport size: the popup is 320 pixels wide, Properties uses 1000 × 600, and the other views use 800 × 600. The latter is a representative choice for options and documentation, whose actual browser-managed size may vary. Window frame sizes also differ by browser and OS. The result is scaled to fit and centered against a contrasting theme-dependent background; that background is a presentation aid, not an actual browser window.
+
+Long views may be cropped or scrolled to show the relevant content. Review legibility and store compliance before publishing: Chrome requires square corners and full-bleed screenshots without padding, and Firefox store requirements have not been verified by this script.
+
 ## Releases
 
 Versions use four numeric components: `MAJOR.MINOR.PATCH.HOTFIX`. Keep browser manifest versions aligned unless a release intentionally targets one browser.
