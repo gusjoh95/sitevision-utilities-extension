@@ -2,6 +2,8 @@
 
 A Manifest V3 browser extension for Sitevision developers. It uses native JavaScript modules and supports Chrome-based browsers and Firefox.
 
+[![Get the extension on Chrome Web Store](./assets/docs/chrome_web_store.png)](https://chromewebstore.google.com/detail/sitevision-utilities/mddhjfmdpmfplpmiamdpmebndmhakaia) [![Get the extension on Mozilla Add-ons](./assets/docs/get-the-addon-ff.png)](https://addons.mozilla.org/en-US/firefox/addon/sitevision-utilities/)
+
 **Using the extension?** Start with the [User Guide](src/resources/docs/user-guide.md) for feature behavior, options, and permissions. Release history is maintained as one Markdown file per version in [`src/resources/releases`](src/resources/releases/) and shown in the extension's **What's new** view.
 
 ## System overview
