@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import test from 'node:test';
+import { tagged } from '../helpers/support.js';
 
+const test = tagged('locales');
 const locales = ['en', 'sv'];
 
 /** @returns {Promise<Record<string, { message: string }>>} */

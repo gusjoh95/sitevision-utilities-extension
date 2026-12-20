@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import test from 'node:test';
+import process from 'node:process';
 import { i18n, jsonRenderer } from '../../src/api/index.js';
-import { preserveGlobals } from '../helpers/support.js';
+import { FakeButton, FakeElement } from '../helpers/dom.js';
+import { createEnvironment } from '../helpers/environment.js';
+import { getMessageText, installGlobals, tagged } from '../helpers/support.js';
+
+const test = tagged('api');
 
 function createDocument() {
   return {
@@ -33,23 +36,16 @@ function restoreTimeZone(t) {
 }
 
 test('JSON dates use a fixed local format regardless of language and preserve UTC values', async (t) => {
-  preserveGlobals(t, ['browser', 'document', 'fetch']);
+  const env = createEnvironment(t, { globals: { document: createDocument() } });
   restoreTimeZone(t);
   process.env.TZ = 'UTC';
-  let locale = 'en';
-  globalThis.browser = {
-    storage: { sync: { get: async () => ({ locale }) } },
-    i18n: { getUILanguage: () => 'en', getMessage: () => '' },
-    runtime: { getURL: (path) => path },
-  };
-  globalThis.fetch = async () => ({ ok: true, json: async () => ({}) });
-  globalThis.document = createDocument();
 
   const json =
     '{"seconds":1700000000,"milliseconds":1700000000000 \t\n,"negative":-1700000000,"fractional":1719837296123,' +
     '"string":"1700000000","fraction":1700000000.5,"exponent":1.7e9,"last":1700000000}';
 
-  for (locale of ['en', 'sv']) {
+  for (const locale of ['en', 'sv']) {
+    env.setLocale(locale);
     await i18n.initialize();
     const fragment = jsonRenderer.highlight(json);
     const dates = fragment.children.filter((child) => child.className === 'json-date');
@@ -96,9 +92,8 @@ test('JSON dates use a fixed local format regardless of language and preserve UT
 });
 
 test('JSON date text follows the local time zone while ISO values stay in UTC', (t) => {
-  preserveGlobals(t, ['document']);
+  installGlobals(t, { document: createDocument() });
   restoreTimeZone(t);
-  globalThis.document = createDocument();
   const expected = {
     UTC: ['2023-11-14 22:13:20', '2024-07-01 12:34:56'],
     'Europe/Stockholm': ['2023-11-14 23:13:20', '2024-07-01 14:34:56'],
@@ -125,27 +120,26 @@ test('JSON date text follows the local time zone while ISO values stay in UTC', 
 });
 
 test('copy buttons retain their values, localized labels and placement', async (t) => {
-  preserveGlobals(t, ['Text', 'browser']);
+  const env = createEnvironment(t, { locale: 'sv' });
+  await i18n.initialize();
   let nodeButton;
-  globalThis.Text = class {
-    constructor(data) {
-      this.data = data;
-      this.parentNode = {
-        insertBefore(button, afterComma) {
-          nodeButton = button;
-          assert.equal(afterComma.data, '\n');
-        },
-      };
-    }
+  installGlobals(t, {
+    Text: class {
+      constructor(data) {
+        this.data = data;
+        this.parentNode = {
+          insertBefore(button, afterComma) {
+            nodeButton = button;
+            assert.equal(afterComma.data, '\n');
+          },
+        };
+      }
 
-    splitText(offset) {
-      return new Text(this.data.slice(offset));
-    }
-  };
-  const messages = JSON.parse(
-    await readFile(new URL('../../src/_locales/sv/messages.json', import.meta.url))
-  );
-  globalThis.browser = { i18n: { getMessage: (key) => messages[key]?.message ?? '' } };
+      splitText(offset) {
+        return new Text(this.data.slice(offset));
+      }
+    },
+  });
   let dateButton;
   const node = { textContent: '"19.abc"', nextSibling: new Text(',\n') };
   const date = {
@@ -174,28 +168,23 @@ test('copy buttons retain their values, localized labels and placement', async (
   };
   jsonRenderer.addCopyButtons(pre, template);
   assert.equal(nodeButton.dataset.copyId, '19.abc');
-  assert.equal(nodeButton.attributes['aria-label'], 'Kopiera nod-ID');
+  assert.equal(nodeButton.attributes['aria-label'], env.message('common_copyNodeId'));
+  assert.notEqual(nodeButton.attributes['aria-label'], getMessageText('en', 'common_copyNodeId'));
   assert.equal(dateButton.dataset.copyDate, date.dataset.date);
-  assert.equal(dateButton.attributes['aria-label'], 'Kopiera datum och tid som ISO 8601 (UTC)');
+  assert.equal(dateButton.attributes['aria-label'], env.message('common_copyDateTime'));
+  assert.notEqual(dateButton.attributes['aria-label'], getMessageText('en', 'common_copyDateTime'));
   assert.equal(dateButton.attributes['data-i18n-aria-label'], null);
 });
 
 test('copy clicks copy node IDs without treating other clicks as copies', (t) => {
-  preserveGlobals(t, ['Element', 'HTMLButtonElement', 'navigator']);
-  globalThis.Element = class {};
-  globalThis.HTMLButtonElement = class extends Element {};
-  let copied;
-  Object.defineProperty(globalThis, 'navigator', {
-    configurable: true,
-    value: { clipboard: { writeText: async (value) => (copied = value) } },
-  });
-  const button = new HTMLButtonElement();
+  const env = createEnvironment(t);
+  const button = new FakeButton();
   button.dataset = { copyId: '19.abc' };
-  const icon = new Element();
-  icon.closest = (selector) => (selector === '.json-id-copy[data-copy-id]' ? button : null);
+  const icon = new FakeElement();
+  icon.closestTargets = { '.json-id-copy[data-copy-id]': button };
 
   assert.equal(jsonRenderer.handleCopyClick({ target: icon }), true);
-  assert.equal(copied, '19.abc');
-  icon.closest = () => null;
+  assert.deepEqual(env.clipboard.writes, ['19.abc']);
+  icon.closestTargets = {};
   assert.equal(jsonRenderer.handleCopyClick({ target: icon }), false);
 });

@@ -1,38 +1,25 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
 import { targetTab } from '../../src/api/index.js';
 import { initFindLogin } from '../../src/views/popup/modules/find-login.js';
 import { initReindex } from '../../src/views/popup/modules/re-index.js';
-import { englishMessages, preserveGlobals } from '../helpers/support.js';
+import { createEnvironment, viewUrl } from '../helpers/environment.js';
+import { importFresh, tagged } from '../helpers/support.js';
+
+const test = tagged('target');
 
 test('reindex popup opens with the selected target and root node', async (t) => {
-  preserveGlobals(t, ['browser', 'chrome', 'document']);
-  delete globalThis.chrome;
-  let created;
-  const button = {
-    addEventListener(type, handler) {
-      this[type] = handler;
-    },
-  };
-  const error = { textContent: '' };
-  globalThis.document = {
-    querySelector: (selector) => ({ '#reindex-tree': button, '#error': error })[selector] ?? null,
-  };
-  globalThis.browser = {
-    i18n: { getMessage: (key) => key },
-    windows: {
-      async create(options) {
-        created = options;
-      },
-    },
-  };
+  const env = createEnvironment(t, {
+    elements: { '#reindex-tree': { disabled: true } },
+    globals: { chrome: undefined },
+  });
+  const button = env.$('#reindex-tree');
   const rootNodeId = '19.abc&test=1 +#';
   await initReindex({ id: 42, url: 'https://example.test/edit' }, rootNodeId);
   assert.equal(button.disabled, false);
-  await button.click();
+  await button.emit('click');
 
-  assert.ok(created, error.textContent);
-  const url = new URL(created.url, 'https://extension.test');
+  assert.equal(env.createdWindows.length, 1, env.$('#error').textContent);
+  const url = env.openedWindowUrl();
   assert.equal(url.pathname, '/views/re-index/re-index.html');
   assert.equal(url.searchParams.get('origin'), 'https://example.test');
   assert.equal(url.searchParams.get('anchorTabId'), '42');
@@ -40,31 +27,13 @@ test('reindex popup opens with the selected target and root node', async (t) => 
 });
 
 test('find login popup opens with the selected target', async (t) => {
-  preserveGlobals(t, ['browser', 'document']);
-  let created;
-  const button = {
-    addEventListener(type, handler) {
-      this[type] = handler;
-    },
-  };
-  const error = { textContent: '' };
-  globalThis.document = {
-    querySelector: (selector) => ({ '#find-login': button, '#error': error })[selector] ?? null,
-  };
-  globalThis.browser = {
-    i18n: { getMessage: (key) => key },
-    windows: {
-      async create(options) {
-        created = options;
-      },
-    },
-  };
+  const env = createEnvironment(t);
 
   await initFindLogin({ id: 42, url: 'https://example.test:8443/page' });
-  await button.click();
+  await env.$('#find-login').emit('click');
 
-  assert.ok(created, error.textContent);
-  const url = new URL(created.url, 'https://extension.test');
+  assert.equal(env.createdWindows.length, 1, env.$('#error').textContent);
+  const url = env.openedWindowUrl();
   assert.equal(url.pathname, '/views/find-login/find-login.html');
   assert.equal(url.searchParams.get('origin'), 'https://example.test:8443');
   assert.equal(url.searchParams.get('anchorTabId'), '42');
@@ -77,6 +46,7 @@ test('target context accepts HTTP origins and rejects malformed origins or tab I
     ['', '42'],
     ['not a URL', '42'],
     ['file:///tmp', '42'],
+    ['ftp://example.test', '42'],
     ['https://example.test/path', '42'],
     ['https://example.test', ''],
     ['https://example.test', '0'],
@@ -89,48 +59,22 @@ test('target context accepts HTTP origins and rejects malformed origins or tab I
 
 for (const view of ['find-login', 're-index']) {
   test(`${view} view rejects an invalid target before registering or making requests`, async (t) => {
-    preserveGlobals(t, ['window', 'document', 'browser', 'fetch']);
-    const elements = new Map();
-    let registrations = 0;
-    let requests = 0;
-    globalThis.window = {
-      location: {
-        search: '?origin=https%3A%2F%2Fexample.test&anchorTabId=1e2&rootNodeId=19.abc',
-      },
-    };
-    globalThis.document = {
-      documentElement: {},
-      querySelector(selector) {
-        if (!elements.has(selector)) elements.set(selector, { textContent: '' });
-        return elements.get(selector);
-      },
-      querySelectorAll: () => [],
-    };
-    globalThis.browser = {
-      storage: { sync: { get: async (defaults) => ({ ...defaults, locale: 'en' }) } },
-      i18n: { getUILanguage: () => 'en', getMessage: () => '' },
-      runtime: {
-        getURL: (path) => path,
-        sendMessage() {
-          registrations++;
-        },
-      },
-      scripting: {
-        executeScript() {
-          requests++;
-          throw new Error('Unexpected request');
-        },
-      },
-    };
-    globalThis.fetch = async (input) => {
-      assert.equal(input, '_locales/en/messages.json');
-      return { ok: true, json: async () => englishMessages };
-    };
+    const env = createEnvironment(t, {
+      url: viewUrl(`views/${view}/${view}.html`, {
+        origin: 'https://example.test',
+        anchorTabId: '1e2',
+        rootNodeId: '19.abc',
+      }),
+    });
 
-    await import(`../../src/views/${view}/${view}.js?invalid-target`);
+    await importFresh(`views/${view}/${view}.js`);
 
-    assert.match(elements.get('#error').textContent, /site address or target tab.*invalid/i);
-    assert.equal(registrations, 0);
-    assert.equal(requests, 0);
+    assert.equal(
+      env.$('#error').textContent,
+      env.message('common_errorPrefix', env.message('common_invalidViewContext'))
+    );
+    assert.equal(env.sentMessages.length, 0);
+    assert.equal(env.executions.length, 0);
+    assert.equal(env.requests.length, 0);
   });
 }

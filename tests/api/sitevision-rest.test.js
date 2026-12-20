@@ -1,30 +1,20 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import test from 'node:test';
 import { sitevisionRest } from '../../src/api/index.js';
-import { englishMessages, preserveGlobals } from '../helpers/support.js';
+import { createEnvironment, fakeResponse } from '../helpers/environment.js';
+import { tagged } from '../helpers/support.js';
+
+const test = tagged('api');
 
 function createHarness(t) {
-  preserveGlobals(t, ['browser', 'fetch']);
   let response;
-  globalThis.browser = {
-    i18n: { getMessage: (key) => englishMessages[key]?.message ?? '' },
-    scripting: {
-      async executeScript({ target, func, args }) {
-        assert.equal(target.tabId, 42);
-        return [{ result: await func(...args) }];
-      },
+  const env = createEnvironment(t, {
+    respond(request) {
+      assert.equal(request.tabId, 42);
+      return fakeResponse(JSON.stringify(response));
     },
-  };
-  globalThis.fetch = async (url) => ({
-    ok: true,
-    status: 200,
-    statusText: 'OK',
-    url,
-    headers: new Headers(),
-    text: async () => JSON.stringify(response),
   });
   return {
+    env,
     async fetchChildren(data) {
       response = data;
       return sitevisionRest.fetchNodeNodes(42, 'https://example.test', '19.abc', {
@@ -49,9 +39,11 @@ test('child lists accept empty results and nodes with optional and extra fields'
 });
 
 test('child lists reject malformed responses and fields needed for traversal', async (t) => {
-  const { fetchChildren } = createHarness(t);
+  const { env, fetchChildren } = createHarness(t);
   for (const data of [null, {}, 'invalid']) {
-    await assert.rejects(fetchChildren(data), /Invalid child node response.*19\.abc/);
+    await assert.rejects(fetchChildren(data), {
+      message: env.message('rest_invalidChildResponse', '19.abc'),
+    });
   }
   for (const node of [
     null,
@@ -64,34 +56,38 @@ test('child lists reject malformed responses and fields needed for traversal', a
     { id: '19.def', type: 'sv:page', properties: { robotsIndex: 'false' } },
     { id: '19.def', type: 'sv:page', properties: { displayName: 123 } },
   ]) {
-    await assert.rejects(
-      fetchChildren([{ id: '19.abc', type: 'sv:page' }, node]),
-      /Invalid child node at index 1.*19\.abc/
-    );
+    await assert.rejects(fetchChildren([{ id: '19.abc', type: 'sv:page' }, node]), {
+      message: env.message('rest_invalidChildNode', 1, '19.abc'),
+    });
   }
 });
 
 test('invalid child response errors are available in Swedish', async (t) => {
-  const { fetchChildren } = createHarness(t);
-  const messages = JSON.parse(
-    await readFile(new URL('../../src/_locales/sv/messages.json', import.meta.url))
-  );
-  browser.i18n.getMessage = (key) => messages[key]?.message ?? '';
+  const { env, fetchChildren } = createHarness(t);
+  const english = env.message('rest_invalidChildResponse', '19.abc');
+  env.setLocale('sv');
 
-  await assert.rejects(fetchChildren({}), /Ogiltigt svar för undernoder till 19\.abc/);
-  await assert.rejects(fetchChildren([{}]), /Ogiltig undernod på plats 0.*19\.abc/);
+  assert.notEqual(env.message('rest_invalidChildResponse', '19.abc'), english);
+  await assert.rejects(fetchChildren({}), {
+    message: env.message('rest_invalidChildResponse', '19.abc'),
+  });
+  await assert.rejects(fetchChildren([{}]), {
+    message: env.message('rest_invalidChildNode', 0, '19.abc'),
+  });
 });
 
-test('REST HTTP errors follow the selected language', async (t) => {
-  createHarness(t);
-  assert.equal(new sitevisionRest.RestApiError(403).message, 'Access denied (HTTP 403).');
-  assert.equal(new sitevisionRest.RestApiError(503).message, 'REST API error (HTTP 503).');
+test('REST HTTP errors follow the selected language', (t) => {
+  const env = createEnvironment(t);
+  const messageFor = (status) => new sitevisionRest.RestApiError(status).message;
 
-  const messages = JSON.parse(
-    await readFile(new URL('../../src/_locales/sv/messages.json', import.meta.url))
-  );
-  browser.i18n.getMessage = (key) => messages[key]?.message ?? '';
+  assert.equal(messageFor(403), env.message('rest_accessDenied', 403));
+  assert.equal(messageFor(503), env.message('rest_apiError', 503));
+  const english = [messageFor(403), messageFor(503)];
 
-  assert.equal(new sitevisionRest.RestApiError(403).message, 'Åtkomst nekad (HTTP 403).');
-  assert.equal(new sitevisionRest.RestApiError(503).message, 'REST API-fel (HTTP 503).');
+  env.setLocale('sv');
+
+  assert.equal(messageFor(403), env.message('rest_accessDenied', 403));
+  assert.equal(messageFor(503), env.message('rest_apiError', 503));
+  assert.notEqual(messageFor(403), english[0]);
+  assert.notEqual(messageFor(503), english[1]);
 });

@@ -4,8 +4,10 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
-import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { tagged } from '../helpers/support.js';
+
+const test = tagged('release');
 
 const script = fileURLToPath(new URL('../../scripts/create-release.js', import.meta.url));
 

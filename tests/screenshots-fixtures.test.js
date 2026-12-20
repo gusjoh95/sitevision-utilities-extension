@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
 import { installBrowserMock } from '../scripts/screenshots/browser-mock.js';
 import { nodeId, origin, siteId, siteResponse } from '../scripts/screenshots/fixtures.js';
-import { preserveGlobals } from './helpers/support.js';
+import { preserveGlobals, tagged } from './helpers/support.js';
+
+const test = tagged('screenshots');
 
 test('screenshot fixtures provide the search index and traversable node tree', () => {
   const index = JSON.parse(

@@ -1,0 +1,67 @@
+# Tests
+
+Run the suite with `npm test` (`node --test`). It uses the Node.js test runner with no extra dependencies, and a single file can be run with `node --test tests/path/to/file.test.js`.
+
+The tests import the real modules from `src/` and replace only the browser, DOM and network with doubles. Outside `src/api`, import shared API code through `src/api/index.js`, as the source does.
+
+## Layout
+
+- `api/`: tests for the shared modules in `src/api/` (REST client, edit mode, JSON renderer).
+- `views/<view>/`: tests for one view in `src/views/`, driven through its modules.
+- `integration/`: tests that span several modules, such as popup startup, target-tab boundaries, localization and release packaging.
+- `helpers/`: the shared test infrastructure described below. It contains no tests.
+
+## Test names
+
+Every test file declares a tag once, and the runner output shows it in front of each name, for example `[search] busy search blocks duplicate submissions`.
+
+```js
+import { tagged } from '../../helpers/support.js';
+
+const test = tagged('search');
+```
+
+Use `test` from `tagged(...)` instead of importing it from `node:test`. Tags name the area under test: `api`, `popup`, `properties`, `search`, `re-index`, `find-login`, `docs`, `locales`, `release`, `target` (target-tab and origin boundaries) and `screenshots`. Reuse an existing tag when it fits, and add a new one only for a new area.
+
+## Writing a view test
+
+Build a small local harness on `createEnvironment` and drive the view with events. [`views/search/search-console.test.js`](views/search/search-console.test.js) is the reference example.
+
+```js
+const env = createEnvironment(t, {
+  url: viewUrl('views/search/search.html', { origin, anchorTabId: 42 }),
+  respond: ({ url }) => ({ id: '1' }), // answers fetch(); returning undefined fails the test
+});
+await importFresh('views/search/search.js'); // fresh module instance per test
+await env.$('#search-form').emit('submit');
+assert.equal(env.$('#error').textContent, env.message('search_queryRequired'));
+```
+
+`createEnvironment(t, options)` installs `window`, `document`, `browser`, `fetch` and related globals, and restores them after the test. It returns what the test needs to arrange and assert:
+
+- **Recorded activity:** `requests` (with the tab that performed each one), `executions`, `sentMessages`, `createdWindows`, `clipboard.writes`.
+- **State:** `permissions`, `cookies`, `setTab`, `closeTab`, `setLocale`.
+- **Failure and timing injection:** `hooks` (`beforeTabAccess`, `beforeExecute`, `onSendMessage`) and `failWithRuntimeError(api, method, message)`.
+- **Localization:** `message(key, ...substitutions)` and `messagePattern(key, ...substitutions)`.
+
+Options such as `elements`, `missingElements`, `settings`, `browser` (deep-merged over the default), `globals` and `locale` are documented in [`helpers/environment.js`](helpers/environment.js).
+
+## Conventions
+
+- **Assert on messages, not copy.** Compare against `env.message(key, ...)`, so that wording changes do not break tests. Use `messagePattern` with `ANY` when part of a text is unknown, such as an elapsed time. Literal text is fine when the test serves it itself (for example documentation fixtures) or when it does not come from `_locales`.
+- **Do not register every element.** Elements are created on demand per exact selector, so a view can query a new element without breaking existing tests. Register an element only to give it initial state, or list it in `missingElements` to simulate its absence.
+- **Drive behavior through events.** Use `element.emit('click')`, `window.emit('pagehide')` and `env.emitRuntimeMessage(...)`. Avoid reaching into handlers or view internals.
+- **Hold operations in flight with `deferred()`** and `startedBefore(...)` rather than timers. `installFakeClock` replaces `setTimeout` and `performance.now` for delay behavior.
+- **Prefer fixtures over stubs of the code under test.** Injected functions run for real against the fake `document` and `window`.
+- **Cover rejected input too.** Add the negative cases next to the accepted ones. For example, `view-boundaries.test.js` includes a non-HTTP origin so that removing the protocol check fails the suite.
+- **Keep helpers generic.** View-specific setup, such as the reindex node tree in `helpers/reindex.js`, belongs in a helper named after the view. Extend `FakeElement` or `createEnvironment` only when several test files need the change.
+
+## Locale test
+
+`integration/locale-messages.test.js` checks that `en` and `sv` define the same keys and use the same `$1`-style placeholders, and that no message is empty. It does not check wording; review translations by reading them.
+
+## Known limits
+
+- The DOM double implements what the views use: a compound selector with tag, class, id and attribute parts, with no combinators. Extend `FakeElement.matches` if a view needs more.
+- `eslint src` does not cover `tests/`.
+- Coverage gaps remain in `markdownRenderer.js`, `sessionParams.js` and several view entrypoints. Check with `node --test --experimental-test-coverage`.
