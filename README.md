@@ -41,7 +41,8 @@ Then load `src/` as an unpacked extension. Re-run the matching `dev` command whe
 ## Validation
 
 - `npm test` runs the Node.js regression tests; see [tests/README.md](tests/README.md) for the test helpers and conventions.
-- `npm run lint` runs ESLint against `src/`.
+- `npm run lint` runs ESLint against the whole repository, including `tests/` and `scripts/`.
+- `npm run lint:src` runs ESLint against `src/` only.
 - `npm run check:theme-contrast` checks JSON theme contrast.
 - `npm run format` formats the repository with Prettier.
 

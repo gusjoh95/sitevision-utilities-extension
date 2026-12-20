@@ -45,7 +45,7 @@
 
 ## Validation and releases
 
-- Run `npm run lint` after code or markup changes.
+- Run `npm run lint` after code or markup changes; use `npm run lint:src` for a quicker check limited to `src/`.
 - Run `npm test` for the Node.js regression suite; add focused tests for behavior introduced or fixed by a change.
 - `npm run format` formats the whole repository. For a focused formatting change, format only the affected files rather than rewriting unrelated files.
 - Versions use four numeric components: major, minor, patch, and platform hotfix. Keep browser manifest versions aligned unless a platform-specific hotfix is intended.

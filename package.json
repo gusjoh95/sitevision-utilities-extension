@@ -12,7 +12,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "lint": "eslint src",
+    "lint": "eslint",
+    "lint:src": "eslint src",
     "format": "prettier --write .",
     "create-release": "node ./scripts/create-release.js",
     "check:theme-contrast": "node scripts/check-theme-contrast.js",

@@ -14,7 +14,7 @@ const TARGETS = {
 };
 
 // Load manifests
-for (const [target, config] of Object.entries(TARGETS)) {
+for (const config of Object.values(TARGETS)) {
   if (!fs.existsSync(config.path)) {
     console.error(`\x1b[31mError: Missing ${config.path}\x1b[0m`);
     process.exit(1);
