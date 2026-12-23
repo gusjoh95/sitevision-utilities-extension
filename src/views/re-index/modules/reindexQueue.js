@@ -11,6 +11,7 @@ import { walkNodeTree } from './treeWalker.js';
 /** @typedef {import('./types.js').ReindexQueueOptions} ReindexQueueOptions */
 
 export const DEFAULT_REINDEX_DELAY_MS = 125;
+/** Default delay in milliseconds between REST child-list requests. */
 export const DEFAULT_API_DELAY_MS = 125;
 const NODE_PROPERTIES = ['robotsIndex', 'displayName'];
 let isCancelled = false;

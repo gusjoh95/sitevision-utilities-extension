@@ -1,5 +1,12 @@
 import { dom, i18n } from '../../../api/index.js';
 
+/**
+ * Initializes sortable search-field rows and exposes their validated values.
+ * @returns {{
+ *   fieldset: HTMLFieldSetElement,
+ *   getRules: () => Array<{ name: string, desc: boolean }> | null
+ * }}
+ */
 export function initSortFields() {
   /** @type {HTMLFieldSetElement} */
   const fieldset = dom.getRequiredElement('#search-sort');

@@ -12,6 +12,7 @@ import { getCurrentState } from './getCurrentState.js';
 
 /** @typedef {import('./endpointOptions.js').ApiEndpoint} ApiEndpoint */
 /** @typedef {import('../../../api/types.js').ModelVersion} ModelVersion */
+/** @typedef {import('../../../api/types.js').JsonValue} JsonValue */
 
 /** @type {boolean} */
 let useSyntaxHighlighting;
@@ -24,10 +25,33 @@ let errorElem;
 let currentPropertiesText = '';
 let activeNavigationId = 0;
 
+/**
+ * Identifies an error response returned by the properties view's request handling.
+ * @param {JsonValue} value
+ * @returns {value is { error: JsonValue, message?: JsonValue }}
+ */
+function isErrorResponse(value) {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    'error' in value &&
+    Boolean(value.error)
+  );
+}
+
+/**
+ * Returns the current properties JSON or status text shown in the view.
+ * @returns {string}
+ */
 export function getCurrentPropertiesText() {
   return currentPropertiesText;
 }
 
+/**
+ * Loads rendering preferences and installs JSON interaction handlers.
+ * @returns {Promise<void>}
+ */
 export async function initRenderUI() {
   useSyntaxHighlighting = await options.getOption('useSyntaxHighlighting');
   preElem = dom.getRequiredElement('.json-holder pre');
@@ -72,8 +96,10 @@ export async function initRenderUI() {
 }
 
 /**
- * @param {any} data
- * @param {{ origin: string, version: ModelVersion, node: string, anchorTabId: string, endpoint: ApiEndpoint }} state
+ * Renders a REST response or an error message in the properties view.
+ * @param {JsonValue} data - JSON response data returned by the selected REST endpoint.
+ * @param {{ origin: string, version: ModelVersion, node: string, anchorTabId: string, endpoint: ApiEndpoint }} state - Current properties view route.
+ * @returns {void}
  */
 export function renderUI(data, state) {
   document.title = `${state.origin}/rest-api/1/${state.version}/${state.node}/${state.endpoint}`;
@@ -84,14 +110,16 @@ export function renderUI(data, state) {
     return;
   }
 
-  if (data.error) {
+  if (isErrorResponse(data)) {
+    const error = String(data.error);
     const errorLabel =
-      data.error === 'API Error'
+      error === 'API Error'
         ? i18n.getMessage('properties_apiError')
-        : data.error === 'Fetch failed'
+        : error === 'Fetch failed'
           ? i18n.getMessage('properties_fetchFailed')
-          : data.error;
-    currentPropertiesText = `${errorLabel}: ${data.message}`;
+          : error;
+    const message = 'message' in data ? String(data.message) : 'undefined';
+    currentPropertiesText = `${errorLabel}: ${message}`;
     preElem.textContent = currentPropertiesText;
     return;
   }
@@ -114,8 +142,9 @@ export function renderUI(data, state) {
 }
 
 /**
- * @param {string} nextNode
- * @param {{ version?: ModelVersion, endpoint?: ApiEndpoint, historyAction?: "push" | "replace" | "none" }} [navigationOptions={}]
+ * Loads a node's properties and updates the current route and browser history.
+ * @param {string} nextNode - ID of the node to display.
+ * @param {{ version?: ModelVersion, endpoint?: ApiEndpoint, historyAction?: "push" | "replace" | "none" }} [navigationOptions={}] - Optional route overrides and history behavior.
  * @returns {Promise<boolean>} Whether this navigation remained current and completed.
  */
 export async function navigateToNode(nextNode, navigationOptions = {}) {
@@ -182,7 +211,7 @@ export async function navigateToNode(nextNode, navigationOptions = {}) {
       return false;
     }
 
-    renderUI(res, state);
+    renderUI(/** @type {JsonValue} */ (res), state);
   } catch (error) {
     if (navigationId !== activeNavigationId) {
       return false;

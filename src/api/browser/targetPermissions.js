@@ -40,10 +40,14 @@ const targetAccessErrorMessages = [
   },
 ];
 
+/**
+ * Error raised when the extension can no longer access its target tab.
+ * @property {TargetAccessReason} reason - Machine-readable reason for the access failure.
+ */
 export class TargetAccessError extends Error {
   /**
-   * @param {TargetAccessReason} reason
-   * @param {ErrorOptions} [options]
+   * @param {TargetAccessReason} reason - Reason for the target access failure.
+   * @param {ErrorOptions} [options] - Native error options, such as a cause.
    */
   constructor(reason, options) {
     super(getMessage(targetAccessMessageKeys[reason]), options);

@@ -1,5 +1,9 @@
 import { dom } from '../../../api/index.js';
 
+/**
+ * Registers the popup's options button.
+ * @returns {Promise<void>}
+ */
 export async function initOpenOptions() {
   const optionsBtn = dom.getRequiredElement('#open-options');
   optionsBtn.addEventListener('click', () => {

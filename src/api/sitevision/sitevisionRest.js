@@ -46,8 +46,12 @@ function assertNodeEndpoint(endpoint) {
   }
 }
 
+/**
+ * Error returned for an unsuccessful Sitevision Model REST API response.
+ * @property {number} status - HTTP status code from the response.
+ */
 export class RestApiError extends Error {
-  /** @param {number} status */
+  /** @param {number} status - HTTP status code from the response. */
   constructor(status) {
     const messageKey = status === 401 || status === 403 ? 'rest_accessDenied' : 'rest_apiError';
     super(getMessage(messageKey, [String(status)]));

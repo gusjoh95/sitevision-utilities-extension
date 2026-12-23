@@ -3,6 +3,10 @@ import { getCurrentState } from './getCurrentState.js';
 import { initSearchForm } from './searchForm.js';
 import { initSearchResults } from './renderUI.js';
 
+/**
+ * Initializes index loading, search submission, result rendering, and target-loss handling.
+ * @returns {Promise<void>}
+ */
 export async function initSearchView() {
   const { origin, anchorTabId: rawTabId, siteId, version } = getCurrentState();
   const anchorTabId = Number(rawTabId);

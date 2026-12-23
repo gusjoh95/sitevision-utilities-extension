@@ -12,6 +12,7 @@
  * @typedef {import('./sitevision/sitevisionRest.js').NodeProperties} NodeProperties
  * @typedef {import('./sitevision/sitevisionRest.js').NodeNode} NodeNode
  * @typedef {import('./sitevision/sitevisionRest.js').SearchOptions} SearchOptions
+ * @typedef {import('./ui/jsonRenderer.js').JsonValue} JsonValue
  */
 
 export {};

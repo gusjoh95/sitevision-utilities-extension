@@ -1,5 +1,16 @@
 import { dom, errors, i18n, sitevisionRest } from '../../../api/index.js';
 
+/**
+ * Caches search result elements and returns the view's result and status helpers.
+ * @returns {{
+ *   spinnerElement: HTMLElement,
+ *   clearResults: () => void,
+ *   showPending: (messageKey: string) => void,
+ *   showError: (error: unknown) => void,
+ *   showTargetLost: (message: string) => void,
+ *   showResults: (result: unknown, options: { limit: number, elapsedMs: number }) => void
+ * }}
+ */
 export function initSearchResults() {
   const errorElement = dom.getRequiredElement('#error');
   const statusElement = dom.getRequiredElement('#search-status');

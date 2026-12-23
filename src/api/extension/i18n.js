@@ -1,11 +1,18 @@
 import { getOption } from './options.js';
 
 /** @typedef {{ message: string }} LocalizationMessage */
+/** @typedef {'en' | 'sv'} Locale */
 
 /** @type {Record<string, LocalizationMessage> | null} */
 let activeMessages = null;
+/** @type {Locale} */
 let activeLocale = 'en';
 
+/**
+ * Loads the selected locale's message catalog.
+ * @returns {Promise<void>}
+ * @throws {Error} If the locale catalog cannot be loaded.
+ */
 export async function initialize() {
   const storedPreference = await getOption('locale');
   const preference =
@@ -21,6 +28,10 @@ export async function initialize() {
   activeMessages = await response.json();
 }
 
+/**
+ * Returns the locale currently used by the extension.
+ * @returns {Locale}
+ */
 export function getLocale() {
   return activeLocale;
 }
@@ -40,6 +51,13 @@ export function getMessage(messageName, substitutions = []) {
   );
 }
 
+/**
+ * Applies localized text and supported localized attributes to a document.
+ * Localizes `data-i18n`, `data-i18n-aria-label`, `data-i18n-placeholder`, `data-i18n-title`,
+ * and `data-i18n-tooltip` attributes.
+ * @param {Document} [root=document] - Document containing elements marked for localization.
+ * @returns {void}
+ */
 export function localizeDocument(root = document) {
   root.documentElement.lang = activeLocale;
   /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-i18n]')).forEach(

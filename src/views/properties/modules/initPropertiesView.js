@@ -5,6 +5,10 @@ import { getCurrentState } from './getCurrentState.js';
 import { getCurrentPropertiesText, initRenderUI, navigateToNode } from './renderUI.js';
 
 // Entrypoint
+/**
+ * Initializes the properties view, restores navigation state, and loads the selected node.
+ * @returns {Promise<void>}
+ */
 export async function initPropertiesView() {
   await initRenderUI();
 

@@ -1,10 +1,12 @@
 import { messageOf } from '../errors.js';
 import { getMessage } from '../extension/i18n.js';
 
+/** @typedef {null | boolean | number | string | object} JsonValue */
+
 /**
  * Parses JSON and returns a syntax-highlighted fragment for insertion into a view.
  *
- * @param {string | JSON} input - The JSON string or object to highlight.
+ * @param {JsonValue} input - JSON text when passed as a string, or a JSON-compatible value.
  * @returns {DocumentFragment} Highlighted JSON with the view's JSON classes applied.
  */
 export function highlight(input) {
