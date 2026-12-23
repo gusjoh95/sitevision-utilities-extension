@@ -16,7 +16,7 @@
   }
 
   /* A colon links the message to the block below it, keeping punctuation out of translations */
-  #summary-text:has(~ :is(#summary-details:not(:empty), #summary-link:not([hidden])))::after {
+  #summary-text[data-has-following-content]::after {
     content: ':';
   }
 }

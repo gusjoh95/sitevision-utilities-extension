@@ -13,13 +13,13 @@
   --color-white-light: #fff;
   --color-white: #e6e6e6;
   /* Each status hue has a regular shade for light themes and a lighter one for dark themes */
-  --color-blue: #0969da;
+  --color-blue: #0758b5;
   --color-blue-light: #58a6ff;
-  --color-green: #1a7f37;
+  --color-green: #176b2c;
   --color-green-light: #3fb950;
-  --color-amber: #9a6700;
+  --color-amber: #805600;
   --color-amber-light: #d29922;
-  --color-red: #cf222e;
+  --color-red: #b4232d;
   --color-red-light: #ff7b72;
   --view-width: 320px;
   --view-padding-inline: var(--spacing-lg);
@@ -41,11 +41,11 @@
   --bg-color: var(--color-white);
   --fg-color: var(--color-black);
   --fg-color-light: var(--color-black-dark);
-  /* Status colors follow the active color-scheme. Use --bg-color-dark as the text color on them. */
-  --status-running: light-dark(var(--color-blue), var(--color-blue-light));
-  --status-success: light-dark(var(--color-green), var(--color-green-light));
-  --status-warn: light-dark(var(--color-amber), var(--color-amber-light));
-  --status-error: light-dark(var(--color-red), var(--color-red-light));
+  /* Status colors maintain contrast for log text and badge labels. */
+  --status-running: var(--color-blue);
+  --status-success: var(--color-green);
+  --status-warn: var(--color-amber);
+  --status-error: var(--color-red);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -55,6 +55,10 @@
     --bg-color: var(--color-black);
     --fg-color: var(--color-white);
     --fg-color-light: var(--color-white-light);
+    --status-running: var(--color-blue-light);
+    --status-success: var(--color-green-light);
+    --status-warn: var(--color-amber-light);
+    --status-error: var(--color-red-light);
   }
 }
 
@@ -64,6 +68,10 @@
   --bg-color: var(--color-black);
   --fg-color: var(--color-white);
   --fg-color-light: var(--color-white-light);
+  --status-running: var(--color-blue-light);
+  --status-success: var(--color-green-light);
+  --status-warn: var(--color-amber-light);
+  --status-error: var(--color-red-light);
 }
 
 /* 2. Reset & Base Styles */

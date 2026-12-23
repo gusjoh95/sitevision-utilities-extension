@@ -21,7 +21,7 @@ import { tagged } from '../../helpers/support.js';
 const test = tagged('search');
 ```
 
-Use `test` from `tagged(...)` instead of importing it from `node:test`. Tags name the area under test: `api`, `popup`, `properties`, `search`, `re-index`, `find-login`, `docs`, `locales`, `release`, `target` (target-tab and origin boundaries) and `screenshots`. Reuse an existing tag when it fits, and add a new one only for a new area.
+Use `test` from `tagged(...)` instead of importing it from `node:test`. Tags name the area under test: `api`, `popup`, `properties`, `search`, `re-index`, `find-login`, `status` (shared status UI), `docs`, `locales`, `release`, `target` (target-tab and origin boundaries) and `screenshots`. Reuse an existing tag when it fits, and add a new one only for a new area.
 
 ## Writing a view test
 

@@ -3,6 +3,19 @@ import * as i18n from '../extension/i18n.js';
 
 /** @typedef {'idle' | 'running' | 'success' | 'warn' | 'error'} StatusState */
 
+function updateSummarySeparator() {
+  const summaryText = /** @type {HTMLElement | null} */ (document.querySelector('#summary-text'));
+  if (!summaryText) return;
+
+  const summaryDetails = document.querySelector('#summary-details');
+  const summaryLink = /** @type {HTMLElement | null} */ (document.querySelector('#summary-link'));
+  const hasFollowingContent =
+    Boolean(summaryDetails?.textContent) || Boolean(summaryLink && !summaryLink.hidden);
+
+  if (hasFollowingContent) summaryText.dataset.hasFollowingContent = '';
+  else delete summaryText.dataset.hasFollowingContent;
+}
+
 /**
  * Sets the status badge and short message of a view using the `#status-wrapper` markup.
  * A new status starts fresh, so the details and link rows below it are cleared.
@@ -31,6 +44,7 @@ export function setStatus(state, message) {
 export function setDetails(details) {
   const summaryDetails = document.querySelector('#summary-details');
   if (summaryDetails) summaryDetails.textContent = details;
+  updateSummarySeparator();
 }
 
 /**
@@ -42,11 +56,12 @@ export function setDetails(details) {
  */
 export function setLink(url) {
   const summaryLink = /** @type {HTMLElement | null} */ (document.querySelector('#summary-link'));
-  if (!summaryLink) return;
-
-  summaryLink.dataset.url = url;
-  summaryLink.textContent = url;
-  summaryLink.hidden = !url;
+  if (summaryLink) {
+    summaryLink.dataset.url = url;
+    summaryLink.textContent = url;
+    summaryLink.hidden = !url;
+  }
+  updateSummarySeparator();
 }
 
 /**
