@@ -7,10 +7,12 @@
     "eslint": "^10.4.0",
     "globals": "^17.6.0",
     "playwright": "^1.57.0",
-    "prettier": "^3.3.0"
+    "prettier": "^3.3.0",
+    "typescript": "^7.1.2"
   },
   "type": "module",
   "scripts": {
+    "typecheck": "tsc --noEmit -p jsconfig.json",
     "test": "node --test",
     "lint": "eslint",
     "lint:src": "eslint src",

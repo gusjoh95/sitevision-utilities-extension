@@ -28,6 +28,7 @@ import { getOptions } from '../extension/options.js';
 /**
  * Executes a self-contained function inside a target tab's scripting context.
  *
+ * @template Result
  * @param {number} tabId
  * @param {(...args: any[]) => any} func
  * @param {any[]} [args=[]]
