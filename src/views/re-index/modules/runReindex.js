@@ -1,6 +1,5 @@
-import { errors, i18n, logger } from '../../../api/index.js';
+import { errors, i18n, logger, status } from '../../../api/index.js';
 import { BEFORE_UNLOAD_GUARD_MESSAGE } from '../../../background/messages.js';
-import { setStatus } from './status.js';
 import {
   runReindexQueue,
   previewReindexQueue,
@@ -100,7 +99,7 @@ async function runLoggedOperation(
   const loggerInstance = logger.create(logContainer);
   viewLogger = loggerInstance;
   loggerInstance.clear();
-  setStatus('running', startingMessage);
+  status.setStatus('running', startingMessage);
   loggerInstance.log('info', i18n.getMessage('reindex_targetOrigin', [origin]));
 
   try {
@@ -108,7 +107,7 @@ async function runLoggedOperation(
   } catch (err) {
     const message = i18n.getMessage(errorPrefix, [errors.messageOf(err)]);
     loggerInstance.log('error', message);
-    setStatus('error', message);
+    status.setStatus('error', message);
   }
 }
 

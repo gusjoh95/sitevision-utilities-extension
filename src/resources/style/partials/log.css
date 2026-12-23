@@ -1,0 +1,30 @@
+/* Log output, as written by the Logger in src/api/ui/logger.js */
+
+#log-wrapper pre {
+  margin: 0;
+}
+
+.log-entry {
+  padding-inline-start: var(--spacing-md);
+  border-inline-start: 3px solid transparent;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.log-success,
+.log-warn,
+.log-error {
+  border-inline-start-color: currentColor;
+}
+
+.log-success {
+  color: var(--status-success);
+}
+
+.log-warn {
+  color: var(--status-warn);
+}
+
+.log-error {
+  color: var(--status-error);
+}

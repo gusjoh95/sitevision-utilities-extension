@@ -409,8 +409,8 @@
   "reindex_previewUpdatedFromCache": {
     "message": "Preview updated from cached discovery: $1"
   },
-  "reindex_previewSummaryStatus": {
-    "message": "Preview: $1"
+  "reindex_statusPreviewReady": {
+    "message": "Preview ready"
   },
   "reindex_notIndexableReason": {
     "message": "node type is not indexable"
@@ -439,20 +439,23 @@
   "reindex_fetchingRootChildren": {
     "message": "Fetching subnodes of root $1..."
   },
-  "reindex_processedIndexed": {
-    "message": "Processed $1 nodes; indexed $2..."
+  "reindex_statusReindexing": {
+    "message": "Reindexing"
+  },
+  "reindex_processedIndexedCounts": {
+    "message": "Processed $1 nodes; indexed $2."
   },
   "reindex_reindexCancelled": {
     "message": "Reindex operation cancelled by user."
   },
-  "reindex_cancelledProcessedIndexed": {
-    "message": "Cancelled. Processed $1 nodes; indexed $2."
+  "reindex_statusReindexCancelled": {
+    "message": "Reindex cancelled"
   },
   "reindex_reindexFinished": {
     "message": "Finished! Processed $1 nodes; indexed $2."
   },
-  "reindex_reindexCompleted": {
-    "message": "Completed. Processed $1 nodes; indexed $2."
+  "reindex_statusReindexCompleted": {
+    "message": "Reindex completed"
   },
   "reindex_previewingReindexTree": {
     "message": "Previewing reindex tree from root $1..."
@@ -460,8 +463,11 @@
   "reindex_previewCancelled": {
     "message": "Preview cancelled by user."
   },
-  "reindex_previewCancelledCount": {
-    "message": "Preview cancelled. Discovered $1 nodes."
+  "reindex_statusPreviewCancelled": {
+    "message": "Preview cancelled"
+  },
+  "reindex_discoveredNodes": {
+    "message": "Discovered $1 nodes."
   },
   "reindex_discoveryComplete": {
     "message": "Discovery complete: $1"
@@ -527,13 +533,13 @@
     "message": "Continuing search for login form."
   },
   "findLogin_loginFormFoundAt": {
-    "message": "Login form found at:"
+    "message": "Login form found at"
   },
   "findLogin_targetUnavailableStatus": {
-    "message": "Target unavailable:"
+    "message": "Target unavailable"
   },
   "findLogin_basicAuthFoundAt": {
-    "message": "Basic Auth found at:"
+    "message": "Basic Auth found at"
   },
   "findLogin_basicAuthOnlyFound": {
     "message": "Discovery finished — only Basic Auth was found."

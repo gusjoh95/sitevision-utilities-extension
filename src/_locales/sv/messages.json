@@ -409,8 +409,8 @@
   "reindex_previewUpdatedFromCache": {
     "message": "Förhandsvisningen uppdaterades från cachad genomsökning: $1"
   },
-  "reindex_previewSummaryStatus": {
-    "message": "Förhandsvisning: $1"
+  "reindex_statusPreviewReady": {
+    "message": "Förhandsvisning klar"
   },
   "reindex_notIndexableReason": {
     "message": "nodtypen kan inte indexeras"
@@ -439,20 +439,23 @@
   "reindex_fetchingRootChildren": {
     "message": "Hämtar underordnade noder till roten $1..."
   },
-  "reindex_processedIndexed": {
-    "message": "$1 noder har bearbetats; $2 har indexerats..."
+  "reindex_statusReindexing": {
+    "message": "Indexerar om"
+  },
+  "reindex_processedIndexedCounts": {
+    "message": "$1 noder har bearbetats; $2 har indexerats."
   },
   "reindex_reindexCancelled": {
     "message": "Omindexeringen avbröts av användaren."
   },
-  "reindex_cancelledProcessedIndexed": {
-    "message": "Avbruten. $1 noder har bearbetats; $2 har indexerats."
+  "reindex_statusReindexCancelled": {
+    "message": "Omindexeringen avbröts"
   },
   "reindex_reindexFinished": {
     "message": "Klart! $1 noder har bearbetats; $2 har indexerats."
   },
-  "reindex_reindexCompleted": {
-    "message": "Slutfört. $1 noder har bearbetats; $2 har indexerats."
+  "reindex_statusReindexCompleted": {
+    "message": "Omindexeringen slutfördes"
   },
   "reindex_previewingReindexTree": {
     "message": "Förhandsvisar omindexering av nodträdet från roten $1..."
@@ -460,8 +463,11 @@
   "reindex_previewCancelled": {
     "message": "Förhandsvisningen avbröts av användaren."
   },
-  "reindex_previewCancelledCount": {
-    "message": "Förhandsvisningen avbröts. $1 noder hittades."
+  "reindex_statusPreviewCancelled": {
+    "message": "Förhandsvisningen avbröts"
+  },
+  "reindex_discoveredNodes": {
+    "message": "$1 noder hittades."
   },
   "reindex_discoveryComplete": {
     "message": "Genomsökningen är klar: $1"
@@ -527,13 +533,13 @@
     "message": "Fortsätter sökningen efter inloggningsformulär."
   },
   "findLogin_loginFormFoundAt": {
-    "message": "Inloggningsformulär hittades på:"
+    "message": "Inloggningsformulär hittades på"
   },
   "findLogin_targetUnavailableStatus": {
-    "message": "Målet är inte tillgängligt:"
+    "message": "Målet är inte tillgängligt"
   },
   "findLogin_basicAuthFoundAt": {
-    "message": "Basic Auth hittades på:"
+    "message": "Basic Auth hittades på"
   },
   "findLogin_basicAuthOnlyFound": {
     "message": "Sökningen är klar, endast Basic Auth hittades."

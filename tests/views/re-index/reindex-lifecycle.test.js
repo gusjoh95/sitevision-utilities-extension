@@ -170,7 +170,7 @@ test('cached preview can update its log after a later guard installation fails',
   await runReindex(42, origin, hiddenPage, 'token', options);
 
   assert.equal(updateCachedPreviewSummary(true), true);
-  assert.equal(h.summary.textContent, h.previewStatus([1, 1, 0, 0], true));
+  assert.deepEqual(h.status, h.previewStatus([1, 1, 0, 0], true));
   assert.ok(
     h.container.lastElementChild.textContent.includes(
       h.env.message('reindex_previewUpdatedFromCache', h.previewSummary([1, 1, 0, 0], true))

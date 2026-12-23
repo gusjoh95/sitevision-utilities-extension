@@ -1,11 +1,10 @@
-import { i18n, sitevisionRest } from '../../../api/index.js';
+import { i18n, sitevisionRest, status } from '../../../api/index.js';
 import { reindexSingleNode } from './editApi.js';
 import {
   DISCOVERABLE_NODE_TYPES,
   INDEXABLE_NODE_TYPES,
   TRAVERSABLE_NODE_TYPES,
 } from './nodeTypes.js';
-import { setStatus } from './status.js';
 import { walkNodeTree } from './treeWalker.js';
 
 /** @typedef {import('./types.js').DiscoveredNode} DiscoveredNode */
@@ -169,9 +168,30 @@ export function updateCachedPreviewSummary(includeRobotsIndexFalse) {
   if (!cachedPreview) return false;
 
   const summary = formatPreviewSummary(cachedPreview.nodes, includeRobotsIndexFalse);
-  cachedPreview.logger.log('info', i18n.getMessage('reindex_previewUpdatedFromCache', [summary]));
-  setStatus('idle', i18n.getMessage('reindex_previewSummaryStatus', [summary]));
+  cachedPreview.logger.log(
+    'success',
+    i18n.getMessage('reindex_previewUpdatedFromCache', [summary])
+  );
+  status.setStatus('idle', i18n.getMessage('reindex_statusPreviewReady'));
+  status.setDetails(summary);
   return true;
+}
+
+/**
+ * Shows a short status message with the processed and indexed node counts as details.
+ * @param {import('../../../api/types.js').StatusState} state
+ * @param {string} messageKey - Locale key of the short status message.
+ * @param {number} processedCount
+ * @param {number} indexedCount
+ */
+function setProgressStatus(state, messageKey, processedCount, indexedCount) {
+  status.setStatus(state, i18n.getMessage(messageKey));
+  status.setDetails(
+    i18n.getMessage('reindex_processedIndexedCounts', [
+      String(processedCount),
+      String(indexedCount),
+    ])
+  );
 }
 
 /**
@@ -298,10 +318,7 @@ export async function runReindexQueue({
         indexedCount++;
       }
       processedCount++;
-      setStatus(
-        'running',
-        i18n.getMessage('reindex_processedIndexed', [String(processedCount), String(indexedCount)])
-      );
+      setProgressStatus('running', 'reindex_statusReindexing', processedCount, indexedCount);
     }
   } else {
     logger.log('info', i18n.getMessage('reindex_fetchingRootChildren', [rootNodeId]));
@@ -326,36 +343,21 @@ export async function runReindexQueue({
           indexedCount++;
         }
         processedCount++;
-        setStatus(
-          'running',
-          i18n.getMessage('reindex_processedIndexed', [
-            String(processedCount),
-            String(indexedCount),
-          ])
-        );
+        setProgressStatus('running', 'reindex_statusReindexing', processedCount, indexedCount);
       },
     }));
   }
 
   if (reason === 'cancelled') {
     logger.log('warn', i18n.getMessage('reindex_reindexCancelled'));
-    setStatus(
-      'warn',
-      i18n.getMessage('reindex_cancelledProcessedIndexed', [
-        String(processedCount),
-        String(indexedCount),
-      ])
-    );
+    setProgressStatus('warn', 'reindex_statusReindexCancelled', processedCount, indexedCount);
     return;
   }
   logger.log(
     'success',
     i18n.getMessage('reindex_reindexFinished', [String(processedCount), String(indexedCount)])
   );
-  setStatus(
-    'success',
-    i18n.getMessage('reindex_reindexCompleted', [String(processedCount), String(indexedCount)])
-  );
+  setProgressStatus('success', 'reindex_statusReindexCompleted', processedCount, indexedCount);
 }
 
 /**
@@ -419,12 +421,14 @@ export async function previewReindexQueue({
 
   if (reason === 'cancelled') {
     logger.log('warn', i18n.getMessage('reindex_previewCancelled'));
-    setStatus('warn', i18n.getMessage('reindex_previewCancelledCount', [String(nodes.length)]));
+    status.setStatus('warn', i18n.getMessage('reindex_statusPreviewCancelled'));
+    status.setDetails(i18n.getMessage('reindex_discoveredNodes', [String(nodes.length)]));
   } else if (reason === 'completed') {
     cachedPreview = { tabId, origin, rootNodeId, nodes, logger };
     const summary = formatPreviewSummary(nodes, includeRobotsIndexFalse);
     logger.log('success', i18n.getMessage('reindex_discoveryComplete', [summary]));
-    setStatus('idle', i18n.getMessage('reindex_previewSummaryStatus', [summary]));
+    status.setStatus('idle', i18n.getMessage('reindex_statusPreviewReady'));
+    status.setDetails(summary);
   }
 
   return { nodes, reason };

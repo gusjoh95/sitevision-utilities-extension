@@ -74,11 +74,11 @@ test('preview traverses containers and replay honors the current robotsIndex opt
   assert.equal(h.puts.length, 0);
 
   const discoveryCount = env.requests.length;
-  assert.equal(h.summary.textContent, h.previewStatus([4, 1, 1, 2], false));
+  assert.deepEqual(h.status, h.previewStatus([4, 1, 1, 2], false));
   assert.equal(updateCachedPreviewSummary(true), true);
-  assert.equal(h.summary.textContent, h.previewStatus([4, 2, 0, 2], true));
+  assert.deepEqual(h.status, h.previewStatus([4, 2, 0, 2], true));
   assert.equal(updateCachedPreviewSummary(false), true);
-  assert.equal(h.summary.textContent, h.previewStatus([4, 1, 1, 2], false));
+  assert.deepEqual(h.status, h.previewStatus([4, 1, 1, 2], false));
   assert.equal(updateCachedPreviewSummary(true), true);
   await runReindexQueue(params(h, { includeRobotsIndexFalse: true }));
   assert.equal(h.gets.length, discoveryCount);
@@ -91,6 +91,8 @@ test('preview traverses containers and replay honors the current robotsIndex opt
   assert.ok(env.requests.every((request) => request.method === 'GET' || request.method === 'PUT'));
   assert.equal(h.children['20.abc'][0].properties.robotsIndex, false);
   assert.equal(h.badge.className, 'badge badge-success');
+  assert.equal(h.summary.textContent, env.message('reindex_statusReindexCompleted'));
+  assert.notEqual(h.status.details, '');
 });
 
 test('reindex skips robotsIndex=false by default while traversing its descendants', async (t) => {

@@ -108,9 +108,15 @@ async function init() {
         section: 'common_nodeProperties',
         task: initProperties(invocationTab, context, currentPageNodeId, isEditMode),
       },
-      { section: 'common_sessionParameters', task: initParamButtons(invocationTab, sitevisionMode) },
+      {
+        section: 'common_sessionParameters',
+        task: initParamButtons(invocationTab, sitevisionMode),
+      },
       { section: 'popup_consentCookie', task: initCookieConsent(invocationTab) },
-      { section: 'search_open', task: initSearch(invocationTab, context?.siteId ?? '', isEditMode) },
+      {
+        section: 'search_open',
+        task: initSearch(invocationTab, context?.siteId ?? '', isEditMode),
+      },
     ];
 
     if (editInfo && (sitevisionMode === 'online' || sitevisionMode === 'offline')) {

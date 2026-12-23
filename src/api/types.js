@@ -5,6 +5,7 @@
  * @typedef {import('./extension/options.js').OptionKey} OptionKey
  * @typedef {import('./sitevision/editMode.js').EditInfo} EditInfo
  * @typedef {import('./ui/logger.js').Logger} Logger
+ * @typedef {import('./ui/status.js').StatusState} StatusState
  * @typedef {import('./browser/targetTab.js').FetchResult} FetchResult
  * @typedef {import('./sitevision/sitevisionRest.js').ModelVersion} ModelVersion
  * @typedef {import('./sitevision/sitevisionRest.js').NodeEndpoint} NodeEndpoint

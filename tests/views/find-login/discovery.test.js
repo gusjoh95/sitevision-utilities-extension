@@ -68,6 +68,7 @@ test('follows same-origin meta-refresh redirects to a local login form', async (
   assert.deepEqual(requestedUrls(), ['https://example.test/edit', loginUrl]);
   assert.equal($('#status-wrapper .badge').className, 'badge badge-success');
   assert.equal($('#summary-link').dataset.url, loginUrl);
+  assert.equal($('#summary-link').hidden, false);
 });
 
 test('does not follow meta-refresh redirects to another origin', async (t) => {

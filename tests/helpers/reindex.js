@@ -44,7 +44,7 @@ export async function createReindexHarness(
 
   const env = createEnvironment(t, {
     ...environment,
-    elements: { '#status-wrapper': new FakeElement('div', { lazy: true }) },
+    elements: { '#status-wrapper .badge': new FakeElement('span') },
     respond: (request) => (respond ? respond(request, defaultRespond) : defaultRespond(request)),
   });
   await i18n.initialize();
@@ -65,10 +65,17 @@ export async function createReindexHarness(
     children,
     logger: { log() {}, append() {} },
     get badge() {
-      return env.$('#status-wrapper').querySelector('.badge');
+      return env.$('#status-wrapper .badge');
     },
     get summary() {
       return env.$('#summary-text');
+    },
+    /** The short status message and its details row, as displayed. */
+    get status() {
+      return {
+        summary: env.$('#summary-text').textContent,
+        details: env.$('#summary-details').textContent,
+      };
     },
     get container() {
       return env.$('#log-container');
@@ -81,7 +88,9 @@ export async function createReindexHarness(
     },
     /** The summary for `[discovered, toReindex, skippedByRobotsIndex, notIndexable]`. */
     previewSummary,
-    previewStatus: (counts, includeRobotsIndexFalse) =>
-      env.message('reindex_previewSummaryStatus', previewSummary(counts, includeRobotsIndexFalse)),
+    previewStatus: (counts, includeRobotsIndexFalse) => ({
+      summary: env.message('reindex_statusPreviewReady'),
+      details: previewSummary(counts, includeRobotsIndexFalse),
+    }),
   };
 }

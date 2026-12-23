@@ -1,41 +1,15 @@
-import { dom, errors, i18n, logger, targetPermissions, targetTab } from '../../../api/index.js';
+import {
+  dom,
+  errors,
+  i18n,
+  logger,
+  status,
+  targetPermissions,
+  targetTab,
+} from '../../../api/index.js';
 
 const LOGIN_SELECTORS = ['.sv-login-portlet', '.sv-login-form'].join(',');
 const MAX_META_REFRESH_REDIRECTS = 5;
-
-/**
- * Updates the view's status summary bar.
- *
- * @param {'running' | 'success' | 'warn' | 'error'} state - Status state classifier.
- * @param {string} message - Summary message text to display.
- * @param {string} [url=''] - Optional target URL to attach to the summary link.
- */
-export function setStatus(state, message, url = '') {
-  const summaryText = dom.getRequiredElement('#summary-text');
-  const badge = dom.getRequiredElement('#status-wrapper .badge');
-  const link = dom.getRequiredElement('#summary-link');
-
-  if (summaryText) {
-    summaryText.textContent = message;
-  }
-
-  if (badge) {
-    badge.className = `badge badge-${state}`;
-    badge.textContent = i18n.getMessage(`common_status${state[0].toUpperCase()}${state.slice(1)}`);
-  }
-
-  if (link) {
-    if (url) {
-      link.dataset.url = url;
-      link.textContent = url;
-      link.classList.remove('hidden');
-    } else {
-      link.dataset.url = '';
-      link.textContent = '';
-      link.classList.add('hidden');
-    }
-  }
-}
 
 /**
  * @typedef {'FOUND' | 'CROSS_ORIGIN_REDIRECT' | 'NOT_FOUND' | 'TARGET_UNAVAILABLE' | 'ERROR'} ProbeOutcome
@@ -226,7 +200,7 @@ export async function runDiscovery(tabId, origin, customPaths = []) {
   const loggerInstance = logger.create(logContainer);
   loggerInstance.clear();
 
-  setStatus('running', i18n.getMessage('findLogin_probingTargets'));
+  status.setStatus('running', i18n.getMessage('findLogin_probingTargets'));
   loggerInstance.log('info', i18n.getMessage('findLogin_startingDiscovery', [origin]));
 
   const webdavTestPaths = ['/webdav/images/', '/webdav/files/'];
@@ -253,13 +227,15 @@ export async function runDiscovery(tabId, origin, customPaths = []) {
           loggerInstance.append(i18n.getMessage('findLogin_continuingLoginSearch'));
         } else {
           // Primary login form detected — terminate search immediately
-          setStatus('success', i18n.getMessage('findLogin_loginFormFoundAt'), result.matchUrl);
+          status.setStatus('success', i18n.getMessage('findLogin_loginFormFoundAt'));
+          status.setLink(result.matchUrl);
           return;
         }
       }
 
       if (result.outcome === 'TARGET_UNAVAILABLE' && result.reason) {
-        setStatus('error', i18n.getMessage('findLogin_targetUnavailableStatus'), result.reason);
+        status.setStatus('error', i18n.getMessage('findLogin_targetUnavailableStatus'));
+        status.setDetails(result.reason);
         return;
       }
     } catch (err) {
@@ -269,15 +245,16 @@ export async function runDiscovery(tabId, origin, customPaths = []) {
 
   // Fallback to WebDAV endpoint if no primary login form was found during queue traversal
   if (webdavFallbackUrl) {
-    setStatus('success', i18n.getMessage('findLogin_basicAuthFoundAt'), webdavFallbackUrl);
+    status.setStatus('success', i18n.getMessage('findLogin_basicAuthFoundAt'));
+    status.setLink(webdavFallbackUrl);
     loggerInstance.log(
       'info',
-      `${i18n.getMessage('findLogin_basicAuthFoundAt')} ${webdavFallbackUrl}`
+      `${i18n.getMessage('findLogin_basicAuthFoundAt')}: ${webdavFallbackUrl}`
     );
     loggerInstance.log('warn', i18n.getMessage('findLogin_basicAuthOnlyFound'));
     return;
   }
 
   loggerInstance.log('warn', i18n.getMessage('findLogin_noLoginFound'));
-  setStatus('warn', i18n.getMessage('findLogin_noLoginFound'));
+  status.setStatus('warn', i18n.getMessage('findLogin_noLoginFound'));
 }

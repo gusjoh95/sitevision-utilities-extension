@@ -14,5 +14,6 @@ export * as errors from './errors.js';
 export * as logger from './ui/logger.js';
 export * as environment from './browser/environment.js';
 export * as spinner from './ui/spinner.js';
+export * as status from './ui/status.js';
 export * as sessionParams from './sitevision/sessionParams.js';
 export * as i18n from './extension/i18n.js';

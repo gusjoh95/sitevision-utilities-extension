@@ -1,0 +1,63 @@
+/* Status bar: badge and message flow inline, so long messages wrap like ordinary text */
+
+#status-wrapper {
+  display: block;
+
+  span,
+  a {
+    &:empty {
+      display: none;
+    }
+  }
+
+  #summary-details,
+  #summary-link:not([hidden]) {
+    display: block;
+  }
+
+  /* A colon links the message to the block below it, keeping punctuation out of translations */
+  #summary-text:has(~ :is(#summary-details:not(:empty), #summary-link:not([hidden])))::after {
+    content: ':';
+  }
+}
+
+.badge {
+  display: inline-block;
+  margin-inline-end: var(--spacing-xs);
+  padding: 0 var(--spacing-md);
+  border-radius: calc(var(--border-radius) / 2);
+  background-color: var(--fg-color);
+  color: var(--bg-color);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.25rem;
+}
+
+.badge-idle {
+  background-color: var(--bg-color-dark);
+  color: var(--fg-color-light);
+}
+
+.badge-running,
+.badge-success,
+.badge-warn,
+.badge-error {
+  color: var(--bg-color-dark);
+}
+
+.badge-running {
+  background-color: var(--status-running);
+}
+
+.badge-success {
+  background-color: var(--status-success);
+}
+
+.badge-warn {
+  background-color: var(--status-warn);
+}
+
+.badge-error {
+  background-color: var(--status-error);
+}

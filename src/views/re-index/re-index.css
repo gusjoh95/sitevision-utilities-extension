@@ -3,15 +3,6 @@ body {
   width: unset;
 }
 
-#status-wrapper {
-  span,
-  a {
-    &:empty {
-      display: none;
-    }
-  }
-}
-
 .input-groups {
   display: flex;
   flex-wrap: wrap;
