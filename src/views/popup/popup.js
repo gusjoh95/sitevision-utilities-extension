@@ -18,9 +18,11 @@ import { initParamButtons } from './modules/params.js';
 import { initProperties } from './modules/properties.js';
 import { initReindex } from './modules/re-index.js';
 import { initSearch } from './modules/search.js';
+import { initTingelingEasterEgg } from './modules/tingeling.js';
 
 await i18n.initialize();
 i18n.localizeDocument();
+initTingelingEasterEgg();
 
 /** @type {HTMLDivElement} */
 const appEl = dom.getRequiredElement('#app');

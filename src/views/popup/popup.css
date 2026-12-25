@@ -26,3 +26,41 @@
     border-radius: 0 var(--border-radius) var(--border-radius) 0;
   }
 }
+
+.tingeling-easter-egg {
+  position: fixed;
+  inset: var(--spacing-md) var(--spacing-md) auto;
+  z-index: 10;
+  display: grid;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md);
+  border: 1px solid var(--fg-color);
+  border-radius: var(--border-radius);
+  background: var(--bg-color-dark);
+  color: var(--fg-color-light);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+}
+
+.tingeling-easter-egg[hidden] {
+  display: none;
+}
+
+.tingeling-easter-egg button {
+  position: absolute;
+  top: var(--spacing-sm);
+  right: var(--spacing-sm);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+#tingeling-easter-egg-canvas {
+  width: 100%;
+  height: auto;
+  border: 2px solid var(--fg-color);
+  border-radius: var(--border-radius);
+  background: #171b26;
+  image-rendering: pixelated;
+}

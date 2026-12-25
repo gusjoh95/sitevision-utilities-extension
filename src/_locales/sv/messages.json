@@ -166,6 +166,12 @@
   "popup_currentNode": {
     "message": "Aktuell nod"
   },
+  "popup_tingelingCanvasLabel": {
+    "message": "Rolf Pihlman framför Tingeling i en 8-bitarsanimering"
+  },
+  "common_close": {
+    "message": "Stäng"
+  },
   "popup_sectionInitializationFailed": {
     "message": "$1 kunde inte initieras: $2"
   },

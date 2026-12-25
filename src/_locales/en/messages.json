@@ -166,6 +166,12 @@
   "popup_currentNode": {
     "message": "Current node"
   },
+  "popup_tingelingCanvasLabel": {
+    "message": "Rolf Pihlman performing Tingeling in an 8-bit animation"
+  },
+  "common_close": {
+    "message": "Close"
+  },
   "popup_sectionInitializationFailed": {
     "message": "$1 could not be initialized: $2"
   },
