@@ -27,6 +27,8 @@ src/
 
 ## Development
 
+For Sitevision API references and platform-specific notes, see the [Sitevision development guide](docs/sitevision-development.md).
+
 Install dependencies and select the manifest for the browser you are developing against:
 
 ```bash

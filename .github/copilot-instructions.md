@@ -28,6 +28,8 @@
 - `IDEAS.md` in the repository root records potential future features. Update it only when explicitly asked to do so.
 - These Markdown files are rendered by `src/api/ui/markdownRenderer.js`, which supports a limited syntax: headings, paragraphs, nested bullet lists, bold, strikethrough, code, and links. Use two spaces for each nested list level; do not rely on unsupported Markdown or embedded HTML.
 
+For Sitevision API references and platform-specific context, consult [sitevision-development.md](../docs/sitevision-development.md).
+
 ## Edit mode and reindexing
 
 - Edit mode is detected from the tab URL path with `pathname.startsWith('/edit')`; do not infer it from whether a node ID was resolved.
