@@ -259,7 +259,7 @@ async function maybeReindexNode(
  * `robotsIndex: false` are skipped unless the caller enables the override.
  *
  * @param {ReindexQueueParams} params - Traversal parameters.
- * @returns {Promise<void>} Resolves when the operation finishes or is cancelled.
+ * @returns {Promise<'completed' | 'cancelled'>} How the operation finished.
  */
 export async function runReindexQueue({
   tabId,
@@ -352,13 +352,14 @@ export async function runReindexQueue({
   if (reason === 'cancelled') {
     logger.log('warn', i18n.getMessage('reindex_reindexCancelled'));
     setProgressStatus('warn', 'reindex_statusReindexCancelled', processedCount, indexedCount);
-    return;
+    return 'cancelled';
   }
   logger.log(
     'success',
     i18n.getMessage('reindex_reindexFinished', [String(processedCount), String(indexedCount)])
   );
   setProgressStatus('success', 'reindex_statusReindexCompleted', processedCount, indexedCount);
+  return 'completed';
 }
 
 /**

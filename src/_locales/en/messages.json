@@ -13,6 +13,39 @@
   "popup_reindexNodeTree": {
     "message": "Reindex node tree"
   },
+  "options_notifications": {
+    "message": "Notifications"
+  },
+  "options_notifyOnCompletion": {
+    "message": "Notify when operations finish"
+  },
+  "options_notifyOnCompletionHelp": {
+    "message": "Show a system notification when a supported operation, such as reindexing, finishes while its window is not focused. Requires notification permission."
+  },
+  "options_notificationPermissionDenied": {
+    "message": "Notification permission was not granted."
+  },
+  "options_notificationPermissionLost": {
+    "message": "Notification permission is no longer available."
+  },
+  "options_notificationPermissionRemoveFailed": {
+    "message": "Could not remove notification permission."
+  },
+  "notification_findLoginFound": {
+    "message": "Login endpoint found."
+  },
+  "notification_findLoginNotFound": {
+    "message": "No login endpoint found."
+  },
+  "notification_findLoginError": {
+    "message": "Login search stopped due to an error."
+  },
+  "notification_reindexError": {
+    "message": "Reindex failed."
+  },
+  "notification_previewError": {
+    "message": "Preview failed."
+  },
   "search_open": {
     "message": "Open REST Search Console"
   },

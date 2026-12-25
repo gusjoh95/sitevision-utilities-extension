@@ -35,6 +35,7 @@ test('popup fixtures represent both missing and granted cookie permission', (t) 
     window.browser.permissions.contains({}, (value) => {
       granted = value;
     });
+
     assert.equal(granted, cookiePermission);
     if (granted) {
       window.browser.cookies.get({}, (cookie) => {
@@ -42,4 +43,19 @@ test('popup fixtures represent both missing and granted cookie permission', (t) 
       });
     }
   }
+});
+
+test('options fixture supports local notification settings without granting permission', async (t) => {
+  preserveGlobals(t, ['window', 'localStorage']);
+  globalThis.window = {};
+  globalThis.localStorage = { setItem() {} };
+  installBrowserMock({ locale: 'en', theme: 'light', origin });
+  assert.deepEqual(await window.browser.storage.local.get({ notifyOnCompletion: false }), {
+    notifyOnCompletion: false,
+  });
+  assert.equal(
+    await window.browser.permissions.contains({ permissions: ['notifications'] }),
+    false
+  );
+  assert.equal(typeof window.browser.permissions.onRemoved.addListener, 'function');
 });

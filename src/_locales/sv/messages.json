@@ -13,6 +13,39 @@
   "popup_reindexNodeTree": {
     "message": "Indexera om nodträd"
   },
+  "options_notifications": {
+    "message": "Notiser"
+  },
+  "options_notifyOnCompletion": {
+    "message": "Avisera när körningar avslutas"
+  },
+  "options_notifyOnCompletionHelp": {
+    "message": "Visa en systemnotis när en körning som stöder notiser, till exempel omindexering, avslutas och fönstret saknar fokus. Kräver notisbehörighet."
+  },
+  "options_notificationPermissionDenied": {
+    "message": "Notisbehörighet beviljades inte."
+  },
+  "options_notificationPermissionLost": {
+    "message": "Notisbehörigheten är inte längre tillgänglig."
+  },
+  "options_notificationPermissionRemoveFailed": {
+    "message": "Kunde inte ta bort notisbehörigheten."
+  },
+  "notification_findLoginFound": {
+    "message": "Inloggningsadress hittades."
+  },
+  "notification_findLoginNotFound": {
+    "message": "Ingen inloggningsadress hittades."
+  },
+  "notification_findLoginError": {
+    "message": "Sökningen efter inloggningssida avbröts på grund av ett fel."
+  },
+  "notification_reindexError": {
+    "message": "Omindexeringen misslyckades."
+  },
+  "notification_previewError": {
+    "message": "Förhandsvisningen misslyckades."
+  },
   "search_open": {
     "message": "Öppna REST Search Console"
   },

@@ -342,6 +342,7 @@ export function createFakeDocument({
     documentElement: new FakeElement('html'),
     body: new FakeElement('body'),
     title: '',
+    hasFocus: () => true,
     elements: registry,
     lists,
     querySelector(selector) {

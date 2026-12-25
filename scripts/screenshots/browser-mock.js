@@ -8,6 +8,7 @@ export function installBrowserMock({
 }) {
   localStorage.setItem('sitevision-utilities-color-scheme', theme);
   const stored = { locale };
+  const local = {};
   const session = {};
   const event = { addListener() {}, removeListener() {} };
   const tab = { id: 42, url: `${origin}/welcome.html` };
@@ -22,8 +23,9 @@ export function installBrowserMock({
   });
 
   window.browser = {
+    extension: { getViews: () => [window] },
     i18n: { getUILanguage: () => locale, getMessage: () => '' },
-    storage: { sync: storage(stored), session: storage(session) },
+    storage: { sync: storage(stored), local: storage(local), session: storage(session) },
     runtime: {
       getURL: (path) => new URL(path.replace(/^\//, ''), 'https://extension.test/').href,
       getManifest: () => ({ version }),
@@ -38,7 +40,16 @@ export function installBrowserMock({
       },
       onUpdated: event,
     },
-    permissions: { contains: (_permissions, callback) => callback(cookiePermission) },
+    permissions: {
+      contains: (details, callback) => {
+        const granted = details.permissions?.includes('notifications') ? false : cookiePermission;
+        if (callback) callback(granted);
+        else return Promise.resolve(granted);
+      },
+      request: async () => false,
+      remove: async () => true,
+      onRemoved: event,
+    },
     cookies: {
       get: (_details, callback) =>
         callback({ value: `${btoa('necessary,analytics')}.${btoa('marketing')}` }),

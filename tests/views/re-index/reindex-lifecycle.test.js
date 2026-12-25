@@ -40,6 +40,32 @@ test('a failed navigation guard prevents reindex requests', async (t) => {
   );
 });
 
+test('unfocused preview and reindex report completion, cancellation and errors', async (t) => {
+  const h = await createHarness(t, { localSettings: { notifyOnCompletion: true } });
+  h.env.document.hasFocus = () => false;
+  h.env.permissions.notificationGranted = true;
+
+  await previewReindex(42, origin, root, options);
+  await runReindex(42, origin, root, 'token', options);
+  h.env.hooks.onSendMessage = (message) => {
+    if (message.action === 'install') cancelReindex();
+    return { installed: true, removed: true };
+  };
+  await previewReindex(42, origin, root, options);
+  h.env.hooks.onSendMessage = () => ({ installed: false });
+  await runReindex(42, origin, root, 'token', options);
+
+  assert.deepEqual(
+    h.env.createdNotifications.map(({ message }) => message),
+    [
+      h.env.message('reindex_statusPreviewReady'),
+      h.env.message('reindex_statusReindexCompleted'),
+      h.env.message('reindex_statusPreviewCancelled'),
+      h.env.message('notification_reindexError'),
+    ]
+  );
+});
+
 test('navigation guard is removed after a request fails', async (t) => {
   const h = await createHarness(t, { respond: () => fakeResponse([], { status: 403 }) });
 

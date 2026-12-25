@@ -6,7 +6,7 @@ Open the extension while browsing a Sitevision site. The available tools depend 
 
 ### Permissions
 
-By default, the extension uses the temporary browser permissions granted when it is opened. Its tools remain tied to the Sitevision tab from which they were opened, even if you switch to another tab. Reading the `sv-cookie-consent` cookie requires additional permissions, which you can grant using the prompt in the popup.
+By default, the extension uses the temporary browser permissions granted when it is opened. Its tools remain tied to the Sitevision tab from which they were opened, even if you switch to another tab. Reading the `sv-cookie-consent` cookie requires additional permissions, which you can grant using the prompt in the popup. Optional completion notifications require notification permission.
 
 #### Browser differences
 
@@ -74,4 +74,5 @@ Open Options from the popup's gear button. Changes apply when you select **Save*
 - **Target paths** lets you add site-relative paths for Find login page to check. Separate paths with newlines or commas; a leading slash is added if missing.
 - **Rich JSON view** enables syntax highlighting and clickable node IDs in Properties. **JSON theme** changes the colors; its preview uses sample data.
 - **Reload on parameter update** controls whether session-parameter changes reload the active page. Pages in edit mode are not reloaded.
+- **Notify when operations finish** requests notification permission when checked and shows a system notification when Find login page, Preview, or Reindex finishes while its window is not focused. Select the notification to return to the tool, if its window is still open. Save to enable it or to turn it off and remove the permission. If permission was granted without saving, opening Options again removes it when no other Options view is open. The setting is local to this browser profile. System notification and sound settings can affect delivery.
 - The version link at the bottom opens the release notes in a new tab.

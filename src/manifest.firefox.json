@@ -19,7 +19,7 @@
     "128": "resources/icons/128.png"
   },
   "permissions": ["activeTab", "scripting", "storage"],
-  "optional_permissions": ["cookies"],
+  "optional_permissions": ["cookies", "notifications"],
   "optional_host_permissions": ["https://*/*", "http://*/*"],
   "background": {
     "scripts": ["background/index.js"],
