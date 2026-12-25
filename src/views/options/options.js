@@ -50,6 +50,8 @@ async function initializeOptionsView() {
   const useSyntaxHighlighting = dom.getRequiredElement('#use-syntax-highlighting');
   /** @type {HTMLInputElement} */
   const reloadOnChange = dom.getRequiredElement('#reload-on-change');
+  /** @type {HTMLInputElement} */
+  const notifyOnCompletion = dom.getRequiredElement('#notify-on-completion');
   /** @type {HTMLTextAreaElement} */
   const customLoginPaths = dom.getRequiredElement('#custom-login-paths');
   /** @type {HTMLPreElement} */
@@ -68,6 +70,40 @@ async function initializeOptionsView() {
   const copyButtonTemplate = dom.getRequiredElement('#json-id-copy-template');
   /** @type {HTMLPreElement} */
   const preview = dom.getRequiredElement('.json-holder pre');
+  let permissionRevision = 0;
+  let notificationsEnabledAtOpen = false;
+
+  /** @param {chrome.permissions.Permissions} removed */
+  function handlePermissionRemoved(removed) {
+    if (!removed.permissions?.includes('notifications')) return;
+    permissionRevision++;
+    const wasEnabled = notifyOnCompletion.checked;
+    notifyOnCompletion.checked = false;
+    if (wasEnabled) errorElem.textContent = i18n.getMessage('options_notificationPermissionLost');
+    void options.setLocalOptions({ notifyOnCompletion: false }).catch((error) => {
+      errorElem.textContent = errors.messageOf(error);
+    });
+  }
+  browser.permissions.onRemoved.addListener(handlePermissionRemoved);
+  window.addEventListener(
+    'pagehide',
+    () => browser.permissions.onRemoved.removeListener(handlePermissionRemoved),
+    { once: true }
+  );
+
+  function hasOtherOptionsView() {
+    return browser.extension
+      .getViews()
+      .some((view) => view !== window && view.location.pathname === window.location.pathname);
+  }
+
+  async function removeNotificationPermission() {
+    const removed = await browser.permissions.remove({ permissions: ['notifications'] });
+    if (!removed) {
+      throw new Error(i18n.getMessage('options_notificationPermissionRemoveFailed'));
+    }
+  }
+
   colorSchemeSelect.value = getColorScheme();
   colorSchemeSelect.addEventListener('change', () => {
     applyColorScheme(colorSchemeSelect.value);
@@ -85,6 +121,35 @@ async function initializeOptionsView() {
     reloadOnChange.checked = Boolean(opts.reloadOnChange);
     customLoginPaths.value = opts.customLoginPaths.join('\n');
     localeDropdown.value = opts.locale;
+
+    try {
+      const localOpts = await options.getLocalOptions();
+      const revision = permissionRevision;
+      const hasNotificationPermission = await browser.permissions.contains({
+        permissions: ['notifications'],
+      });
+      notifyOnCompletion.checked =
+        localOpts.notifyOnCompletion &&
+        hasNotificationPermission &&
+        revision === permissionRevision;
+      notificationsEnabledAtOpen = notifyOnCompletion.checked;
+      if (localOpts.notifyOnCompletion && !notifyOnCompletion.checked) {
+        await options.setLocalOptions({ notifyOnCompletion: false });
+        errorElem.textContent = i18n.getMessage('options_notificationPermissionLost');
+      }
+      if (
+        !localOpts.notifyOnCompletion &&
+        hasNotificationPermission &&
+        !(await options.getLocalOption('notifyOnCompletion')) &&
+        !hasOtherOptionsView()
+      ) {
+        await removeNotificationPermission();
+      }
+      notifyOnCompletion.disabled = false;
+    } catch (error) {
+      errorElem.textContent = errors.messageOf(error);
+      notifyOnCompletion.disabled = false;
+    }
 
     const jsonTheme = opts?.jsonTheme || '';
     try {
@@ -128,8 +193,52 @@ async function initializeOptionsView() {
     errorElem.textContent = errors.messageOf(error);
   }
 
-  async function handleSave() {
+  notifyOnCompletion.addEventListener('change', async () => {
+    if (!notifyOnCompletion.checked) return;
+    notifyOnCompletion.checked = false;
+    notifyOnCompletion.disabled = true;
+    saveBtn.disabled = true;
     try {
+      const granted = await browser.permissions.request({ permissions: ['notifications'] });
+      notifyOnCompletion.checked =
+        granted && (await browser.permissions.contains({ permissions: ['notifications'] }));
+      if (!notifyOnCompletion.checked) {
+        errorElem.textContent = i18n.getMessage('options_notificationPermissionDenied');
+      } else {
+        errorElem.textContent = '';
+      }
+    } catch (error) {
+      errorElem.textContent = errors.messageOf(error);
+    } finally {
+      notifyOnCompletion.disabled = false;
+      saveBtn.disabled = false;
+    }
+  });
+
+  async function handleSave() {
+    const notificationControlWasDisabled = notifyOnCompletion.disabled;
+    try {
+      saveBtn.setAttribute('disabled', '');
+      notifyOnCompletion.disabled = true;
+      if (
+        notifyOnCompletion.checked &&
+        !(await browser.permissions.contains({ permissions: ['notifications'] }))
+      ) {
+        notifyOnCompletion.checked = false;
+        await options.setLocalOptions({ notifyOnCompletion: false });
+        errorElem.textContent = i18n.getMessage('options_notificationPermissionLost');
+        return;
+      }
+      if (!notifyOnCompletion.checked) {
+        const wasEnabled = await options.getLocalOption('notifyOnCompletion');
+        await options.setLocalOptions({ notifyOnCompletion: false });
+        if (
+          (await browser.permissions.contains({ permissions: ['notifications'] })) &&
+          (wasEnabled || notificationsEnabledAtOpen || !hasOtherOptionsView())
+        ) {
+          await removeNotificationPermission();
+        }
+      }
       const parsedPaths = customLoginPaths.value
         .split(/[\n,]+/)
         .map((p) => p.trim())
@@ -143,8 +252,8 @@ async function initializeOptionsView() {
         jsonTheme: String(dropdown.value),
         locale: localeDropdown.value,
       };
-      saveBtn.setAttribute('disabled', '');
       if (await options.setSyncedOptions(toStore)) {
+        await options.setLocalOptions({ notifyOnCompletion: notifyOnCompletion.checked });
         saveColorScheme(colorSchemeSelect.value);
         window.close();
       }
@@ -155,6 +264,7 @@ async function initializeOptionsView() {
       errorElem.textContent = msg;
     } finally {
       saveBtn.removeAttribute('disabled');
+      notifyOnCompletion.disabled = notificationControlWasDisabled;
     }
   }
   saveBtn.addEventListener('click', handleSave);

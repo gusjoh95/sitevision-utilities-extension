@@ -13,6 +13,39 @@
   "popup_reindexNodeTree": {
     "message": "Reindex node tree"
   },
+  "options_notifications": {
+    "message": "Notifications"
+  },
+  "options_notifyOnCompletion": {
+    "message": "Notify when operations finish"
+  },
+  "options_notifyOnCompletionHelp": {
+    "message": "Show a system notification when a supported operation, such as reindexing, finishes while its window is not focused. Requires notification permission."
+  },
+  "options_notificationPermissionDenied": {
+    "message": "Notification permission was not granted."
+  },
+  "options_notificationPermissionLost": {
+    "message": "Notification permission is no longer available."
+  },
+  "options_notificationPermissionRemoveFailed": {
+    "message": "Could not remove notification permission."
+  },
+  "notification_findLoginFound": {
+    "message": "Login endpoint found."
+  },
+  "notification_findLoginNotFound": {
+    "message": "No login endpoint found."
+  },
+  "notification_findLoginError": {
+    "message": "Login search stopped due to an error."
+  },
+  "notification_reindexError": {
+    "message": "Reindex failed."
+  },
+  "notification_previewError": {
+    "message": "Preview failed."
+  },
   "search_open": {
     "message": "Open REST Search Console"
   },
@@ -298,6 +331,21 @@
   "reindex_includeRobotsIndexFalse": {
     "message": "Reindex nodes with robotsIndex=false:"
   },
+  "reindex_includeRobotsIndexFalseHelp": {
+    "message": "Useful when indexed nodes should be unindexed."
+  },
+  "reindex_includeUnpublished": {
+    "message": "Include unpublished nodes:"
+  },
+  "reindex_includeUnpublishedHelp": {
+    "message": "Uses the offline model to traverse the node tree. Reindexing unpublished nodes may remove them from the index."
+  },
+  "reindex_previewModelChanged": {
+    "message": "The preview was cleared because the node model changed. Run Preview again if needed."
+  },
+  "reindex_invalidPublishedStatus": {
+    "message": "The root node has an invalid publication status."
+  },
   "reindex_delayBetweenIndexCalls": {
     "message": "Delay between index calls (ms):"
   },
@@ -438,6 +486,9 @@
   },
   "reindex_fetchingRootChildren": {
     "message": "Fetching subnodes of root $1..."
+  },
+  "reindex_unpublishedRootSkipped": {
+    "message": "The root is unpublished. With unpublished nodes excluded, no nodes are processed and its children are not traversed."
   },
   "reindex_statusReindexing": {
     "message": "Reindexing"

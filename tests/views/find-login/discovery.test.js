@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { runDiscovery } from '../../../src/views/find-login/modules/runDiscovery.js';
-import { createEnvironment, fakeResponse } from '../../helpers/environment.js';
-import { tagged } from '../../helpers/support.js';
+import { createEnvironment, fakeResponse, viewUrl } from '../../helpers/environment.js';
+import { importFresh, tagged } from '../../helpers/support.js';
 
 const test = tagged('find-login');
 
@@ -32,8 +32,9 @@ class TestDOMParser {
   }
 }
 
-function createHarness(t, responses) {
+function createHarness(t, responses, environment = {}) {
   const env = createEnvironment(t, {
+    ...environment,
     globals: { DOMParser: TestDOMParser },
     respond({ url }) {
       const response = responses[url.href] ?? { status: 404, body: '' };
@@ -99,4 +100,59 @@ test('stops same-origin meta-refresh loops', async (t) => {
   await runDiscovery(42, 'https://example.test');
 
   assert.equal(requestedUrls().filter((url) => url === 'https://example.test/edit').length, 1);
+});
+
+test('login discovery buffers its log while hidden and displays it when visible', async (t) => {
+  const { env, $ } = createHarness(t, {});
+  env.document.hidden = true;
+  await runDiscovery(42, 'https://example.test');
+  assert.equal($('#log-container').children.length, 0);
+  env.document.hidden = false;
+  await env.document.emit('visibilitychange');
+  assert.ok($('#log-container').children.length > 0);
+  assert.match($('#log-container').lastElementChild.textContent, /No login/i);
+});
+
+for (const { name, responses, expected } of [
+  {
+    name: 'a login endpoint is found',
+    responses: { 'https://example.test/edit': { body: '<form class="sv-login-form"></form>' } },
+    expected: 'notification_findLoginFound',
+  },
+  { name: 'no login endpoint is found', responses: {}, expected: 'notification_findLoginNotFound' },
+]) {
+  test(`notifies when ${name} in an unfocused view`, async (t) => {
+    const { env } = createHarness(t, responses, {
+      localSettings: { notifyOnCompletion: true },
+      url: viewUrl('views/find-login/find-login.html', {
+        origin: 'https://example.test',
+        anchorTabId: 42,
+      }),
+    });
+    env.document.hasFocus = () => false;
+    env.permissions.notificationGranted = true;
+    await importFresh('views/find-login/find-login.js');
+    assert.equal(env.createdNotifications.length, 1);
+    assert.equal(env.createdNotifications[0].message, env.message(expected));
+  });
+}
+
+test('notifies when login discovery cannot access its target', async (t) => {
+  const { env } = createHarness(
+    t,
+    {},
+    {
+      localSettings: { notifyOnCompletion: true },
+      url: viewUrl('views/find-login/find-login.html', {
+        origin: 'https://example.test',
+        anchorTabId: 42,
+      }),
+    }
+  );
+  env.document.hasFocus = () => false;
+  env.permissions.notificationGranted = true;
+  env.closeTab(42);
+  await importFresh('views/find-login/find-login.js');
+  assert.equal(env.createdNotifications.length, 1);
+  assert.equal(env.createdNotifications[0].message, env.message('notification_findLoginError'));
 });

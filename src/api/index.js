@@ -9,6 +9,7 @@ export * as pageContext from './sitevision/pageContext.js';
 export * as siteVerification from './sitevision/siteVerification.js';
 export * as editMode from './sitevision/editMode.js';
 export * as options from './extension/options.js';
+export * as notifications from './extension/notifications.js';
 export * as targetPermissions from './browser/targetPermissions.js';
 export * as errors from './errors.js';
 export * as logger from './ui/logger.js';

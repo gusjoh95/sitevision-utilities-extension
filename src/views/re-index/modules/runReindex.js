@@ -1,4 +1,4 @@
-import { errors, i18n, logger, status } from '../../../api/index.js';
+import { errors, i18n, logger, notifications, status } from '../../../api/index.js';
 import { BEFORE_UNLOAD_GUARD_MESSAGE } from '../../../background/messages.js';
 import {
   runReindexQueue,
@@ -11,6 +11,10 @@ export { cancelReindex };
 
 /** @type {import('../../../api/types.js').Logger | null} */
 let viewLogger = null;
+
+export function clearReindexLog() {
+  viewLogger?.clear();
+}
 
 /**
  * Keeps the user from accidentally leaving the target tab while a re-index operation is active.
@@ -77,11 +81,11 @@ async function withBeforeUnloadGuard(tabId, logger, operation) {
  *
  * @param {number} tabId - ID of the Sitevision tab.
  * @param {string} origin - Sitevision origin.
- * @param {import('./types.js').DiscoveredNode} rootNode - Normalized root node.
+ * @param {import('./types.js').RootNode} rootNode - Normalized root node.
  * @param {string} startingMessage - Operation-specific starting status.
  * @param {string} errorPrefix - Operation-specific error message prefix.
- * @param {(logger: import('../../../api/types.js').Logger) => Promise<unknown>} operation
- * @returns {Promise<void>}
+ * @param {(logger: import('../../../api/types.js').Logger) => Promise<'completed' | 'cancelled'>} operation
+ * @returns {Promise<'completed' | 'cancelled' | 'error'>}
  */
 async function runLoggedOperation(
   tabId,
@@ -92,7 +96,7 @@ async function runLoggedOperation(
   operation
 ) {
   const logContainer = document.getElementById('log-container');
-  if (!logContainer) return;
+  if (!logContainer) throw new Error('Missing reindex log container.');
 
   resetReindexCancellation();
   viewLogger?.destroy();
@@ -103,11 +107,12 @@ async function runLoggedOperation(
   loggerInstance.log('info', i18n.getMessage('reindex_targetOrigin', [origin]));
 
   try {
-    await operation(loggerInstance);
+    return await operation(loggerInstance);
   } catch (err) {
     const message = i18n.getMessage(errorPrefix, [errors.messageOf(err)]);
     loggerInstance.log('error', message);
     status.setStatus('error', message);
+    return 'error';
   }
 }
 
@@ -117,13 +122,13 @@ async function runLoggedOperation(
  *
  * @param {number} tabId - ID of the tab containing the Sitevision page.
  * @param {string} origin - Sitevision origin.
- * @param {import('./types.js').DiscoveredNode} rootNode - Normalized root node.
+ * @param {import('./types.js').RootNode} rootNode - Normalized root node.
  * @param {string} csrfToken - CSRF token from window.bootstrapData.
  * @param {import('./types.js').ReindexQueueOptions} options - Queue settings.
  * @returns {Promise<void>} Resolves when the operation finishes or is cancelled.
  */
 export async function runReindex(tabId, origin, rootNode, csrfToken, options) {
-  await runLoggedOperation(
+  const result = await runLoggedOperation(
     tabId,
     origin,
     rootNode,
@@ -134,6 +139,15 @@ export async function runReindex(tabId, origin, rootNode, csrfToken, options) {
         runReindexQueue({ tabId, origin, rootNode, csrfToken, logger, ...options })
       )
   );
+  const keys = {
+    completed: 'reindex_statusReindexCompleted',
+    cancelled: 'reindex_statusReindexCancelled',
+    error: 'notification_reindexError',
+  };
+  await notifications.notifyCompletion(
+    i18n.getMessage('popup_reindexNodeTree'),
+    i18n.getMessage(keys[result])
+  );
 }
 
 /**
@@ -142,20 +156,30 @@ export async function runReindex(tabId, origin, rootNode, csrfToken, options) {
  *
  * @param {number} tabId - ID of the tab containing the Sitevision page.
  * @param {string} origin - Sitevision origin.
- * @param {import('./types.js').DiscoveredNode} rootNode - Normalized root node.
+ * @param {import('./types.js').RootNode} rootNode - Normalized root node.
  * @param {import('./types.js').ReindexQueueOptions} options - Queue settings.
  * @returns {Promise<void>} Resolves when the preview finishes or is cancelled.
  */
 export async function previewReindex(tabId, origin, rootNode, options) {
-  await runLoggedOperation(
+  const result = await runLoggedOperation(
     tabId,
     origin,
     rootNode,
     i18n.getMessage('reindex_previewingTree', [rootNode.id]),
     'reindex_previewFailed',
     (logger) =>
-      withBeforeUnloadGuard(tabId, logger, () =>
-        previewReindexQueue({ tabId, origin, rootNode, logger, ...options })
-      )
+      withBeforeUnloadGuard(tabId, logger, async () => {
+        const preview = await previewReindexQueue({ tabId, origin, rootNode, logger, ...options });
+        return preview.reason;
+      })
+  );
+  const keys = {
+    completed: 'reindex_statusPreviewReady',
+    cancelled: 'reindex_statusPreviewCancelled',
+    error: 'notification_previewError',
+  };
+  await notifications.notifyCompletion(
+    i18n.getMessage('popup_reindexNodeTree'),
+    i18n.getMessage(keys[result])
   );
 }

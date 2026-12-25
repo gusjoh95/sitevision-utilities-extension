@@ -9,6 +9,7 @@ const DEFAULT_SYNC_OPTIONS = {
 
 const DEFAULT_LOCAL_OPTIONS = {
   propertiesWordWrap: false,
+  notifyOnCompletion: false,
 };
 
 /** @typedef {typeof DEFAULT_SYNC_OPTIONS} SyncedOptions */
@@ -93,6 +94,7 @@ export async function getLocalOption(key) {
 export async function getLocalOptions() {
   return {
     propertiesWordWrap: await getLocalOption('propertiesWordWrap'),
+    notifyOnCompletion: await getLocalOption('notifyOnCompletion'),
   };
 }
 

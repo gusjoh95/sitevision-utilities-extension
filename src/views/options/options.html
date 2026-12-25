@@ -36,6 +36,29 @@
           </label>
         </div>
       </div>
+      <div id="notifications-wrapper">
+        <h2 data-i18n="options_notifications"></h2>
+        <label
+          data-i18n-tooltip="options_notifyOnCompletionHelp"
+          data-tooltip="Show a system notification when a supported operation, such as reindexing, finishes while its window is not focused. Requires notification permission."
+        >
+          <input
+            type="checkbox"
+            id="notify-on-completion"
+            aria-describedby="notify-on-completion-help"
+            disabled
+          />
+          <span data-i18n="options_notifyOnCompletion"></span>
+          <span
+            id="notify-on-completion-help"
+            class="sr-only"
+            data-i18n="options_notifyOnCompletionHelp"
+          >
+            Show a system notification when a supported operation, such as reindexing, finishes
+            while its window is not focused. Requires notification permission.
+          </span>
+        </label>
+      </div>
       <div id="login-paths-wrapper">
         <h2 data-i18n="common_findLoginPage"></h2>
         <div>

@@ -2,6 +2,7 @@ import {
   dom,
   errors,
   i18n,
+  notifications,
   options,
   spinner,
   targetPermissions,
@@ -49,19 +50,31 @@ async function initFindLoginView() {
     });
   }
 
+  /** @type {'found' | 'notFound' | 'error'} */
+  let outcome;
   try {
-    await spinner.withDeferredSpinner(
+    outcome = await spinner.withDeferredSpinner(
       async () => {
         await targetPermissions.assertTargetTabAccessible(Number(anchorTabId), origin);
         const customPaths = await options.getSyncedOption('customLoginPaths');
-        await runDiscovery(Number(anchorTabId), origin, customPaths);
+        return runDiscovery(Number(anchorTabId), origin, customPaths);
       },
       { spinnerEl, delayMs: 250 }
     );
   } catch (error) {
     const errorMsg = errors.messageOf(error);
     errorElem.textContent = i18n.getMessage('common_errorPrefix', [errorMsg]);
+    outcome = 'error';
   }
+  const messageKeys = {
+    found: 'notification_findLoginFound',
+    notFound: 'notification_findLoginNotFound',
+    error: 'notification_findLoginError',
+  };
+  await notifications.notifyCompletion(
+    i18n.getMessage('common_findLoginPage'),
+    i18n.getMessage(messageKeys[outcome])
+  );
 }
 
 await initFindLoginView();

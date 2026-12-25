@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { walkNodeTree } from '../../../src/views/re-index/modules/treeWalker.js';
+import { REINDEX_DELAY_MESSAGE } from '../../../src/background/messages.js';
+import { registerReindexDelay } from '../../../src/background/modules/reindexDelay.js';
 import {
   cancelReindex,
   previewReindexQueue as executePreviewQueue,
@@ -37,6 +39,12 @@ function params(h, overrides = {}) {
 }
 
 const reindexPath = (id) => `/edit-api/1/${id}/${id}/reindexNode/${id}`;
+
+function installBackgroundDelay(h) {
+  registerReindexDelay();
+  const listener = [...h.env.runtimeListeners][0];
+  h.env.hooks.onSendMessage = (message) => listener(message, {}, () => {});
+}
 
 test('tree walker visits depth first and skips duplicate IDs and cycles', async () => {
   const visited = [];
@@ -125,6 +133,104 @@ test('cached previews are not reused for a different tab, origin, or root', asyn
   }
 });
 
+test('model selection controls discovery and cached preview reuse', async (t) => {
+  const unpublished = {
+    id: '22.unpublished',
+    type: 'sv:file',
+    properties: { displayName: 'Unpublished' },
+  };
+  const h = await createReindexHarness(t, {
+    respond(request, respond) {
+      const result = respond(request);
+      if (request.method === 'GET' && request.url.pathname === '/rest-api/1/0/2.abc/nodes') {
+        return [...result, unpublished];
+      }
+      return result;
+    },
+  });
+
+  const online = await previewReindexQueue(params(h));
+  assert.ok(!online.nodes.some((node) => node.id === unpublished.id));
+  assert.ok(h.gets.every((request) => request.url.pathname.startsWith('/rest-api/1/1/')));
+
+  const offline = await previewReindexQueue(params(h, { includeUnpublished: true }));
+  assert.ok(offline.nodes.some((node) => node.id === unpublished.id));
+  const beforeReplay = h.gets.length;
+  await runReindexQueue(params(h, { includeUnpublished: true }));
+  assert.equal(h.gets.length, beforeReplay);
+  assert.ok(h.puts.some((request) => request.url.pathname === reindexPath(unpublished.id)));
+
+  for (const includeUnpublished of [false, true]) {
+    await previewReindexQueue(params(h, { includeUnpublished }));
+    const before = h.gets.length;
+    await runReindexQueue(params(h, { includeUnpublished: !includeUnpublished }));
+    const newGets = h.gets.slice(before);
+    assert.ok(newGets.length > 0);
+    assert.ok(
+      newGets.every((request) =>
+        request.url.pathname.startsWith(`/rest-api/1/${includeUnpublished ? '1' : '0'}/`)
+      )
+    );
+  }
+});
+
+test('an unpublished root in online mode produces an empty preview and reindex', async (t) => {
+  const h = await createReindexHarness(t);
+  const messages = [];
+  h.logger.log = (level, message) => messages.push({ level, message });
+  const rootNode = { ...root, type: 'sv:page', published: false };
+  const options = params(h, { rootNode });
+
+  const preview = await previewReindexQueue(options);
+  assert.equal(preview.reason, 'completed');
+  assert.deepEqual(preview.nodes, []);
+  assert.equal(h.gets.length, 0);
+  assert.deepEqual(h.status, h.previewStatus([0, 0, 0, 0], false));
+  assert.ok(
+    messages.some(
+      ({ level, message }) =>
+        level === 'warn' && message === h.env.message('reindex_unpublishedRootSkipped')
+    )
+  );
+
+  messages.length = 0;
+  assert.equal(await runReindexQueue(options), 'completed');
+  assert.equal(h.gets.length, 0);
+  assert.equal(h.puts.length, 0);
+  assert.equal(h.summary.textContent, h.env.message('reindex_statusReindexCompleted'));
+  assert.equal(h.status.details, h.env.message('reindex_processedIndexedCounts', '0', '0'));
+  assert.ok(
+    messages.some(({ message }) => message === h.env.message('reindex_unpublishedRootSkipped'))
+  );
+
+  assert.equal(
+    await runReindexQueue(params(h, { rootNode, includeRobotsIndexFalse: true })),
+    'completed'
+  );
+  assert.equal(h.gets.length, 0);
+  assert.equal(h.puts.length, 0);
+
+  const offlineOptions = params(h, { rootNode, includeUnpublished: true });
+  const offlinePreview = await previewReindexQueue(offlineOptions);
+  assert.ok(offlinePreview.nodes.some((node) => node.id === rootNode.id));
+  assert.ok(h.gets.some((request) => request.url.pathname.startsWith('/rest-api/1/0/')));
+  await runReindexQueue(offlineOptions);
+  assert.ok(h.puts.some((request) => request.url.pathname === reindexPath(rootNode.id)));
+});
+
+test('cancellation is respected before processing an unpublished root in online mode', async (t) => {
+  const h = await createReindexHarness(t);
+  const options = params(h, { rootNode: { ...root, published: false } });
+
+  cancelReindex();
+  const preview = await executePreviewQueue(options);
+  assert.equal(preview.reason, 'cancelled');
+  assert.deepEqual(preview.nodes, []);
+  cancelReindex();
+  assert.equal(await executeReindexQueue(options), 'cancelled');
+  assert.equal(h.env.requests.length, 0);
+});
+
 test('cancellation during preview stops traversal and prevents reuse of an incomplete preview', async (t) => {
   let cancelOnResponse = true;
   const h = await createReindexHarness(t, {
@@ -182,6 +288,7 @@ test('REST and reindex delays are independent and honor updated settings', async
       return respond(request);
     },
   });
+  installBackgroundDelay(h);
 
   await runReindexQueue(
     params(h, {
@@ -204,12 +311,42 @@ test('REST and reindex delays are independent and honor updated settings', async
 test('cancellation while waiting prevents the next request', async (t) => {
   installFakeClock(t, { beforeTimeout: cancelReindex });
   const h = await createReindexHarness(t);
+  installBackgroundDelay(h);
 
   await runReindexQueue(params(h, { apiDelayMs: 125 }));
 
   assert.equal(h.gets.length, 1);
   assert.equal(h.puts.length, 0);
   assert.equal(h.badge.className, 'badge badge-warn');
+});
+
+test('a reduced delay takes effect while waiting for the next request', async (t) => {
+  let delay = 125;
+  const clock = installFakeClock(t, { beforeTimeout: () => (delay = 0) });
+  const h = await createReindexHarness(t);
+  installBackgroundDelay(h);
+
+  await previewReindexQueue(params(h, { apiDelayMs: () => delay }));
+
+  assert.equal(h.gets.length, 3);
+  assert.deepEqual(clock.delays, [50]);
+});
+
+test('background delay validates requests and reports a missing response', async (t) => {
+  const clock = installFakeClock(t);
+  const h = await createReindexHarness(t);
+  installBackgroundDelay(h);
+  const listener = [...h.env.runtimeListeners][0];
+  assert.equal(listener({ type: 'OTHER' }), undefined);
+  assert.deepEqual(await listener({ type: REINDEX_DELAY_MESSAGE, delayMs: 51 }), { waited: false });
+  assert.deepEqual(await listener({ type: REINDEX_DELAY_MESSAGE, delayMs: 25 }), { waited: true });
+  assert.deepEqual(clock.delays, [25]);
+
+  h.env.hooks.onSendMessage = () => undefined;
+  await assert.rejects(previewReindexQueue(params(h, { apiDelayMs: 125 })), {
+    message: 'Background reindex delay failed.',
+  });
+  assert.equal(h.gets.length, 1);
 });
 
 test('a failed reindex request stops the queue before later nodes', async (t) => {

@@ -159,7 +159,21 @@ export function createEnvironment(t, options = {}) {
   const createdTabs = [];
   const runtimeListeners = new Set();
   const installListeners = new Set();
-  const permissions = { granted: false, requestResult: true };
+  const permissionAddedListeners = new Set();
+  const permissionRemovedListeners = new Set();
+  const notificationClickedListeners = new Set();
+  const permissions = {
+    granted: false,
+    requestResult: true,
+    notificationGranted: false,
+    notificationRequestResult: true,
+    notificationRemoveResult: true,
+  };
+  const createdNotifications = [];
+  const removedPermissions = [];
+  const otherExtensionViews = [];
+  const updatedTabs = [];
+  const updatedWindows = [];
   const cookies = { value: null, removed: [] };
   const clipboard = { writes: [] };
   const hooks = {};
@@ -176,6 +190,9 @@ export function createEnvironment(t, options = {}) {
   const window = createFakeWindow({ url, ...windowProperties });
 
   const browser = {
+    extension: {
+      getViews: () => [window, ...otherExtensionViews],
+    },
     i18n: {
       getUILanguage: () => uiLanguage ?? state.locale,
       getMessage: (key) => messagesByLocale[state.locale]?.[key]?.message ?? '',
@@ -198,6 +215,11 @@ export function createEnvironment(t, options = {}) {
       onInstalled: createEvent(installListeners),
     },
     tabs: {
+      async getCurrent() {
+        const viewTab = { id: 100, windowId: 200, url: window.location.href };
+        knownTabs.set(viewTab.id, viewTab);
+        return viewTab;
+      },
       async get(tabId) {
         await hooks.beforeTabAccess?.(tabId);
         if (!knownTabs.has(tabId)) throw new Error(`No tab with id: ${tabId}`);
@@ -208,6 +230,10 @@ export function createEnvironment(t, options = {}) {
         createdTabs.push(properties);
         return { id: 1000 + createdTabs.length, ...properties };
       },
+      async update(tabId, properties) {
+        updatedTabs.push({ tabId, properties });
+        return knownTabs.get(tabId);
+      },
       onUpdated: createEvent(new Set()),
       onRemoved: createEvent(new Set()),
     },
@@ -215,6 +241,13 @@ export function createEnvironment(t, options = {}) {
       async create(properties) {
         createdWindows.push(properties);
         return { id: 2000 + createdWindows.length };
+      },
+      async get(windowId) {
+        return { id: windowId, state: 'normal' };
+      },
+      async update(windowId, properties) {
+        updatedWindows.push({ windowId, properties });
+        return { id: windowId, ...properties };
       },
     },
     scripting: {
@@ -231,8 +264,38 @@ export function createEnvironment(t, options = {}) {
       },
     },
     permissions: {
-      contains: (_details, callback) => callback(permissions.granted),
-      request: (_details, callback) => callback(permissions.requestResult),
+      contains(details, callback) {
+        const granted = details.permissions?.includes('notifications')
+          ? permissions.notificationGranted
+          : permissions.granted;
+        if (callback) callback(granted);
+        else return Promise.resolve(granted);
+      },
+      request(details, callback) {
+        const isNotification = details.permissions?.includes('notifications');
+        const granted = isNotification
+          ? permissions.notificationRequestResult
+          : permissions.requestResult;
+        if (isNotification && granted) permissions.notificationGranted = true;
+        if (callback) callback(granted);
+        else return Promise.resolve(granted);
+      },
+      async remove(details) {
+        removedPermissions.push(details);
+        if (!permissions.notificationRemoveResult) return false;
+        if (details.permissions?.includes('notifications')) permissions.notificationGranted = false;
+        for (const listener of [...permissionRemovedListeners]) listener(details);
+        return true;
+      },
+      onRemoved: createEvent(permissionRemovedListeners),
+      onAdded: createEvent(permissionAddedListeners),
+    },
+    notifications: {
+      async create(id, properties) {
+        createdNotifications.push({ id, ...properties });
+        return id;
+      },
+      onClicked: createEvent(notificationClickedListeners),
     },
     cookies: {
       get: (details, callback) =>
@@ -312,6 +375,11 @@ export function createEnvironment(t, options = {}) {
     createdTabs,
     runtimeListeners,
     permissions,
+    removedPermissions,
+    otherExtensionViews,
+    createdNotifications,
+    updatedTabs,
+    updatedWindows,
     cookies,
     clipboard,
     hooks,
@@ -365,6 +433,17 @@ export function createEnvironment(t, options = {}) {
     },
     emitInstalled(details) {
       return Promise.all([...installListeners].map((listener) => listener(details)));
+    },
+    emitPermissionRemoved(details) {
+      if (details.permissions?.includes('notifications')) permissions.notificationGranted = false;
+      return Promise.all([...permissionRemovedListeners].map((listener) => listener(details)));
+    },
+    emitPermissionAdded(details) {
+      if (details.permissions?.includes('notifications')) permissions.notificationGranted = true;
+      return Promise.all([...permissionAddedListeners].map((listener) => listener(details)));
+    },
+    emitNotificationClick(id) {
+      return Promise.all([...notificationClickedListeners].map((listener) => listener(id)));
     },
   };
 }

@@ -57,9 +57,51 @@
           </button>
         </div>
         <div class="input-group-inputs">
-          <label class="checkbox-setting" for="include-robots-index-false">
+          <label
+            class="checkbox-setting"
+            for="include-robots-index-false"
+            data-i18n-tooltip="reindex_includeRobotsIndexFalseHelp"
+            data-tooltip="Useful when indexed nodes should be unindexed."
+          >
             <span data-i18n="reindex_includeRobotsIndexFalse"></span>
-            <input type="checkbox" id="include-robots-index-false" />
+            <span
+              id="include-robots-index-false-help"
+              class="sr-only"
+              data-i18n="reindex_includeRobotsIndexFalseHelp"
+            >
+              Useful when indexed nodes should be unindexed.
+            </span>
+            <input
+              type="checkbox"
+              id="include-robots-index-false"
+              aria-label="Reindex nodes with robotsIndex=false:"
+              data-i18n-aria-label="reindex_includeRobotsIndexFalse"
+              aria-describedby="include-robots-index-false-help"
+            />
+          </label>
+          <label
+            class="checkbox-setting"
+            for="include-unpublished"
+            data-i18n-tooltip="reindex_includeUnpublishedHelp"
+            data-tooltip="Uses the offline model to traverse the node tree. Reindexing unpublished nodes may remove them from the index."
+          >
+            <span data-i18n="reindex_includeUnpublished"></span>
+            <span
+              id="include-unpublished-help"
+              class="sr-only"
+              data-i18n="reindex_includeUnpublishedHelp"
+            >
+              Uses the offline model to traverse the node tree. Reindexing unpublished nodes may
+              remove them from the index.
+            </span>
+            <input
+              type="checkbox"
+              id="include-unpublished"
+              aria-label="Include unpublished nodes:"
+              data-i18n-aria-label="reindex_includeUnpublished"
+              aria-describedby="include-unpublished-help"
+              disabled
+            />
           </label>
           <label for="reindex-delay-ms">
             <span data-i18n="reindex_delayBetweenIndexCalls"></span>

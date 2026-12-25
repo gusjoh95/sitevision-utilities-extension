@@ -191,12 +191,10 @@ async function probeEndpoint(
  * @param {number} tabId - Target browser tab ID.
  * @param {string} origin - Target site origin.
  * @param {string[]} [customPaths=[]] - Custom path endpoints to probe.
- * @returns {Promise<void>}
+ * @returns {Promise<'found' | 'notFound' | 'error'>}
  */
 export async function runDiscovery(tabId, origin, customPaths = []) {
   const logContainer = dom.getRequiredElement('#log-container');
-  if (!logContainer) return;
-
   const loggerInstance = logger.create(logContainer);
   loggerInstance.clear();
 
@@ -229,14 +227,14 @@ export async function runDiscovery(tabId, origin, customPaths = []) {
           // Primary login form detected — terminate search immediately
           status.setStatus('success', i18n.getMessage('findLogin_loginFormFoundAt'));
           status.setLink(result.matchUrl);
-          return;
+          return 'found';
         }
       }
 
       if (result.outcome === 'TARGET_UNAVAILABLE' && result.reason) {
         status.setStatus('error', i18n.getMessage('findLogin_targetUnavailableStatus'));
         status.setDetails(result.reason);
-        return;
+        return 'error';
       }
     } catch (err) {
       loggerInstance.append(i18n.getMessage('findLogin_discoveryError', [errors.messageOf(err)]));
@@ -252,9 +250,10 @@ export async function runDiscovery(tabId, origin, customPaths = []) {
       `${i18n.getMessage('findLogin_basicAuthFoundAt')}: ${webdavFallbackUrl}`
     );
     loggerInstance.log('warn', i18n.getMessage('findLogin_basicAuthOnlyFound'));
-    return;
+    return 'found';
   }
 
   loggerInstance.log('warn', i18n.getMessage('findLogin_noLoginFound'));
   status.setStatus('warn', i18n.getMessage('findLogin_noLoginFound'));
+  return 'notFound';
 }

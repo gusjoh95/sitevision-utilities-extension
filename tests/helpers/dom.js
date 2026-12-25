@@ -331,6 +331,7 @@ export function createFakeDocument({
   lists = {},
 } = {}) {
   const registry = new Map();
+  const listeners = new Map();
   const missingSelectors = new Set(missing);
   const create = (init) => new FakeElement('div', { ...defaults, ...init });
 
@@ -342,6 +343,8 @@ export function createFakeDocument({
     documentElement: new FakeElement('html'),
     body: new FakeElement('body'),
     title: '',
+    hasFocus: () => true,
+    hidden: false,
     elements: registry,
     lists,
     querySelector(selector) {
@@ -357,6 +360,16 @@ export function createFakeDocument({
     createElement: createElementForTag,
     createDocumentFragment: () => new FakeFragment('fragment'),
     createTextNode: (text) => new FakeText(text),
+    addEventListener(type, handler) {
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type).add(handler);
+    },
+    removeEventListener(type, handler) {
+      listeners.get(type)?.delete(handler);
+    },
+    emit(type) {
+      return Promise.all([...(listeners.get(type) ?? [])].map((handler) => handler({ type })));
+    },
   };
   return document;
 }

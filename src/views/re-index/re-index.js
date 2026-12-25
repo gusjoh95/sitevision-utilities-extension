@@ -5,14 +5,21 @@ import {
   pageContext,
   sitevisionRest,
   spinner,
+  status,
   targetTab,
 } from '../../api/index.js';
 import { getCurrentState } from './modules/getCurrentState.js'; // Getting params could be done in the API layer instead of the view layer.
-import { runReindex, previewReindex, cancelReindex } from './modules/runReindex.js';
+import {
+  runReindex,
+  previewReindex,
+  cancelReindex,
+  clearReindexLog,
+} from './modules/runReindex.js';
 import { bindDelaySettings } from './modules/delaySettings.js';
 import {
   DEFAULT_API_DELAY_MS,
   DEFAULT_REINDEX_DELAY_MS,
+  invalidateCachedPreview,
   updateCachedPreviewSummary,
 } from './modules/reindexQueue.js';
 
@@ -62,6 +69,9 @@ async function initializeReindexView() {
   const includeRobotsIndexFalse = /** @type {HTMLInputElement} */ (
     dom.getRequiredElement('#include-robots-index-false')
   );
+  const includeUnpublished = /** @type {HTMLInputElement} */ (
+    dom.getRequiredElement('#include-unpublished')
+  );
   const reindexDelayInput = /** @type {HTMLInputElement} */ (
     dom.getRequiredElement('#reindex-delay-ms')
   );
@@ -85,9 +95,12 @@ async function initializeReindexView() {
     return;
   }
 
+  /** @type {string | null} */
   let csrfToken = null;
-  /** @type {import('./modules/types.js').DiscoveredNode | null} */
+  /** @type {import('./modules/types.js').RootNode | null} */
   let rootNode = null;
+  /** @type {'preview' | 'reindex' | null} */
+  let lastOperation = null;
 
   const { getReindexDelayMs, getApiDelayMs } = bindDelaySettings({
     reindexDelayInput,
@@ -100,6 +113,7 @@ async function initializeReindexView() {
   function getQueueOptions() {
     return {
       includeRobotsIndexFalse: includeRobotsIndexFalse.checked,
+      includeUnpublished: includeUnpublished.checked,
       reindexDelayMs: getReindexDelayMs,
       apiDelayMs: getApiDelayMs,
     };
@@ -110,10 +124,20 @@ async function initializeReindexView() {
    */
   function setIndexingOptionDisabled(disabled) {
     includeRobotsIndexFalse.disabled = disabled;
+    includeUnpublished.disabled = disabled;
   }
 
   includeRobotsIndexFalse.addEventListener('change', () => {
     updateCachedPreviewSummary(includeRobotsIndexFalse.checked);
+  });
+
+  includeUnpublished.addEventListener('change', () => {
+    invalidateCachedPreview();
+    if (lastOperation === 'preview') {
+      clearReindexLog();
+      lastOperation = null;
+      status.setStatus('idle', i18n.getMessage('reindex_previewModelChanged'));
+    }
   });
 
   /** @param {() => Promise<void>} operation */
@@ -126,8 +150,8 @@ async function initializeReindexView() {
     try {
       await spinner.withDeferredSpinner(operation, { spinnerEl, delayMs: 250 });
     } finally {
-      startBtn.disabled = false;
-      previewBtn.disabled = false;
+      startBtn.disabled = !rootNode || !csrfToken;
+      previewBtn.disabled = !rootNode || !csrfToken;
       cancelBtn.disabled = true;
       setIndexingOptionDisabled(false);
     }
@@ -138,8 +162,12 @@ async function initializeReindexView() {
       Number(anchorTabId),
       origin,
       rootNodeId,
-      { modelVersion: '1' }
+      { modelVersion: '0' }
     );
+    if (rootProperties.published != null && typeof rootProperties.published !== 'boolean') {
+      throw new Error(i18n.getMessage('reindex_invalidPublishedStatus'));
+    }
+    includeUnpublished.checked = rootProperties.published === false;
     // Strip "_sitePage" suffix from the UUID if present.
     rootNode = {
       id: rootProperties['jcr:uuid'].includes('_')
@@ -148,6 +176,7 @@ async function initializeReindexView() {
       type: rootProperties['jcr:primaryType'],
       displayName: rootProperties.displayName ?? '',
       robotsIndex: rootProperties.robotsIndex !== false,
+      published: rootProperties.published ?? undefined,
     };
     nodeOutput.value = rootNode.id;
     nodeOutput.textContent = rootNode.id;
@@ -155,9 +184,9 @@ async function initializeReindexView() {
     if (!csrfToken) {
       throw new Error(i18n.getMessage('reindex_csrfTokenMissing'));
     }
-
     startBtn.disabled = false;
     previewBtn.disabled = false;
+    includeUnpublished.disabled = false;
   } catch (err) {
     errorElement.textContent = i18n.getMessage('common_errorPrefix', [errors.messageOf(err)]);
   }
@@ -177,6 +206,7 @@ async function initializeReindexView() {
         return;
       }
 
+      lastOperation = 'reindex';
       await runWithQueueControls(() =>
         runReindex(Number(anchorTabId), origin, rootNode, token, getQueueOptions())
       );
@@ -190,6 +220,7 @@ async function initializeReindexView() {
         return;
       }
 
+      lastOperation = 'preview';
       await runWithQueueControls(() =>
         previewReindex(Number(anchorTabId), origin, rootNode, getQueueOptions())
       );
