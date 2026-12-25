@@ -20,6 +20,9 @@ export default defineConfig([
     rules: {
       'no-unused-vars': 'warn',
       'no-undef': 'error',
+      eqeqeq: ['error', 'always', { null: 'ignore' }],
+      'no-var': 'error',
+      'prefer-const': 'error',
       'no-restricted-syntax': [
         'error',
         {
@@ -46,6 +49,10 @@ export default defineConfig([
     },
     rules: {
       '@html-eslint/no-duplicate-class': 'error',
+      '@html-eslint/no-duplicate-id': 'error',
+      '@html-eslint/no-duplicate-attrs': 'error',
+      '@html-eslint/require-button-type': 'error',
+      '@html-eslint/require-input-label': 'error',
       ...htmlRules.configs.recommended.rules,
     },
   },

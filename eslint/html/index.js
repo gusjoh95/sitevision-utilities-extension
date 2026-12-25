@@ -9,8 +9,8 @@ export default {
   configs: {
     recommended: {
       rules: {
-        'custom/tooltip-requires-nested-sronly': 'warn',
-        'custom/tooltip-text-match': 'warn',
+        'custom/tooltip-requires-nested-sronly': 'error',
+        'custom/tooltip-text-match': 'error',
       },
     },
   },

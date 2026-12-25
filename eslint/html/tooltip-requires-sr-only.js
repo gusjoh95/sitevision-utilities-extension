@@ -4,7 +4,7 @@ export default {
     schema: [],
     messages: {
       missingSrOnly:
-        "Elements with a 'data-tooltip' attribute should contain a descendant with the 'sr-only' class or an 'aria-label' attribute.",
+        "Elements with a tooltip should contain a descendant with the 'sr-only' class or have an accessible label.",
     },
   },
 
@@ -28,23 +28,25 @@ export default {
 
     return {
       Tag(node) {
-        const dataTooltipAttr = node.attributes.find(
-          (attribute) => attribute.key.value === 'data-tooltip'
+        const tooltipAttr = node.attributes.find(
+          (attribute) =>
+            attribute.key.value === 'data-tooltip' || attribute.key.value === 'data-i18n-tooltip'
         );
 
-        if (!dataTooltipAttr) {
+        if (!tooltipAttr) {
           return;
         }
 
-        // Check if the element has an aria-label attribute
         const hasAriaLabel = node.attributes.some(
-          (attribute) => attribute.key.value === 'aria-label'
+          (attribute) =>
+            (attribute.key.value === 'aria-label' ||
+              attribute.key.value === 'data-i18n-aria-label') &&
+            attribute.value?.value?.trim()
         );
 
-        // Only report if both aria-label and sr-only descendant are missing
         if (!hasAriaLabel && !hasSrOnlyDescendant(node)) {
           context.report({
-            node: dataTooltipAttr,
+            node: tooltipAttr,
             messageId: 'missingSrOnly',
           });
         }
