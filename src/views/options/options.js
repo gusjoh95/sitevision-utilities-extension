@@ -80,7 +80,7 @@ async function initializeOptionsView() {
   theme.assignJsonTheme(themeLink);
 
   try {
-    const opts = await options.getOptions();
+    const opts = await options.getSyncedOptions();
     useSyntaxHighlighting.checked = Boolean(opts.useSyntaxHighlighting);
     reloadOnChange.checked = Boolean(opts.reloadOnChange);
     customLoginPaths.value = opts.customLoginPaths.join('\n');
@@ -144,7 +144,7 @@ async function initializeOptionsView() {
         locale: localeDropdown.value,
       };
       saveBtn.setAttribute('disabled', '');
-      if (await options.setOptions(toStore)) {
+      if (await options.setSyncedOptions(toStore)) {
         saveColorScheme(colorSchemeSelect.value);
         window.close();
       }

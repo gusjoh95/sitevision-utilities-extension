@@ -113,6 +113,7 @@ function createEvent(listeners) {
  * @param {object} [options]
  * @param {'en' | 'sv'} [options.locale] Stored language preference, UI language and `getMessage` source.
  * @param {Record<string, unknown>} [options.settings] Extra `storage.sync` values.
+ * @param {Record<string, unknown>} [options.localSettings] Extra `storage.local` values.
  * @param {{ id: number, url: string } | null} [options.tab] The invocation/target tab; `null` for none.
  * @param {string} [options.url] Location of the view under test (see `viewUrl`).
  * @param {Record<string, FakeElement | object>} [options.elements] Registered by exact selector.
@@ -132,6 +133,7 @@ export function createEnvironment(t, options = {}) {
   const {
     locale = 'en',
     settings = {},
+    localSettings = {},
     tab = { id: 42, url: 'https://example.test/page' },
     url,
     elements,
@@ -156,11 +158,13 @@ export function createEnvironment(t, options = {}) {
   const createdWindows = [];
   const createdTabs = [];
   const runtimeListeners = new Set();
+  const installListeners = new Set();
   const permissions = { granted: false, requestResult: true };
   const cookies = { value: null, removed: [] };
   const clipboard = { writes: [] };
   const hooks = {};
   const syncStore = { locale, ...settings };
+  const localStore = { ...localSettings };
 
   const document = createFakeDocument({
     elements,
@@ -176,7 +180,11 @@ export function createEnvironment(t, options = {}) {
       getUILanguage: () => uiLanguage ?? state.locale,
       getMessage: (key) => messagesByLocale[state.locale]?.[key]?.message ?? '',
     },
-    storage: { sync: createStorageArea(syncStore), session: createStorageArea({}) },
+    storage: {
+      sync: createStorageArea(syncStore),
+      local: createStorageArea(localStore),
+      session: createStorageArea({}),
+    },
     runtime: {
       getURL: (path) => new URL(path, `${EXTENSION_ORIGIN}/`).href,
       getManifest: () => ({ version: state.version }),
@@ -187,6 +195,7 @@ export function createEnvironment(t, options = {}) {
           : { installed: true, removed: true };
       },
       onMessage: createEvent(runtimeListeners),
+      onInstalled: createEvent(installListeners),
     },
     tabs: {
       async get(tabId) {
@@ -353,6 +362,9 @@ export function createEnvironment(t, options = {}) {
     /** Delivers a runtime message to every registered listener, like the background would. */
     emitRuntimeMessage(message) {
       for (const listener of [...runtimeListeners]) listener(message, {}, () => {});
+    },
+    emitInstalled(details) {
+      return Promise.all([...installListeners].map((listener) => listener(details)));
     },
   };
 }

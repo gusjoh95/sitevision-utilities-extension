@@ -1,4 +1,4 @@
-import { getOptions } from '../extension/options.js';
+import { getSyncedOptions } from '../extension/options.js';
 
 /**
  * Asynchronously loads and applies the user-selected JSON theme to a given link element.
@@ -7,7 +7,7 @@ import { getOptions } from '../extension/options.js';
  * @returns {void}
  */
 export function assignJsonTheme(linkElement) {
-  getOptions()
+  getSyncedOptions()
     .then((opts) => {
       const themeFile = opts?.jsonTheme;
       if (!themeFile) return;

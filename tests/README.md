@@ -6,9 +6,9 @@ The tests import the real modules from `src/` and replace only the browser, DOM 
 
 ## Layout
 
-- `api/`: tests for the shared modules in `src/api/` (REST client, edit mode, JSON renderer).
+- `api/`: tests for the shared modules in `src/api/` (REST client, edit mode, JSON renderer, options).
 - `views/<view>/`: tests for one view in `src/views/`, driven through its modules.
-- `integration/`: tests that span several modules, such as popup startup, target-tab boundaries, localization and release packaging.
+- `integration/`: tests that span several modules, such as popup startup, target-tab boundaries, option migration, localization and release packaging.
 - `helpers/`: the shared test infrastructure described below. It contains no tests.
 
 ## Test names
@@ -21,7 +21,7 @@ import { tagged } from '../../helpers/support.js';
 const test = tagged('search');
 ```
 
-Use `test` from `tagged(...)` instead of importing it from `node:test`. Tags name the area under test: `api`, `popup`, `properties`, `search`, `re-index`, `find-login`, `status` (shared status UI), `docs`, `locales`, `release`, `target` (target-tab and origin boundaries) and `screenshots`. Reuse an existing tag when it fits, and add a new one only for a new area.
+Use `test` from `tagged(...)` instead of importing it from `node:test`. Tags name the area under test: `api`, `popup`, `properties`, `search`, `re-index`, `find-login`, `options` (option storage and migration), `status` (shared status UI), `docs`, `locales`, `release`, `target` (target-tab and origin boundaries) and `screenshots`. Reuse an existing tag when it fits, and add a new one only for a new area.
 
 ## Writing a view test
 

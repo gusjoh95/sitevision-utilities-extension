@@ -1,76 +1,126 @@
-const DEFAULT_OPTIONS = {
+const DEFAULT_SYNC_OPTIONS = {
   useSyntaxHighlighting: true,
   reloadOnChange: true,
-  propertiesWordWrap: false, // TODO: Easily accessed/changed through GUI, should be stored in unsynced settings
   jsonTheme: '',
   locale: 'auto',
   /** @type {string[]} */
   customLoginPaths: [],
 };
 
-/**
- * @typedef {typeof DEFAULT_OPTIONS} Options
- * @typedef {keyof Options} OptionKey
- */
+const DEFAULT_LOCAL_OPTIONS = {
+  propertiesWordWrap: false,
+};
+
+/** @typedef {typeof DEFAULT_SYNC_OPTIONS} SyncedOptions */
+/** @typedef {keyof SyncedOptions} SyncedOptionKey */
+/** @typedef {typeof DEFAULT_LOCAL_OPTIONS} LocalOptions */
+/** @typedef {keyof LocalOptions} LocalOptionKey */
 
 /**
- * Retrieves a single option value by key.
- *
- * @template {OptionKey} K
- * @param {K} key - The option key to retrieve.
- * @returns {Promise<Options[K]>} A promise that resolves to the value of the specified option key.
- * @throws {TypeError} Throws synchronously if an invalid key is provided.
+ * @template {string} K
+ * @param {K} key
+ * @param {Record<string, unknown>} defaults
+ * @param {'synced' | 'local'} storageType
  */
-export async function getOption(key) {
-  if (!(key in DEFAULT_OPTIONS)) {
+function assertOptionKey(key, defaults, storageType) {
+  if (!Object.hasOwn(defaults, key)) {
     throw new TypeError(
-      `Invalid option key "${String(key)}". Allowed keys: ${Object.keys(DEFAULT_OPTIONS).join(', ')}`
+      `Invalid ${storageType} option key "${String(key)}". Allowed keys: ${Object.keys(defaults).join(', ')}`
     );
   }
-
-  const defaultValue = DEFAULT_OPTIONS[key];
-  const items = await browser.storage.sync.get({ [key]: defaultValue });
-  return /** @type {Options[K]} */ (items[key]);
 }
 
 /**
- * Retrieves all stored options merged with defaults.
+ * Retrieves a single synchronized option value by key.
  *
- * @returns {Promise<Options>} A promise that resolves to the full options object.
+ * @template {SyncedOptionKey} K
+ * @param {K} key
+ * @returns {Promise<SyncedOptions[K]>}
  */
-export async function getOptions() {
-  const items = await browser.storage.sync.get(DEFAULT_OPTIONS);
+export async function getSyncedOption(key) {
+  assertOptionKey(key, DEFAULT_SYNC_OPTIONS, 'synced');
+  const items = await browser.storage.sync.get({ [key]: DEFAULT_SYNC_OPTIONS[key] });
+  return /** @type {SyncedOptions[K]} */ (items[key]);
+}
+
+/**
+ * Retrieves all synchronized options merged with defaults.
+ *
+ * @returns {Promise<SyncedOptions>}
+ */
+export async function getSyncedOptions() {
+  const items = await browser.storage.sync.get(DEFAULT_SYNC_OPTIONS);
 
   return {
     useSyntaxHighlighting: Boolean(items?.useSyntaxHighlighting),
     reloadOnChange: Boolean(items?.reloadOnChange),
-    propertiesWordWrap: Boolean(items?.propertiesWordWrap),
-    jsonTheme: String(items?.jsonTheme ?? DEFAULT_OPTIONS.jsonTheme),
+    jsonTheme: String(items?.jsonTheme ?? DEFAULT_SYNC_OPTIONS.jsonTheme),
     locale: items?.locale === 'en' || items?.locale === 'sv' ? items.locale : 'auto',
     customLoginPaths: Array.isArray(items?.customLoginPaths) ? items.customLoginPaths : [],
   };
 }
 
 /**
- * Saves one or more options to storage.
+ * Saves one or more synchronized options.
  *
- * @param {Partial<Options>} [options={}] - An object containing option key-value pairs to set.
- * @returns {Promise<boolean>} A promise that resolves to true when storage update completes.
- * @throws {Error} Throws if options argument is invalid or contains unrecognized keys.
+ * @param {Partial<SyncedOptions>} [options={}]
+ * @returns {Promise<boolean>}
  */
-export async function setOptions(options = {}) {
-  if (typeof options !== 'object' || options === null) {
+export async function setSyncedOptions(options = {}) {
+  validateOptions(options, DEFAULT_SYNC_OPTIONS, 'synced');
+  await browser.storage.sync.set(options);
+  return true;
+}
+
+/**
+ * Retrieves a local-only option value by key.
+ *
+ * @template {LocalOptionKey} K
+ * @param {K} key
+ * @returns {Promise<LocalOptions[K]>}
+ */
+export async function getLocalOption(key) {
+  assertOptionKey(key, DEFAULT_LOCAL_OPTIONS, 'local');
+  const items = await browser.storage.local.get({ [key]: DEFAULT_LOCAL_OPTIONS[key] });
+  return /** @type {LocalOptions[K]} */ (Boolean(items[key]));
+}
+
+/**
+ * Retrieves all local-only options merged with defaults.
+ *
+ * @returns {Promise<LocalOptions>}
+ */
+export async function getLocalOptions() {
+  return {
+    propertiesWordWrap: await getLocalOption('propertiesWordWrap'),
+  };
+}
+
+/**
+ * Saves one or more local-only options.
+ *
+ * @param {Partial<LocalOptions>} [options={}]
+ * @returns {Promise<boolean>}
+ */
+export async function setLocalOptions(options = {}) {
+  validateOptions(options, DEFAULT_LOCAL_OPTIONS, 'local');
+  await browser.storage.local.set(options);
+  return true;
+}
+
+/**
+ * @param {unknown} options
+ * @param {Record<string, unknown>} defaults
+ * @param {'synced' | 'local'} storageType
+ */
+function validateOptions(options, defaults, storageType) {
+  if (typeof options !== 'object' || options === null || Array.isArray(options)) {
     throw new Error('options must be an object');
   }
 
   const providedKeys = Object.keys(options);
-  const allowedKeys = Object.keys(DEFAULT_OPTIONS);
-  const invalid = providedKeys.filter((k) => !allowedKeys.includes(k));
-
+  const invalid = providedKeys.filter((key) => !Object.hasOwn(defaults, key));
   if (invalid.length) {
-    throw new Error('Invalid option key(s): ' + invalid.join(', '));
+    throw new Error(`Invalid ${storageType} option key(s): ${invalid.join(', ')}`);
   }
-
-  await browser.storage.sync.set(options);
-  return true;
 }

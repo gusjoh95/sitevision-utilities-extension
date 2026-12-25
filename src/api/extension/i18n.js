@@ -1,4 +1,4 @@
-import { getOption } from './options.js';
+import { getSyncedOption } from './options.js';
 
 /** @typedef {{ message: string }} LocalizationMessage */
 /** @typedef {'en' | 'sv'} Locale */
@@ -14,7 +14,7 @@ let activeLocale = 'en';
  * @throws {Error} If the locale catalog cannot be loaded.
  */
 export async function initialize() {
-  const storedPreference = await getOption('locale');
+  const storedPreference = await getSyncedOption('locale');
   const preference =
     storedPreference === 'en' || storedPreference === 'sv' ? storedPreference : 'auto';
   const browserLocale = browser.i18n.getUILanguage().toLowerCase().split(/[-_]/)[0];

@@ -53,7 +53,7 @@ async function initFindLoginView() {
     await spinner.withDeferredSpinner(
       async () => {
         await targetPermissions.assertTargetTabAccessible(Number(anchorTabId), origin);
-        const customPaths = await options.getOption('customLoginPaths');
+        const customPaths = await options.getSyncedOption('customLoginPaths');
         await runDiscovery(Number(anchorTabId), origin, customPaths);
       },
       { spinnerEl, delayMs: 250 }

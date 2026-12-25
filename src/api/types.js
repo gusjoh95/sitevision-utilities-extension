@@ -1,8 +1,10 @@
 /**
  * @typedef {import('./sitevision/pageContext.js').PageContext} PageContext
  * @typedef {import('./sitevision/pageContext.js').SitevisionMode} SitevisionMode
- * @typedef {import('./extension/options.js').Options} Options
- * @typedef {import('./extension/options.js').OptionKey} OptionKey
+ * @typedef {import('./extension/options.js').SyncedOptions} SyncedOptions
+ * @typedef {import('./extension/options.js').SyncedOptionKey} SyncedOptionKey
+ * @typedef {import('./extension/options.js').LocalOptions} LocalOptions
+ * @typedef {import('./extension/options.js').LocalOptionKey} LocalOptionKey
  * @typedef {import('./sitevision/editMode.js').EditInfo} EditInfo
  * @typedef {import('./ui/logger.js').Logger} Logger
  * @typedef {import('./ui/status.js').StatusState} StatusState

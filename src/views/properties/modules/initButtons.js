@@ -37,7 +37,7 @@ export async function initButtons(getPropertiesText, navigateToNode) {
   /** @type {NodeListOf<HTMLInputElement>} */
   const endpointRadios = endpointSelector.querySelectorAll('input[name="endpoint"]');
 
-  const propertiesWordWrapPromise = options.getOption('propertiesWordWrap');
+  const propertiesWordWrapPromise = options.getLocalOption('propertiesWordWrap');
 
   /**
    * Applies the word-wrap state to the rendered JSON area and the wrap button.
@@ -113,7 +113,7 @@ export async function initButtons(getPropertiesText, navigateToNode) {
     applyWrapState(isActive);
 
     try {
-      await options.setOptions({ propertiesWordWrap: isActive });
+      await options.setLocalOptions({ propertiesWordWrap: isActive });
     } catch (error) {
       const msg = errors.messageOf(error);
       console.error('Failed to save propertiesWordWrap option:', msg);

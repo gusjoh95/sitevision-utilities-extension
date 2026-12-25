@@ -53,7 +53,7 @@ export function getCurrentPropertiesText() {
  * @returns {Promise<void>}
  */
 export async function initRenderUI() {
-  useSyntaxHighlighting = await options.getOption('useSyntaxHighlighting');
+  useSyntaxHighlighting = await options.getSyncedOption('useSyntaxHighlighting');
   preElem = dom.getRequiredElement('.json-holder pre');
   copyButtonTemplate = dom.getRequiredElement('#json-id-copy-template');
   errorElem = dom.getRequiredElement('#error');
