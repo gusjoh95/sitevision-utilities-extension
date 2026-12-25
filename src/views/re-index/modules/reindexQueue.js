@@ -1,4 +1,5 @@
 import { i18n, sitevisionRest, status } from '../../../api/index.js';
+import { REINDEX_DELAY_MESSAGE } from '../../../background/messages.js';
 import { reindexSingleNode } from './editApi.js';
 import {
   DISCOVERABLE_NODE_TYPES,
@@ -50,7 +51,11 @@ function createCallDelay(delayMs) {
 
       if (remainingMs <= 0) return true;
 
-      await new Promise((resolve) => setTimeout(resolve, Math.min(remainingMs, 50)));
+      const result = await browser.runtime.sendMessage({
+        type: REINDEX_DELAY_MESSAGE,
+        delayMs: Math.min(remainingMs, 50),
+      });
+      if (result?.waited !== true) throw new Error('Background reindex delay failed.');
     }
 
     return false;

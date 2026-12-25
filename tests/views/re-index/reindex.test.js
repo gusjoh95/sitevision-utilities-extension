@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { walkNodeTree } from '../../../src/views/re-index/modules/treeWalker.js';
+import { REINDEX_DELAY_MESSAGE } from '../../../src/background/messages.js';
+import { registerReindexDelay } from '../../../src/background/modules/reindexDelay.js';
 import {
   cancelReindex,
   previewReindexQueue as executePreviewQueue,
@@ -37,6 +39,12 @@ function params(h, overrides = {}) {
 }
 
 const reindexPath = (id) => `/edit-api/1/${id}/${id}/reindexNode/${id}`;
+
+function installBackgroundDelay(h) {
+  registerReindexDelay();
+  const listener = [...h.env.runtimeListeners][0];
+  h.env.hooks.onSendMessage = (message) => listener(message, {}, () => {});
+}
 
 test('tree walker visits depth first and skips duplicate IDs and cycles', async () => {
   const visited = [];
@@ -182,6 +190,7 @@ test('REST and reindex delays are independent and honor updated settings', async
       return respond(request);
     },
   });
+  installBackgroundDelay(h);
 
   await runReindexQueue(
     params(h, {
@@ -204,12 +213,42 @@ test('REST and reindex delays are independent and honor updated settings', async
 test('cancellation while waiting prevents the next request', async (t) => {
   installFakeClock(t, { beforeTimeout: cancelReindex });
   const h = await createReindexHarness(t);
+  installBackgroundDelay(h);
 
   await runReindexQueue(params(h, { apiDelayMs: 125 }));
 
   assert.equal(h.gets.length, 1);
   assert.equal(h.puts.length, 0);
   assert.equal(h.badge.className, 'badge badge-warn');
+});
+
+test('a reduced delay takes effect while waiting for the next request', async (t) => {
+  let delay = 125;
+  const clock = installFakeClock(t, { beforeTimeout: () => (delay = 0) });
+  const h = await createReindexHarness(t);
+  installBackgroundDelay(h);
+
+  await previewReindexQueue(params(h, { apiDelayMs: () => delay }));
+
+  assert.equal(h.gets.length, 3);
+  assert.deepEqual(clock.delays, [50]);
+});
+
+test('background delay validates requests and reports a missing response', async (t) => {
+  const clock = installFakeClock(t);
+  const h = await createReindexHarness(t);
+  installBackgroundDelay(h);
+  const listener = [...h.env.runtimeListeners][0];
+  assert.equal(listener({ type: 'OTHER' }), undefined);
+  assert.deepEqual(await listener({ type: REINDEX_DELAY_MESSAGE, delayMs: 51 }), { waited: false });
+  assert.deepEqual(await listener({ type: REINDEX_DELAY_MESSAGE, delayMs: 25 }), { waited: true });
+  assert.deepEqual(clock.delays, [25]);
+
+  h.env.hooks.onSendMessage = () => undefined;
+  await assert.rejects(previewReindexQueue(params(h, { apiDelayMs: 125 })), {
+    message: 'Background reindex delay failed.',
+  });
+  assert.equal(h.gets.length, 1);
 });
 
 test('a failed reindex request stops the queue before later nodes', async (t) => {

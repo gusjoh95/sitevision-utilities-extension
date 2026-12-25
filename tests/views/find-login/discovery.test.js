@@ -102,6 +102,17 @@ test('stops same-origin meta-refresh loops', async (t) => {
   assert.equal(requestedUrls().filter((url) => url === 'https://example.test/edit').length, 1);
 });
 
+test('login discovery buffers its log while hidden and displays it when visible', async (t) => {
+  const { env, $ } = createHarness(t, {});
+  env.document.hidden = true;
+  await runDiscovery(42, 'https://example.test');
+  assert.equal($('#log-container').children.length, 0);
+  env.document.hidden = false;
+  await env.document.emit('visibilitychange');
+  assert.ok($('#log-container').children.length > 0);
+  assert.match($('#log-container').lastElementChild.textContent, /No login/i);
+});
+
 for (const { name, responses, expected } of [
   {
     name: 'a login endpoint is found',

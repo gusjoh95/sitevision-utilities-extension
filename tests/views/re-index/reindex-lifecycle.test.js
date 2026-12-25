@@ -6,6 +6,7 @@ import {
   runReindex,
 } from '../../../src/views/re-index/modules/runReindex.js';
 import { updateCachedPreviewSummary } from '../../../src/views/re-index/modules/reindexQueue.js';
+import { logger } from '../../../src/api/index.js';
 import { fakeResponse } from '../../helpers/environment.js';
 import { createReindexHarness, origin, root } from '../../helpers/reindex.js';
 import { deferred, startedBefore, tagged } from '../../helpers/support.js';
@@ -21,6 +22,72 @@ const createHarness = (t, harnessOptions) =>
   createReindexHarness(t, { children: leafTree(), ...harnessOptions });
 
 const guardActions = (h) => h.env.sentMessages.map((message) => message.action);
+
+test('hidden logs buffer without DOM writes and flush in order when visible', async (t) => {
+  const h = await createHarness(t);
+  const { document } = h.env;
+  const output = h.container;
+  const log = logger.create(output);
+  log.log('info', 'First');
+  document.hidden = true;
+  const append = t.mock.method(output, 'appendChild');
+  const create = t.mock.method(document, 'createElement');
+  log.append('continued');
+  log.log('warn', 'Second');
+  log.append('finished');
+  assert.equal(append.mock.callCount(), 0);
+  assert.equal(create.mock.callCount(), 0);
+  assert.equal(output.children.length, 1);
+  assert.match(output.children[0].textContent, /First$/);
+
+  document.hidden = false;
+  await document.emit('visibilitychange');
+  assert.equal(append.mock.callCount(), 1);
+  assert.equal(output.children.length, 2);
+  assert.match(output.children[0].textContent, /First continued$/);
+  assert.match(output.children[1].textContent, /Second finished$/);
+  assert.equal(output.children[1].className, 'log-entry log-warn');
+  log.destroy();
+});
+
+test('hidden log clearing and cached preview updates survive logger replacement', async (t) => {
+  const h = await createHarness(t);
+  const { document } = h.env;
+  const output = h.container;
+  const oldLog = logger.create(output);
+  oldLog.log('info', 'Old');
+  document.hidden = true;
+  oldLog.log('info', 'Discarded');
+  oldLog.destroy();
+  const currentLog = logger.create(output);
+  currentLog.clear();
+  currentLog.log('success', 'New');
+  oldLog.log('info', 'Cached preview');
+  assert.match(output.textContent, /Old/);
+  document.hidden = false;
+  await document.emit('visibilitychange');
+  assert.equal(output.children.length, 2);
+  assert.match(output.children[0].textContent, /New$/);
+  assert.match(output.children[1].textContent, /Cached preview$/);
+  currentLog.destroy();
+});
+
+test('hidden logs retain every entry and flush them in one batch', async (t) => {
+  const h = await createHarness(t);
+  const { document } = h.env;
+  document.hidden = true;
+  const log = logger.create(h.container);
+  const append = t.mock.method(h.container, 'appendChild');
+  for (let index = 0; index < 1500; index++) log.log('info', `Node ${index}`);
+  assert.equal(append.mock.callCount(), 0);
+  document.hidden = false;
+  await document.emit('visibilitychange');
+  assert.equal(append.mock.callCount(), 1);
+  assert.equal(h.container.children.length, 1500);
+  assert.match(h.container.children[0].textContent, /Node 0$/);
+  assert.match(h.container.children[1499].textContent, /Node 1499$/);
+  log.destroy();
+});
 
 test('a failed navigation guard prevents reindex requests', async (t) => {
   const h = await createHarness(t);
