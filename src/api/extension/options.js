@@ -116,7 +116,7 @@ export async function setLocalOptions(options = {}) {
  * @param {'synced' | 'local'} storageType
  */
 function validateOptions(options, defaults, storageType) {
-  if (typeof options !== 'object' || options === null || Array.isArray(options)) {
+  if (!isRecord(options)) {
     throw new Error('options must be an object');
   }
 
@@ -125,4 +125,37 @@ function validateOptions(options, defaults, storageType) {
   if (invalid.length) {
     throw new Error(`Invalid ${storageType} option key(s): ${invalid.join(', ')}`);
   }
+
+  const invalidValues = providedKeys.filter(
+    (key) => !isValidOptionValue(key, options[key], defaults)
+  );
+  if (invalidValues.length) {
+    throw new TypeError(`Invalid ${storageType} option value(s): ${invalidValues.join(', ')}`);
+  }
+}
+
+/**
+ * @param {string} key
+ * @param {unknown} value
+ * @param {Record<string, unknown>} defaults
+ */
+function isValidOptionValue(key, value, defaults) {
+  if (key === 'locale') {
+    return value === 'auto' || value === 'en' || value === 'sv';
+  }
+
+  const defaultValue = defaults[key];
+  if (Array.isArray(defaultValue)) {
+    return Array.isArray(value) && value.every((item) => typeof item === 'string');
+  }
+
+  return typeof value === typeof defaultValue;
+}
+
+/**
+ * @param {unknown} value
+ * @returns {value is Record<string, unknown>}
+ */
+function isRecord(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

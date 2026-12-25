@@ -35,6 +35,30 @@ test('option setters reject keys belonging to the other storage area', async (t)
   );
 });
 
+test('option setters reject values with invalid types or values', async (t) => {
+  const env = createEnvironment(t);
+
+  await assert.rejects(
+    options.setSyncedOptions({ reloadOnChange: 'false' }),
+    /Invalid synced option value/
+  );
+  await assert.rejects(options.setSyncedOptions({ locale: 'fr' }), /Invalid synced option value/);
+  await assert.rejects(
+    options.setSyncedOptions({ customLoginPaths: ['/login', false] }),
+    /Invalid synced option value/
+  );
+  await assert.rejects(
+    options.setLocalOptions({ notifyOnCompletion: 'false' }),
+    /Invalid local option value/
+  );
+
+  await options.setSyncedOptions({ locale: 'sv', customLoginPaths: ['/login'] });
+  assert.deepEqual(await env.browser.storage.sync.get(null), {
+    locale: 'sv',
+    customLoginPaths: ['/login'],
+  });
+});
+
 test('completion notifications require an enabled setting, permission and an unfocused view', async (t) => {
   const env = createEnvironment(t);
   env.document.hasFocus = () => false;
