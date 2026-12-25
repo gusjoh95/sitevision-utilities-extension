@@ -10,10 +10,10 @@ By default, the extension uses the temporary browser permissions granted when it
 
 #### Browser differences
 
-Firefox and Chromium differ in how long the original tab remains accessible:
+Temporary access can end earlier if the tab is closed or permission is revoked. Firefox and Chromium also differ in how navigation affects access:
 
-- Chromium: Until the tab changes origin (protocol, domain name, or port).
-- Firefox: Until the tab reloads.
+- Chromium: Access normally remains until the tab changes origin (protocol, domain name, or port).
+- Firefox: Access may be lost when the tab reloads.
 
 Keep the original Sitevision tab open while using the tools. If access is lost, open the extension and the tool again from the desired Sitevision tab. Some safeguards help prevent accidental navigation during an operation.
 
@@ -23,7 +23,7 @@ Keep the original Sitevision tab open while using the tools. If access is lost, 
 
 Use **Find login page** to look for login endpoints on the active site's origin. It checks `/edit`, `/webdav/images/`, `/webdav/files/`, and the target paths configured in Options. Target paths are paths on the current site, not full URLs; enter one per line or separate them with commas. A leading slash is added if needed.
 
-The search prefers a Sitevision login form. If none is found, a WebDAV endpoint protected by HTTP Basic Auth can be reported as a fallback. Select the result link to open its URL in a new tab. A path that redirects to another origin is not treated as a login result.
+The search prefers a Sitevision login form. If none is found, an endpoint protected by HTTP Basic Auth can be reported as a fallback. Select the result link to open its URL in a new tab. A path that redirects to another origin is not treated as a login result.
 
 The search follows up to five same-origin meta-refresh redirects, stopping earlier if it detects a loop. Meta-refresh targets on another origin are not followed.
 
@@ -33,9 +33,9 @@ The search follows up to five same-origin meta-refresh redirects, stopping earli
 
 **REST Search Console** lets you query a searchable index on the current site using Solr syntax. The default query `*:*` is a starting point for matching all documents. You can also add a filter, choose which fields to return, set a limit, and sort the results. The first sort field takes priority; later fields break ties.
 
-The model version is Offline in edit mode and Online otherwise. This setting selects the REST API model version, not necessarily an index with the same name. Changing versions reloads the indexes and keeps the selected index if it is still available; otherwise, the index named `Online` is selected when present.
+The model version defaults to Offline in edit mode and Online otherwise. This setting selects the REST API model version, not necessarily an index with the same name. Changing versions reloads the indexes and keeps the selected index if it is still available; otherwise, the index named `Online` is selected when present.
 
-Use **Search** or Ctrl/Command+Enter to run the query. Results are shown as raw JSON; the summary counts returned hits, not all matches. If the limit is reached, more hits may exist. If a search is denied, check your Sitevision session, access, and REST API settings.
+Use **Search** or press Ctrl/Command+Enter in the query field to run the query. Results are shown as raw JSON; the summary counts returned hits, not all matches. If the limit is reached, more hits may exist. If a search is denied, check your Sitevision session, access, and REST API settings.
 
 ### Reindex node tree
 
@@ -43,7 +43,7 @@ Use **Reindex node tree** to discover and reindex supported content starting at 
 
 **Preview** discovers nodes depth-first and shows which will be reindexed, which will be skipped because `robotsIndex=false`, and which are unsupported. It sends no reindex requests. Containers such as folders and repositories are traversed to reach their children, but are not reindexed themselves. The tool does not discover every possible node type. By default, nodes with `robotsIndex=false` are skipped, but their eligible descendants can still be processed; the checkbox includes otherwise eligible nodes without changing that property.
 
-The root node and its properties are read from the offline model. If it is unpublished, **Include unpublished nodes** is selected automatically. You can change this option: when selected, discovery uses the offline model, which can include unpublished nodes and draft properties. If the root is unpublished and the option is not selected, no nodes are processed and its children are not traversed. Changing this option clears the preview and its log. Otherwise, **Start Reindex** reuses a completed preview for the same tab, site, root, and model; the current `robotsIndex` checkbox setting still determines which eligible nodes are sent.
+The root node and its properties are read from the offline model. If it is unpublished, **Include unpublished nodes** is selected automatically. You can change this option: when selected, discovery uses the offline model, which can include unpublished nodes and draft properties. If the root is unpublished and the option is not selected, no nodes are processed and its children are not traversed. Changing this option clears any cached preview; if the last operation was a preview, it also clears the log. Otherwise, **Start Reindex** reuses a completed preview for the same tab, site, root, and model; the current `robotsIndex` checkbox setting still determines which eligible nodes are sent.
 
 Both delay settings default to 125 ms: one paces reindex requests and the other tree-discovery REST calls. Delays below 100 ms require confirmation and are more likely to cause rate limiting or an unresponsive session. **Cancel** stops further requests; one already in progress may finish. Leaving or reloading the Sitevision tab during Preview or reindexing may show a browser confirmation.
 
@@ -55,7 +55,7 @@ Choose **Online** (published data) or **Offline** (editor data). The popup defau
 
 If the editor state cannot be read, the popup reports the error and disables **Current node** and **Reindex node tree**. Other available features, including entering a node ID, remain usable.
 
-The Properties window shows node data as JSON. Its toolbar provides back/forward navigation, copy, a word wrap switch, an Online/Offline switch, and a choice of REST endpoint: `.../properties`, `.../nodes`, or `.../contentnodes`. The selected version follows node navigation and browser history. **Rich JSON view** in Options adds syntax highlighting and clickable, individually copyable node IDs. It also interprets 10- and 13-digit integers as Unix times in seconds and milliseconds, displays dates in the local time zone, and allows them to be copied individually as ISO 8601 dates in UTC. Other numbers of those lengths may also be interpreted as dates. The original JSON remains unchanged when copied. The JSON theme changes colors only; with Rich JSON view off, node IDs are not clickable and dates are not displayed.
+The Properties window shows node data as JSON and links to the current REST request. Its toolbar provides back/forward navigation, copy, a word wrap switch, an Online/Offline switch, and a choice of REST endpoint: `.../properties`, `.../nodes`, or `.../contentnodes`. The selected version and endpoint follow node navigation and browser history; word wrap is remembered locally. **Rich JSON view** in Options adds syntax highlighting and clickable, individually copyable node IDs. It also interprets 10- and 13-digit integers as Unix times in seconds and milliseconds, displays dates in the local time zone, and allows them to be copied individually as ISO 8601 dates in UTC. Other numbers of those lengths may also be interpreted as dates. The original JSON remains unchanged when copied. The JSON theme changes colors only; with Rich JSON view off, node IDs are not clickable and dates are not displayed.
 
 ### Session parameters
 
@@ -76,6 +76,6 @@ Open Options from the popup's gear button. Changes apply when you select **Save*
 - **Target paths** lets you add site-relative paths for Find login page to check. Separate paths with newlines or commas; a leading slash is added if missing.
 - **Rich JSON view** enables syntax highlighting and clickable node IDs in Properties. **JSON theme** changes the colors; its preview uses sample data.
 - **Reload on parameter update** controls whether session-parameter changes reload the active page. Pages in edit mode are not reloaded.
-- **Notify when operations finish** requests notification permission when checked and shows a system notification when Find login page, Preview, or Reindex finishes while its window is not focused. Select the notification to return to the tool, if its window is still open. Save to enable it or to turn it off and remove the permission. If permission was granted without saving, opening Options again removes it when no other Options view is open. The setting is local to this browser profile. System notification and sound settings can affect delivery.
+- **Notify when operations finish** requests notification permission when checked and shows a system notification when Find login page, Preview, or Reindex finishes while its window is not focused, including when an operation is cancelled or fails. Select the notification to return to the tool, if its window is still open. Save to enable it or to turn it off and remove the permission. If permission was granted without saving, opening Options again removes it when no other Options view is open. The setting is local to this browser profile. System notification and sound settings can affect delivery.
 
 The version link at the bottom opens the release notes in a new tab.

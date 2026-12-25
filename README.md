@@ -11,7 +11,7 @@ A Manifest V3 browser extension for Sitevision developers. It uses native JavaSc
 - **Runtime:** Native ES modules; no bundling or transpilation.
 - **Browser API:** Uses `browser.*`. Chromium support requires Chrome 148 or newer.
 - **Manifests:** `src/manifest.chrome.json` and `src/manifest.firefox.json` are source templates. `src/manifest.json` is generated locally and should not be edited.
-- **Permissions:** Uses temporary active-tab access for most features. Cookie inspection and some browser-specific site access require optional permissions; see the [User Guide](src/resources/docs/user-guide.md).
+- **Permissions:** Uses temporary active-tab access for most features. Cookie inspection requires optional cookie and host permissions; completion notifications require optional notification permission. See the [User Guide](src/resources/docs/user-guide.md).
 
 ### Source layout
 
@@ -20,7 +20,7 @@ src/
 ├── api/             Shared browser and Sitevision helpers
 ├── background/      Extension lifecycle and tab listeners
 ├── resources/       Styles, icons, user guide, and release notes
-└── views/           Popup, options, properties, login, reindex, docs, and changelog pages
+└── views/           Popup, options, properties, login, reindex, search, docs, and changelog pages
 ```
 
 `src/api/index.js` is the shared API facade. Each view is a browser page with its own HTML entry point and JavaScript module.
@@ -62,7 +62,7 @@ npx playwright install chromium
 npm run screenshots
 ```
 
-By default this captures all eight views, including popup cookie and reindex preview variants, in English, light mode, at 640 × 400 pixels. Files are written to `assets/store/generated/<size>/<locale>/<theme>/`, which is gitignored. Re-running overwrites generated files for the selected scenarios, but does not touch the existing store screenshots.
+By default this captures ten scenarios across eight views, including popup cookie and reindex preview variants, in English, light mode, at 640 × 400 pixels. Files are written to `assets/store/generated/<size>/<locale>/<theme>/`, which is gitignored. Re-running overwrites generated files for the selected scenarios, but does not touch the existing store screenshots.
 
 Options can be combined, for example:
 
@@ -72,7 +72,7 @@ npm run screenshots -- --locale=sv --theme=dark --size=1280x800 --view=re-index-
 
 Supported locales are `en` and `sv`; themes are `light` and `dark`; sizes are `640x400` and `1280x800`. View names are `popup`, `popup-cookies`, `properties`, `options`, `find-login`, `re-index`, `re-index-preview`, `search`, `docs`, and `changelog`. The guide and release notes are English regardless of the locale setting.
 
-Each view is rendered at an approximate native viewport size: the popup is 320 pixels wide, Properties uses 1000 × 600, and the other views use 800 × 600. The latter is a representative choice for options and documentation, whose actual browser-managed size may vary. Window frame sizes also differ by browser and OS. The result is scaled to fit and centered against a contrasting theme-dependent background; that background is a presentation aid, not an actual browser window.
+Each view is rendered at an approximate native viewport size: the popup is 320 pixels wide with a content-dependent height, Properties uses 1000 × 600, and the other views use 800 × 600. The latter is a representative choice for options and documentation, whose actual browser-managed size may vary. Window frame sizes also differ by browser and OS. The result is scaled to fit and centered against a contrasting theme-dependent background; that background is a presentation aid, not an actual browser window.
 
 Long views may be cropped or scrolled to show the relevant content. Review legibility and store compliance before publishing: Chrome requires square corners and full-bleed screenshots without padding, and Firefox store requirements have not been verified by this script.
 
