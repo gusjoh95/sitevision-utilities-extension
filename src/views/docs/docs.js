@@ -1,7 +1,7 @@
 import { dom, errors, markdownRenderer, releaseNotes } from '../../api/index.js';
 
 async function initDocsView() {
-  const contentEl = dom.getRequiredElement('#content');
+  const contentEl = dom.getRequiredElement('#content-wrapper');
   /** @type {HTMLAnchorElement} */
   const changelogLink = dom.getRequiredElement('#changelog-link');
   const currentVersion = browser.runtime.getManifest().version;

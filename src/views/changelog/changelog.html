@@ -12,16 +12,18 @@
 
   <body class="markdown-page">
     <main class="markdown-view">
-      <header class="view-header">
+      <header id="header-wrapper" class="view-header">
         <h1 id="page-title">What's new</h1>
         <a id="user-guide-link" href="../docs/docs.html">User guide</a>
       </header>
-      <div id="content" class="markdown-content">Loading release notes&hellip;</div>
-      <nav id="version-nav" class="hidden">
-        <button type="button" id="prev-version">&larr; Previous</button>
-        <span id="version-label"></span>
-        <button type="button" id="next-version">Next &rarr;</button>
-      </nav>
+      <div id="content-wrapper" class="markdown-content">Loading release notes&hellip;</div>
+      <div id="version-nav-wrapper">
+        <nav id="version-nav" class="hidden">
+          <button type="button" id="prev-version">&larr; Previous</button>
+          <span id="version-label"></span>
+          <button type="button" id="next-version">Next &rarr;</button>
+        </nav>
+      </div>
     </main>
     <script type="module" src="changelog.js"></script>
   </body>

@@ -61,8 +61,8 @@ const scenarios = [
     ready: '#search-submit:enabled',
     action: 'search',
   },
-  { name: 'docs', view: 'docs', ready: '#content h1, #content h2' },
-  { name: 'changelog', view: 'changelog', ready: '#content h2' },
+  { name: 'docs', view: 'docs', ready: '#content-wrapper h1, #content-wrapper h2' },
+  { name: 'changelog', view: 'changelog', ready: '#content-wrapper h2' },
 ];
 if (args.view && !scenarios.some(({ name }) => name === args.view)) {
   throw new Error(
@@ -182,7 +182,7 @@ try {
       }
       if (
         scenario.view === 'docs' &&
-        (await page.locator('#content').getByText('User guide unavailable').count())
+        (await page.locator('#content-wrapper').getByText('User guide unavailable').count())
       ) {
         throw new Error('The user guide could not be loaded.');
       }

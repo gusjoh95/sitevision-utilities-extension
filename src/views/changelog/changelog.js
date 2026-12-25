@@ -1,7 +1,7 @@
 import { dom, errors, markdownRenderer, releaseNotes } from '../../api/index.js';
 
 /**
- * Renders the release notes for a given version into `#content`.
+ * Renders the release notes for a given version into `#content-wrapper`.
  * @param {HTMLElement} contentEl
  * @param {HTMLHeadingElement} pageTitleEl
  * @param {string} version
@@ -39,7 +39,7 @@ async function renderVersion(contentEl, pageTitleEl, version) {
 
 async function initChangelogView() {
   /** @type {HTMLDivElement} */
-  const contentEl = dom.getRequiredElement('#content');
+  const contentEl = dom.getRequiredElement('#content-wrapper');
   /** @type {HTMLHeadingElement} */
   const pageTitleEl = dom.getRequiredElement('#page-title');
   const searchParams = new URLSearchParams(window.location.search);

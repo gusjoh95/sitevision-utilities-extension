@@ -9,19 +9,12 @@ body.markdown-page {
 }
 
 .view-header {
-  display: flex;
+  flex-direction: row;
   align-items: baseline;
   gap: var(--spacing-md);
   flex-wrap: wrap;
-  border-bottom: 1px solid var(--bg-color-dark);
-  padding-bottom: var(--spacing-sm);
-  margin-bottom: var(--spacing-xl);
 
   h1 {
-    margin: 0;
-    border: 0;
-    padding: 0;
-
     &::before {
       content: '';
       display: inline-block;
@@ -34,7 +27,7 @@ body.markdown-page {
 
     @media (prefers-reduced-motion: no-preference) {
       &::before {
-        animation: markdown-icon-wobble 60s ease-in-out 15s infinite;
+        animation: markdown-icon-wobble 8s ease-in-out 1s infinite;
       }
     }
   }
@@ -45,36 +38,32 @@ body.markdown-page {
 }
 
 @keyframes markdown-icon-wobble {
-  0%,
-  2%,
-  100% {
+  0% {
     transform: rotate(0);
   }
-  0.4% {
-    transform: rotate(-12deg);
+  3% {
+    transform: rotate(-10deg);
   }
-  0.8% {
-    transform: rotate(12deg);
+  6% {
+    transform: rotate(10deg);
   }
-  1.2% {
-    transform: rotate(-8deg);
+  9% {
+    transform: rotate(-6deg);
   }
-  1.6% {
+  12% {
     transform: rotate(4deg);
+  }
+  15% {
+    transform: rotate(-2deg);
+  }
+  18%,
+  100% {
+    transform: rotate(0);
   }
 }
 
 .markdown-content {
   overflow-wrap: anywhere;
-
-  > :first-child {
-    margin-top: 0;
-  }
-
-  h1 {
-    border-bottom: 1px solid var(--bg-color-dark);
-    padding-bottom: var(--spacing-sm);
-  }
 
   ul {
     padding-left: var(--spacing-xl);

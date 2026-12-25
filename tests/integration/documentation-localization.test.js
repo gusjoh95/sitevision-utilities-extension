@@ -1,14 +1,37 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import htmlParser from '@html-eslint/parser';
 import { createEnvironment, fakeResponse } from '../helpers/environment.js';
+import { createElementForTag } from '../helpers/dom.js';
 import { importFresh, tagged, waitFor } from '../helpers/support.js';
 
 const test = tagged('docs');
 
-function createHarness(t, { missingGuide = false } = {}) {
+async function createHarness(t, { view = 'docs', missingGuide = false } = {}) {
+  const html = await readFile(
+    new URL(`../../src/views/${view}/${view}.html`, import.meta.url),
+    'utf8'
+  );
+  const elements = {};
+
+  function registerIds(node) {
+    if (node.type === 'Tag') {
+      const id = node.attributes.find((attribute) => attribute.key.value === 'id')?.value?.value;
+      if (id) {
+        const element = createElementForTag(node.name);
+        element.setAttribute('id', id);
+        elements[`#${id}`] = element;
+      }
+    }
+    for (const child of node.children ?? []) registerIds(child);
+  }
+  for (const node of htmlParser.parseForESLint(html).ast.body) registerIds(node);
+
   const env = createEnvironment(t, {
     version: '1.1.0.0',
     uiLanguage: 'sv',
+    elements,
+    lazy: false,
     browser: {
       storage: {
         sync: {
@@ -41,33 +64,35 @@ function assertNoLanguage(element) {
 }
 
 test('guide remains entirely English when the browser language is Swedish', async (t) => {
-  const env = createHarness(t);
+  const env = await createHarness(t);
   const html = await readFile(new URL('../../src/views/docs/docs.html', import.meta.url), 'utf8');
   assert.match(html, /<html lang="en"/);
+  assert.match(html, /id="content-wrapper"/);
   assert.doesNotMatch(html, /data-i18n/);
   await importFresh('views/docs/docs.js');
-  await waitFor(() => env.$('#content').textContent === 'English guide content.');
+  await waitFor(() => env.$('#content-wrapper').textContent === 'English guide content.');
 
   assert.equal(env.document.documentElement.lang, 'en');
-  assertNoLanguage(env.$('#content'));
+  assertNoLanguage(env.$('#content-wrapper'));
 });
 
 test('guide loading errors remain English', async (t) => {
-  const env = createHarness(t, { missingGuide: true });
+  const env = await createHarness(t, { missingGuide: true });
   await importFresh('views/docs/docs.js');
-  await waitFor(() => env.$('#content').textContent.includes('could not be loaded'));
+  await waitFor(() => env.$('#content-wrapper').textContent.includes('could not be loaded'));
 
-  assert.match(env.$('#content').textContent, /User guide unavailable/);
-  assertNoLanguage(env.$('#content'));
+  assert.match(env.$('#content-wrapper').textContent, /User guide unavailable/);
+  assertNoLanguage(env.$('#content-wrapper'));
 });
 
 test('release notes and loading errors remain English when the browser language is Swedish', async (t) => {
-  const env = createHarness(t);
+  const env = await createHarness(t, { view: 'changelog' });
   const html = await readFile(
     new URL('../../src/views/changelog/changelog.html', import.meta.url),
     'utf8'
   );
   assert.match(html, /<html lang="en"/);
+  assert.match(html, /id="content-wrapper"/);
   assert.doesNotMatch(html, /data-i18n/);
   await importFresh('views/changelog/changelog.js');
   await waitFor(() => env.$('#prev-version').hasListener('click'));
@@ -76,7 +101,7 @@ test('release notes and loading errors remain English when the browser language 
   assert.equal(env.document.title, "What's new - v1.1.0.0");
   assert.equal(env.$('#page-title').textContent, 'English release notes');
   assertNoLanguage(env.$('#page-title'));
-  assertNoLanguage(env.$('#content'));
+  assertNoLanguage(env.$('#content-wrapper'));
 
   await env.$('#prev-version').emit('click');
   assert.equal(
@@ -84,6 +109,6 @@ test('release notes and loading errors remain English when the browser language 
     'Sitevision Utilities has been updated to v1.0.0.0'
   );
   assertNoLanguage(env.$('#page-title'));
-  assertNoLanguage(env.$('#content'));
-  assert.equal(env.$('#content').textContent, 'No release notes found for v1.0.0.0.');
+  assertNoLanguage(env.$('#content-wrapper'));
+  assert.equal(env.$('#content-wrapper').textContent, 'No release notes found for v1.0.0.0.');
 });
