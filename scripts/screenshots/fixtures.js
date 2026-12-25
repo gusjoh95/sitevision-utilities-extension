@@ -16,7 +16,8 @@ const properties = {
   displayName: 'Welcome to Example',
   name: 'Welcome',
   URI: '/welcome.html',
-  published: 1765886400000,
+  published: true,
+  lastPublished: 1765886400000,
   lastModified: 1765972800000,
   robotsIndex: true,
 };

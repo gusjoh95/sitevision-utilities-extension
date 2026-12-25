@@ -29,7 +29,13 @@ export function installBrowserMock({
     runtime: {
       getURL: (path) => new URL(path.replace(/^\//, ''), 'https://extension.test/').href,
       getManifest: () => ({ version }),
-      sendMessage: async () => ({ installed: true, removed: true }),
+      async sendMessage(message) {
+        if (message?.type === 'REINDEX_DELAY') {
+          await new Promise((resolve) => setTimeout(resolve, message.delayMs));
+          return { waited: true };
+        }
+        return { installed: true, removed: true };
+      },
       onMessage: event,
     },
     tabs: {

@@ -7,7 +7,7 @@ import { getMessage } from '../extension/i18n.js';
  * @property {string} type
  * @property {{ robotsIndex?: boolean | null, displayName?: string | null } | null} [properties]
  */
-/** @typedef {{ 'jcr:uuid': string, 'jcr:primaryType': string, displayName?: string, robotsIndex?: boolean }} NodeProperties */
+/** @typedef {{ 'jcr:uuid': string, 'jcr:primaryType': string, displayName?: string, robotsIndex?: boolean, published?: boolean | null }} NodeProperties */
 /** @typedef {'0' | '1'} ModelVersion */
 /**
  * @typedef {Object} SearchOptions

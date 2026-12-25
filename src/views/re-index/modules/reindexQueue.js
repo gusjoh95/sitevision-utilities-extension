@@ -9,6 +9,7 @@ import {
 import { walkNodeTree } from './treeWalker.js';
 
 /** @typedef {import('./types.js').DiscoveredNode} DiscoveredNode */
+/** @typedef {import('./types.js').RootNode} RootNode */
 /** @typedef {import('./types.js').ReindexQueueOptions} ReindexQueueOptions */
 
 export const DEFAULT_REINDEX_DELAY_MS = 125;
@@ -22,7 +23,7 @@ let isCancelled = false;
  * exact list the user was shown instead of re-walking the tree. Invalidated after being consumed
  * once, and whenever a preview is cancelled.
  *
- * @type {{ tabId: number, origin: string, rootNodeId: string, nodes: DiscoveredNode[], logger: import('../../../api/types.js').Logger } | null}
+ * @type {{ tabId: number, origin: string, rootNodeId: string, includeUnpublished: boolean, nodes: DiscoveredNode[], logger: import('../../../api/types.js').Logger } | null}
  */
 let cachedPreview = null;
 
@@ -84,10 +85,11 @@ export function resetReindexCancellation() {
  * @typedef {Object} ReindexQueueParams
  * @property {number} tabId - ID of the tab containing the Sitevision page.
  * @property {string} origin - Sitevision origin.
- * @property {DiscoveredNode} rootNode - Normalized root node.
+ * @property {RootNode} rootNode - Normalized root node.
  * @property {string} csrfToken - CSRF token required by the Edit API.
  * @property {import('../../../api/types.js').Logger} logger - Logger for diagnostic output.
  * @property {boolean} includeRobotsIndexFalse - Reindex eligible nodes even when robotsIndex is false.
+ * @property {boolean} includeUnpublished - Discover nodes using the offline model.
  * @property {number | (() => number)} reindexDelayMs - Delay between Edit API reindex calls.
  * @property {number | (() => number)} apiDelayMs - Delay between REST child-list API calls.
  */
@@ -98,13 +100,14 @@ export function resetReindexCancellation() {
  * @param {number} tabId - ID of the tab in which the request runs.
  * @param {string} origin - Sitevision origin.
  * @param {string} nodeId - Node whose children should be resolved.
+ * @param {boolean} includeUnpublished - Whether to use the offline model.
  * @param {() => Promise<boolean>} waitBeforeApiCall - Paces REST calls and reports cancellation.
  * @returns {Promise<DiscoveredNode[] | null>} The direct child nodes, or null when cancelled.
  */
-async function getChildNodes(tabId, origin, nodeId, waitBeforeApiCall) {
+async function getChildNodes(tabId, origin, nodeId, includeUnpublished, waitBeforeApiCall) {
   if (!(await waitBeforeApiCall())) return null;
   const subNodes = await sitevisionRest.fetchNodeNodes(tabId, origin, nodeId, {
-    modelVersion: '1',
+    modelVersion: includeUnpublished ? '0' : '1',
     includes: DISCOVERABLE_NODE_TYPES,
     properties: NODE_PROPERTIES,
   });
@@ -183,6 +186,13 @@ export function updateCachedPreviewSummary(includeRobotsIndexFalse) {
   return true;
 }
 
+/** @returns {boolean} Whether a cached preview was cleared. */
+export function invalidateCachedPreview() {
+  if (!cachedPreview) return false;
+  cachedPreview = null;
+  return true;
+}
+
 /**
  * Shows a short status message with the processed and indexed node counts as details.
  * @param {import('../../../api/types.js').StatusState} state
@@ -256,10 +266,10 @@ async function maybeReindexNode(
 /**
  * Runs a depth-first reindex of a Sitevision node tree.
  *
- * If a completed preview for the same tab/origin/root is cached, that discovered node list is
+ * If a completed preview for the same tab/origin/root/model is cached, that discovered node list is
  * replayed directly instead of re-walking the tree, so a user can trust that what they previewed
- * is exactly what gets reindexed. Sub nodes are otherwise listed via the REST API (online
- * version); reindexing itself still goes through the internal Edit API. Traversable node types
+ * is exactly what gets reindexed. Sub nodes are otherwise listed via the selected REST API model;
+ * reindexing itself still goes through the internal Edit API. Traversable node types
  * that are not indexable are visited to reach their children. Indexable nodes with
  * `robotsIndex: false` are skipped unless the caller enables the override.
  *
@@ -273,6 +283,7 @@ export async function runReindexQueue({
   csrfToken,
   logger,
   includeRobotsIndexFalse = false,
+  includeUnpublished = false,
   reindexDelayMs = DEFAULT_REINDEX_DELAY_MS,
   apiDelayMs = DEFAULT_API_DELAY_MS,
 }) {
@@ -281,11 +292,13 @@ export async function runReindexQueue({
   }
 
   const rootNodeId = rootNode.id;
+  const rootExcluded = rootNode.published === false && !includeUnpublished;
 
   const preview =
     cachedPreview?.tabId === tabId &&
     cachedPreview?.origin === origin &&
-    cachedPreview?.rootNodeId === rootNodeId
+    cachedPreview?.rootNodeId === rootNodeId &&
+    cachedPreview?.includeUnpublished === includeUnpublished
       ? cachedPreview
       : null;
   cachedPreview = null;
@@ -297,7 +310,10 @@ export async function runReindexQueue({
   /** @type {'completed' | 'cancelled'} */
   let reason;
 
-  if (preview) {
+  if (rootExcluded) {
+    logger.log('warn', i18n.getMessage('reindex_unpublishedRootSkipped'));
+    reason = isCancelled ? 'cancelled' : 'completed';
+  } else if (preview) {
     logger.log('info', i18n.getMessage('reindex_reusingPreview', [String(preview.nodes.length)]));
     reason = 'completed';
 
@@ -331,7 +347,8 @@ export async function runReindexQueue({
 
     ({ reason } = await walkNodeTree({
       rootNode,
-      getChildren: (nodeId) => getChildNodes(tabId, origin, nodeId, waitBeforeApiCall),
+      getChildren: (nodeId) =>
+        getChildNodes(tabId, origin, nodeId, includeUnpublished, waitBeforeApiCall),
       shouldTraverse: (node) => TRAVERSABLE_NODE_TYPES.includes(node.type),
       isCancelled: () => isCancelled,
       onNode: async (node) => {
@@ -371,9 +388,10 @@ export async function runReindexQueue({
  * @typedef {Object} PreviewQueueParams
  * @property {number} tabId - ID of the tab containing the Sitevision page.
  * @property {string} origin - Sitevision origin.
- * @property {DiscoveredNode} rootNode - Normalized root node.
+ * @property {RootNode} rootNode - Normalized root node.
  * @property {import('../../../api/types.js').Logger} logger - Logger for diagnostic output.
  * @property {boolean} includeRobotsIndexFalse - Include eligible nodes with robotsIndex false.
+ * @property {boolean} includeUnpublished - Discover nodes using the offline model.
  * @property {number | (() => number)} apiDelayMs - Delay between REST child-list API calls.
  */
 
@@ -383,7 +401,7 @@ export async function runReindexQueue({
  * calls as a real run - only the Edit API reindex calls are skipped.
  *
  * When the walk completes fully, the discovered node list is cached so a subsequent
- * `runReindexQueue` call for the same tab/origin/root replays it exactly instead of re-walking.
+ * `runReindexQueue` call for the same tab/origin/root/model replays it instead of re-walking.
  *
  * @param {PreviewQueueParams} params - Traversal parameters.
  * @returns {Promise<{ nodes: DiscoveredNode[], reason: 'completed' | 'cancelled' }>} Discovered nodes and why the walk stopped.
@@ -394,6 +412,7 @@ export async function previewReindexQueue({
   rootNode,
   logger,
   includeRobotsIndexFalse = false,
+  includeUnpublished = false,
   apiDelayMs = DEFAULT_API_DELAY_MS,
 }) {
   if (typeof rootNode.id !== 'string') {
@@ -401,6 +420,7 @@ export async function previewReindexQueue({
   }
 
   const rootNodeId = rootNode.id;
+  const rootExcluded = rootNode.published === false && !includeUnpublished;
   cachedPreview = null;
   logger.log('info', i18n.getMessage('reindex_previewingReindexTree', [rootNodeId]));
 
@@ -408,30 +428,38 @@ export async function previewReindexQueue({
   const nodes = [];
   const waitBeforeApiCall = createCallDelay(apiDelayMs);
 
-  const { reason } = await walkNodeTree({
-    rootNode,
-    getChildren: (nodeId) => getChildNodes(tabId, origin, nodeId, waitBeforeApiCall),
-    shouldTraverse: (node) => TRAVERSABLE_NODE_TYPES.includes(node.type),
-    isCancelled: () => isCancelled,
-    onNode: (node) => {
-      const decision = getIndexingDecision(node, includeRobotsIndexFalse);
-      const label =
-        decision === 'index'
-          ? i18n.getMessage('reindex_previewIndexLabel')
-          : decision === 'robotsIndex'
-            ? i18n.getMessage('reindex_previewRobotsLabel')
-            : i18n.getMessage('reindex_previewNotIndexableLabel');
-      nodes.push(node);
-      logger.log('info', `${label} ${node.displayName} (${node.id}, ${node.type})`);
-    },
-  });
+  /** @type {'completed' | 'cancelled'} */
+  let reason;
+  if (rootExcluded) {
+    logger.log('warn', i18n.getMessage('reindex_unpublishedRootSkipped'));
+    reason = isCancelled ? 'cancelled' : 'completed';
+  } else {
+    ({ reason } = await walkNodeTree({
+      rootNode,
+      getChildren: (nodeId) =>
+        getChildNodes(tabId, origin, nodeId, includeUnpublished, waitBeforeApiCall),
+      shouldTraverse: (node) => TRAVERSABLE_NODE_TYPES.includes(node.type),
+      isCancelled: () => isCancelled,
+      onNode: (node) => {
+        const decision = getIndexingDecision(node, includeRobotsIndexFalse);
+        const label =
+          decision === 'index'
+            ? i18n.getMessage('reindex_previewIndexLabel')
+            : decision === 'robotsIndex'
+              ? i18n.getMessage('reindex_previewRobotsLabel')
+              : i18n.getMessage('reindex_previewNotIndexableLabel');
+        nodes.push(node);
+        logger.log('info', `${label} ${node.displayName} (${node.id}, ${node.type})`);
+      },
+    }));
+  }
 
   if (reason === 'cancelled') {
     logger.log('warn', i18n.getMessage('reindex_previewCancelled'));
     status.setStatus('warn', i18n.getMessage('reindex_statusPreviewCancelled'));
     status.setDetails(i18n.getMessage('reindex_discoveredNodes', [String(nodes.length)]));
   } else if (reason === 'completed') {
-    cachedPreview = { tabId, origin, rootNodeId, nodes, logger };
+    cachedPreview = { tabId, origin, rootNodeId, includeUnpublished, nodes, logger };
     const summary = formatPreviewSummary(nodes, includeRobotsIndexFalse);
     logger.log('success', i18n.getMessage('reindex_discoveryComplete', [summary]));
     status.setStatus('idle', i18n.getMessage('reindex_statusPreviewReady'));

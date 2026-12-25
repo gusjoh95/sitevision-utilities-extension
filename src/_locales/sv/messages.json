@@ -331,6 +331,21 @@
   "reindex_includeRobotsIndexFalse": {
     "message": "Indexera om noder med robotsIndex=false:"
   },
+  "reindex_includeRobotsIndexFalseHelp": {
+    "message": "Användbart när indexerade noder ska avindexeras."
+  },
+  "reindex_includeUnpublished": {
+    "message": "Inkludera opublicerade noder:"
+  },
+  "reindex_includeUnpublishedHelp": {
+    "message": "Använder offlinemodellen för att traversera nodträdet. Omindexering av avpublicerade noder kan ta bort dem från indexet."
+  },
+  "reindex_previewModelChanged": {
+    "message": "Förhandsvisningen rensades eftersom nodmodellen ändrades. Förhandsvisa igen vid behov."
+  },
+  "reindex_invalidPublishedStatus": {
+    "message": "Rotnoden har en ogiltig publiceringsstatus."
+  },
   "reindex_delayBetweenIndexCalls": {
     "message": "Fördröjning mellan indexeringsanrop (ms):"
   },
@@ -471,6 +486,9 @@
   },
   "reindex_fetchingRootChildren": {
     "message": "Hämtar underordnade noder till roten $1..."
+  },
+  "reindex_unpublishedRootSkipped": {
+    "message": "Rotnoden är opublicerad. När opublicerade noder inte inkluderas bearbetas inga noder och dess underordnade noder genomsöks inte."
   },
   "reindex_statusReindexing": {
     "message": "Indexerar om"

@@ -331,6 +331,21 @@
   "reindex_includeRobotsIndexFalse": {
     "message": "Reindex nodes with robotsIndex=false:"
   },
+  "reindex_includeRobotsIndexFalseHelp": {
+    "message": "Useful when indexed nodes should be unindexed."
+  },
+  "reindex_includeUnpublished": {
+    "message": "Include unpublished nodes:"
+  },
+  "reindex_includeUnpublishedHelp": {
+    "message": "Uses the offline model to traverse the node tree. Reindexing unpublished nodes may remove them from the index."
+  },
+  "reindex_previewModelChanged": {
+    "message": "The preview was cleared because the node model changed. Run Preview again if needed."
+  },
+  "reindex_invalidPublishedStatus": {
+    "message": "The root node has an invalid publication status."
+  },
   "reindex_delayBetweenIndexCalls": {
     "message": "Delay between index calls (ms):"
   },
@@ -471,6 +486,9 @@
   },
   "reindex_fetchingRootChildren": {
     "message": "Fetching subnodes of root $1..."
+  },
+  "reindex_unpublishedRootSkipped": {
+    "message": "The root is unpublished. With unpublished nodes excluded, no nodes are processed and its children are not traversed."
   },
   "reindex_statusReindexing": {
     "message": "Reindexing"

@@ -12,6 +12,10 @@ export { cancelReindex };
 /** @type {import('../../../api/types.js').Logger | null} */
 let viewLogger = null;
 
+export function clearReindexLog() {
+  viewLogger?.clear();
+}
+
 /**
  * Keeps the user from accidentally leaving the target tab while a re-index operation is active.
  *
@@ -77,7 +81,7 @@ async function withBeforeUnloadGuard(tabId, logger, operation) {
  *
  * @param {number} tabId - ID of the Sitevision tab.
  * @param {string} origin - Sitevision origin.
- * @param {import('./types.js').DiscoveredNode} rootNode - Normalized root node.
+ * @param {import('./types.js').RootNode} rootNode - Normalized root node.
  * @param {string} startingMessage - Operation-specific starting status.
  * @param {string} errorPrefix - Operation-specific error message prefix.
  * @param {(logger: import('../../../api/types.js').Logger) => Promise<'completed' | 'cancelled'>} operation
@@ -118,7 +122,7 @@ async function runLoggedOperation(
  *
  * @param {number} tabId - ID of the tab containing the Sitevision page.
  * @param {string} origin - Sitevision origin.
- * @param {import('./types.js').DiscoveredNode} rootNode - Normalized root node.
+ * @param {import('./types.js').RootNode} rootNode - Normalized root node.
  * @param {string} csrfToken - CSRF token from window.bootstrapData.
  * @param {import('./types.js').ReindexQueueOptions} options - Queue settings.
  * @returns {Promise<void>} Resolves when the operation finishes or is cancelled.
@@ -152,7 +156,7 @@ export async function runReindex(tabId, origin, rootNode, csrfToken, options) {
  *
  * @param {number} tabId - ID of the tab containing the Sitevision page.
  * @param {string} origin - Sitevision origin.
- * @param {import('./types.js').DiscoveredNode} rootNode - Normalized root node.
+ * @param {import('./types.js').RootNode} rootNode - Normalized root node.
  * @param {import('./types.js').ReindexQueueOptions} options - Queue settings.
  * @returns {Promise<void>} Resolves when the preview finishes or is cancelled.
  */

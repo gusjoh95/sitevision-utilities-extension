@@ -59,3 +59,17 @@ test('options fixture supports local notification settings without granting perm
   );
   assert.equal(typeof window.browser.permissions.onRemoved.addListener, 'function');
 });
+
+test('screenshot fixture supports the background reindex delay', async (t) => {
+  preserveGlobals(t, ['window', 'localStorage']);
+  globalThis.window = {};
+  globalThis.localStorage = { setItem() {} };
+  installBrowserMock({ locale: 'en', theme: 'light', origin });
+
+  assert.deepEqual(
+    await window.browser.runtime.sendMessage({ type: 'REINDEX_DELAY', delayMs: 1 }),
+    {
+      waited: true,
+    }
+  );
+});
