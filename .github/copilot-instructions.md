@@ -24,7 +24,8 @@
 ## Documentation
 
 - The user-facing feature guide is `src/resources/docs/user-guide.md`. Keep it concise and verify behavioral claims against the implementation.
-- Release notes are versioned in `src/resources/releases/<version>.md`; `src/resources/releases/versions.json` is their navigation catalogue. Do not recreate a root changelog or suggestions file.
+- Release notes are versioned in `src/resources/releases/<version>.md`; `src/resources/releases/versions.json` is their navigation catalogue. Do not recreate a root changelog.
+- `IDEAS.md` in the repository root records potential future features. Update it only when explicitly asked to do so.
 - These Markdown files are rendered by `src/api/ui/markdownRenderer.js`, which supports a limited syntax: headings, paragraphs, nested bullet lists, bold, strikethrough, code, and links. Use two spaces for each nested list level; do not rely on unsupported Markdown or embedded HTML.
 
 ## Edit mode and reindexing
