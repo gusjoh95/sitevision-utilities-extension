@@ -1,5 +1,6 @@
 html.markdown-page {
-  --view-width: min(640px, 100vw);
+  --view-width: 100%;
+  max-width: 640px;
   margin-inline: auto;
 }
 
@@ -64,6 +65,8 @@ body.markdown-page {
 }
 
 .markdown-content {
+  overflow-wrap: anywhere;
+
   > :first-child {
     margin-top: 0;
   }
