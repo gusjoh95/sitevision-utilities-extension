@@ -1,18 +1,17 @@
 # Tests
 
-Run the Node.js suite with `npm test` (`node --test`). A single file can be run with `node --test tests/path/to/file.test.js`.
+Run the Node.js suite with `npm test`. A single file can be run with `node --test tests/node/path/to/file.test.js`.
 
 The Node.js tests import the real modules from `src/` and replace the browser, DOM and network with doubles. Documentation view tests register only IDs found in the real HTML, so a missing required element fails the test. Outside `src/api`, import shared API code through `src/api/index.js`, as the source does.
 
-Run the separate browser suite with `npm run test:browser`; install its browsers first with `npx playwright install chromium firefox`. These tests use files named `*.browser.js` so they are not included in `npm test`. The search view runs in Chromium and Firefox with simulated extension APIs. Installed Chromium extension tests use real extension APIs and a local fixture for search, popup-to-Properties, Properties history, and reindex preview. The popup is opened as an extension page rather than as the browser's action popup. The fixture rejects non-GET requests, honours the requested node types and properties for child-node lists, and the tests do not connect to a real Sitevision installation. An installed Firefox extension is not tested.
+Run the separate browser suite with `npm run test:browser`; install its browsers first with `npx playwright install chromium firefox`. Each command discovers tests only in its own tree. The search view runs in Chromium and Firefox with simulated extension APIs. Installed Chromium extension tests use real extension APIs and a local fixture for search, popup-to-Properties, Properties history, and reindex preview. The popup is opened as an extension page rather than as the browser's action popup. The fixture rejects non-GET requests, honours the requested node types and properties for child-node lists, and the tests do not connect to a real Sitevision installation. An installed Firefox extension is not tested.
 
 ## Layout
 
-- `api/`: tests for the shared modules in `src/api/` (REST client, edit mode, JSON renderer, options).
-- `views/<view>/`: tests for one view in `src/views/`, driven through its modules.
-- `integration/`: tests that span several modules, such as popup startup, target-tab boundaries, option migration, localization and release packaging.
-- `browser/`: separately executed browser tests.
-- `helpers/`: the shared test infrastructure described below. It contains no tests.
+- `node/`: Node.js regression tests, organized into `api/`, `views/<view>/`, and `integration/`. Its `helpers/` directory owns the simulated DOM and extension environment.
+- `browser/mocked/`: Playwright tests with simulated extension APIs in Chromium and Firefox.
+- `browser/installed/`: Playwright tests with the installed Chromium extension and its local Sitevision fixture.
+- `shared/`: test naming and locale assertions used by both suites.
 
 ## Test names
 
@@ -28,7 +27,7 @@ Use `test` from `tagged(...)` instead of importing it from `node:test`. Tags nam
 
 ## Writing a view test
 
-Build a small local harness on `createEnvironment` and drive the view with events. [`views/search/search-console.test.js`](views/search/search-console.test.js) is the reference example.
+Build a small local harness on `createEnvironment` and drive the view with events. [`search-console.test.js`](node/views/search/search-console.test.js) is the reference example.
 
 ```js
 const env = createEnvironment(t, {
@@ -47,7 +46,7 @@ assert.equal(env.$('#error').textContent, env.message('search_queryRequired'));
 - **Failure and timing injection:** `hooks` (`beforeTabAccess`, `beforeExecute`, `onSendMessage`) and `failWithRuntimeError(api, method, message)`.
 - **Localization:** `message(key, ...substitutions)` and `messagePattern(key, ...substitutions)`.
 
-Options such as `elements`, `missingElements`, `settings`, `browser` (deep-merged over the default), `globals` and `locale` are documented in [`helpers/environment.js`](helpers/environment.js).
+Options such as `elements`, `missingElements`, `settings`, `browser` (deep-merged over the default), `globals` and `locale` are documented in [`node/helpers/environment.js`](node/helpers/environment.js).
 
 ## Conventions
 
@@ -67,4 +66,4 @@ Options such as `elements`, `missingElements`, `settings`, `browser` (deep-merge
 
 - The DOM double implements what the views use: a compound selector with tag, class, id and attribute parts, with no combinators. Extend `FakeElement.matches` if a view needs more.
 - `eslint src` does not cover `tests/`.
-- Coverage gaps remain in `markdownRenderer.js`, `sessionParams.js` and several view entrypoints. Check with `node --test --experimental-test-coverage`.
+- Coverage gaps remain in `markdownRenderer.js`, `sessionParams.js` and several view entrypoints. Check with `node --test --experimental-test-coverage "tests/node/**/*.test.js"`.
