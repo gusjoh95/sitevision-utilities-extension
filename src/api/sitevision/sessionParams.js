@@ -2,6 +2,30 @@ import { messageOf } from '../errors.js';
 import { executeScript, getInvocationTab } from '../browser/targetTab.js';
 
 /**
+ * Requests a page in the target tab. A missing page still applies the session parameter.
+ * Injected into the target tab, so it must stay self-contained.
+ * @param {string} url
+ * @returns {Promise<{ ok: true } | { ok: false, error: string }>}
+ */
+async function requestSessionUrl(url) {
+  try {
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: { Accept: 'text/plain' },
+    });
+    if (!response.ok && response.status !== 404) {
+      return {
+        ok: false,
+        error: `HTTP ${response.status} ${response.statusText}`.trim(),
+      };
+    }
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/**
  * Updates a session state on the active page by making a GET request with a query parameter.
  *
  * @param {string} param - The query parameter name to set.
@@ -19,40 +43,15 @@ export async function updateSessionWithParam(param, value) {
 
   const pageUrl = new URL(tab.url);
   pageUrl.searchParams.set(param, String(value));
-  const reqUrl = pageUrl.toString();
 
+  let errorMessage;
   try {
-    const checkUrlTask = async (/** @type {string} */ urlToFetch) => {
-      try {
-        const response = await fetch(urlToFetch, {
-          method: 'GET',
-          headers: { Accept: 'text/plain' },
-        });
-        if (!response.ok && response.status !== 404) {
-          return {
-            ok: false,
-            error: `HTTP ${response.status} ${response.statusText}`.trim(),
-          };
-        }
-        return { ok: true };
-      } catch (error) {
-        return { ok: false, error: error instanceof Error ? error.message : String(error) };
-      }
-    };
-
-    const result = await executeScript(tab.id, checkUrlTask, [reqUrl]);
-    if (!result?.ok) {
-      const errorMessage = result?.error || 'Unknown script execution error';
-      console.error(
-        `Error updating session with param "${param}" in tab ${tab.id}: ${errorMessage}`
-      );
-      return false;
-    }
-    return true;
+    const result = await executeScript(tab.id, requestSessionUrl, [pageUrl.toString()]);
+    if (result?.ok) return true;
+    errorMessage = result?.error || 'Unknown script execution error';
   } catch (error) {
-    console.error(
-      `Error updating session with param "${param}" in tab ${tab.id}: ${messageOf(error)}`
-    );
-    return false;
+    errorMessage = messageOf(error);
   }
+  console.error(`Error updating session with param "${param}" in tab ${tab.id}: ${errorMessage}`);
+  return false;
 }

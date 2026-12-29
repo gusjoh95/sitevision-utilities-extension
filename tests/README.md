@@ -66,4 +66,4 @@ Options such as `elements`, `missingElements`, `settings`, `browser` (deep-merge
 
 - The DOM double implements what the views use: a compound selector with tag, class, id and attribute parts, with no combinators. Extend `FakeElement.matches` if a view needs more.
 - `npm run lint:src` does not cover `tests/`; `npm run lint` does.
-- Coverage gaps remain in `sessionParams.js` and several view entrypoints. Check with `node --test --experimental-test-coverage "tests/node/**/*.test.js"`.
+- Coverage gaps remain in several view entrypoints. Check with `node --test --experimental-test-coverage "tests/node/**/*.test.js"`.
