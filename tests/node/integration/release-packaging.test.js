@@ -70,3 +70,20 @@ test('release packaging continues to accept a plain manifest name', async (t) =>
   );
   assert.ok(archive.length > 0);
 });
+
+test('release packaging fails instead of silently retaining a stale archive', async (t) => {
+  const root = await createReleaseFixture(t, { name: 'Sitevision Utilities', messages: {} });
+  const first = spawnSync(process.execPath, [script, '--yes'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+  assert.equal(first.status, 0, first.stderr);
+
+  const second = spawnSync(process.execPath, [script, '--yes'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+
+  assert.notEqual(second.status, 0);
+  assert.match(second.stderr, /already exists.*--force/);
+});

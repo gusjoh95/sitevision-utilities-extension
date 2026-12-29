@@ -39,10 +39,6 @@
   --icon-source: url('../../icons/bootstrap/gear.svg');
 }
 
-.icon--globe2 {
-  --icon-source: url('../../icons/bootstrap/globe2.svg');
-}
-
 .icon--plus {
   --icon-source: url('../../icons/bootstrap/plus.svg');
 }

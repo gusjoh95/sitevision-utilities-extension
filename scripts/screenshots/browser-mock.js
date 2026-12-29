@@ -47,18 +47,18 @@ export function installBrowserMock({
       onUpdated: event,
     },
     permissions: {
-      contains: (details, callback) => {
+      async contains(details) {
         const granted = details.permissions?.includes('notifications') ? false : cookiePermission;
-        if (callback) callback(granted);
-        else return Promise.resolve(granted);
+        return granted;
       },
       request: async () => false,
       remove: async () => true,
       onRemoved: event,
     },
     cookies: {
-      get: (_details, callback) =>
-        callback({ value: `${btoa('necessary,analytics')}.${btoa('marketing')}` }),
+      async get() {
+        return { value: `${btoa('necessary,analytics')}.${btoa('marketing')}` };
+      },
     },
     scripting: {
       async executeScript({ target, func, args = [] }) {

@@ -98,6 +98,11 @@ async function verifySitevisionSite(invocationTab, tabId, origin, context) {
   if ((await siteVerification.get(invocationTab)) !== siteVerification.Status.UNKNOWN) return;
 
   const res = await targetTab.fetch(tabId, origin);
+  if (!res.ok) {
+    throw new Error(
+      `Failed to verify Sitevision site (HTTP ${res.status}${res.statusText ? ` ${res.statusText}` : ''}).`
+    );
+  }
   const isSitevision = dom.matchDOM(res.data, {
     selector: 'script',
     pattern: /\bsv\.PageContext\s*=\s*\{/i,
@@ -119,7 +124,6 @@ function getReindexRootNodeId(editInfo, context) {
 async function init() {
   try {
     const { tab: invocationTab, tabId, origin } = getTargetPage(await targetTab.getInvocationTab());
-    // Can probably be removed without problems
     await targetPermissions.assertTargetTabAccessible(tabId, origin);
 
     const context = await pageContext.getPageContext(tabId);

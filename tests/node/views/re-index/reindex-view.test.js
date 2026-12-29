@@ -251,6 +251,27 @@ test('reindex reports a missing root node ID before making requests', async (t) 
   assert.equal(env.requests.length, 0);
 });
 
+test('reindex disables operations and cancels activity when target access is lost', async (t) => {
+  const env = createReindexView(t, {
+    respond: () => ({ 'jcr:uuid': '19.abc', 'jcr:primaryType': 'sv:page', published: true }),
+  });
+  await importFresh(REINDEX_VIEW);
+  const requestCount = env.requests.length;
+
+  await env.emitRuntimeMessage({ type: 'TARGET_LOST', tabId: 42, reason: 'closed' });
+
+  assert.equal(env.$('#start-reindex-btn').disabled, true);
+  assert.equal(env.$('#preview-reindex-btn').disabled, true);
+  assert.equal(env.$('#include-unpublished').disabled, true);
+  assert.equal(
+    env.$('#error').textContent,
+    env.message('common_warningPrefix', env.message('common_targetClosed'))
+  );
+  await env.$('#start-reindex-btn').emit('click');
+  await env.$('#preview-reindex-btn').emit('click');
+  assert.equal(env.requests.length, requestCount);
+});
+
 test('reindex falls back to the edit-mode CSRF token', async (t) => {
   const env = createReindexView(t, {
     csrfToken: null,

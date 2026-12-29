@@ -179,6 +179,32 @@ test('a date copy button copies the formatted date without navigating', async (t
   assert.equal(h.paths.length, requestCount);
 });
 
+test('properties action failures are shown in the view and preserve or restore UI state', async (t) => {
+  const h = createHarness(t);
+  await h.init();
+  t.mock.method(console, 'error', () => {});
+
+  t.mock.method(navigator.clipboard, 'writeText', async () => {
+    throw new Error('Clipboard unavailable');
+  });
+  await h.$('#copy').emit('click');
+  assert.equal(
+    h.$('#properties-action-error').textContent,
+    h.env.message('common_errorPrefix', 'Clipboard unavailable')
+  );
+
+  h.env.browser.storage.local.set = async () => {
+    throw new Error('Preference unavailable');
+  };
+  await h.$('#wrap').emit('click');
+  assert.equal(h.$('#wrap').getAttribute('aria-pressed'), 'false');
+  assert.equal(h.pre.classList.contains('wrap'), false);
+  assert.equal(
+    h.$('#properties-action-error').textContent,
+    h.env.message('common_errorPrefix', 'Preference unavailable')
+  );
+});
+
 test('a later navigation remains visible when an earlier request finishes last', async (t) => {
   const h = createHarness(t);
   const { $ } = h;

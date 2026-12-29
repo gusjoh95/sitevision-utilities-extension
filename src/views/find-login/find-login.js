@@ -33,27 +33,26 @@ async function initFindLoginView() {
     return;
   }
 
-  targetPermissions.registerTargetPermissionListener({
+  const unregisterTargetListener = targetPermissions.registerTargetPermissionListener({
     tabId: Number(anchorTabId),
     origin,
     onLost: ({ message }) => {
       errorElem.textContent = i18n.getMessage('common_warningPrefix', [message]);
     },
   });
+  window.addEventListener('pagehide', unregisterTargetListener, { once: true });
 
-  if (summaryLink) {
-    summaryLink.addEventListener('click', async (e) => {
-      try {
-        e.preventDefault();
-        const url = summaryLink.dataset.url;
-        if (!url) return;
+  summaryLink.addEventListener('click', async (e) => {
+    try {
+      e.preventDefault();
+      const url = summaryLink.dataset.url;
+      if (!url) return;
 
-        await browser.tabs.create({ url });
-      } catch (err) {
-        showError(err);
-      }
-    });
-  }
+      await browser.tabs.create({ url });
+    } catch (err) {
+      showError(err);
+    }
+  });
 
   /** @type {'found' | 'notFound' | 'error'} */
   let outcome;

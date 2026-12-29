@@ -222,12 +222,18 @@ export async function runDiscovery(tabId, origin, customPaths = []) {
   let webdavFallbackUrl = null;
 
   for (const path of queue) {
-    const targetUrl = new URL(path, origin).toString();
     const paddedPath = path.padEnd(maxPathLength, ' ');
-
     loggerInstance.log('info', i18n.getMessage('findLogin_getPath', [paddedPath]));
 
     try {
+      const targetUrl = new URL(path, origin).toString();
+      if (isCrossOrigin(targetUrl, origin)) {
+        loggerInstance.append(
+          i18n.getMessage('findLogin_crossOriginPathSkipped', [new URL(targetUrl).host])
+        );
+        continue;
+      }
+
       const result = await probeEndpoint(tabId, targetUrl, origin, loggerInstance);
 
       if (result.outcome === 'FOUND' && result.matchUrl) {

@@ -5,10 +5,6 @@ await i18n.initialize();
 i18n.localizeDocument();
 
 async function init() {
-  /** @type {HTMLPreElement} */
-  const jsonHolder = dom.getRequiredElement('.json-holder pre');
-  void jsonHolder;
-
   await initPropertiesView();
 }
 

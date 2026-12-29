@@ -34,6 +34,7 @@ export async function initButtons(getPropertiesText, navigateToNode) {
   const copyBtn = dom.getRequiredElement('#copy');
   /** @type {HTMLButtonElement} */
   const wrapBtn = dom.getRequiredElement('#wrap');
+  const actionError = dom.getRequiredElement('#properties-action-error');
   const versionSelector = dom.getRequiredElement('#model-version-selector');
   /** @type {NodeListOf<HTMLInputElement>} */
   const versionRadios = versionSelector.querySelectorAll('input[name="version"]');
@@ -106,16 +107,19 @@ export async function initButtons(getPropertiesText, navigateToNode) {
   syncNavigationControls();
 
   copyBtn.addEventListener('click', async () => {
+    actionError.textContent = '';
     try {
       const text = getPropertiesText();
       await navigator.clipboard.writeText(text);
     } catch (error) {
       const msg = errors.messageOf(error);
       console.error('Failed to copy properties:', msg);
+      actionError.textContent = i18n.getMessage('common_errorPrefix', [msg]);
     }
   });
 
   wrapBtn.addEventListener('click', async () => {
+    actionError.textContent = '';
     const isActive = wrapBtn.getAttribute('aria-pressed') !== 'true';
     applyWrapState(isActive);
 
@@ -125,6 +129,7 @@ export async function initButtons(getPropertiesText, navigateToNode) {
       const msg = errors.messageOf(error);
       console.error('Failed to save propertiesWordWrap option:', msg);
       applyWrapState(!isActive);
+      actionError.textContent = i18n.getMessage('common_errorPrefix', [msg]);
     }
   });
 

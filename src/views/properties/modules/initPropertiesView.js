@@ -85,13 +85,14 @@ export async function initPropertiesView() {
   }
 
   const errorElement = dom.getRequiredElement('#error');
-  targetPermissions.registerTargetPermissionListener({
+  const unregisterTargetListener = targetPermissions.registerTargetPermissionListener({
     tabId: Number(state.anchorTabId),
     origin: state.origin,
     onLost: ({ message }) => {
       errorElement.textContent = i18n.getMessage('common_warningPrefix', [message]);
     },
   });
+  window.addEventListener('pagehide', unregisterTargetListener, { once: true });
 
   recordInitialHistoryEntry(state);
   await initButtons(getCurrentPropertiesText, navigateToNode);

@@ -6,6 +6,7 @@ import {
   sitevisionRest,
   spinner,
   status,
+  targetPermissions,
   targetTab,
 } from '../../api/index.js';
 import { getCurrentState } from './modules/getCurrentState.js'; // Getting params could be done in the API layer instead of the view layer.
@@ -104,6 +105,7 @@ async function initializeReindexView() {
   let rootNode = null;
   /** @type {'preview' | 'reindex' | null} */
   let lastOperation = null;
+  let targetLost = false;
 
   const { getReindexDelayMs, getApiDelayMs } = bindDelaySettings({
     reindexDelayInput,
@@ -130,6 +132,21 @@ async function initializeReindexView() {
     includeUnpublished.disabled = disabled;
   }
 
+  const unregisterTargetListener = targetPermissions.registerTargetPermissionListener({
+    tabId,
+    origin,
+    onLost: ({ message }) => {
+      targetLost = true;
+      cancelReindex();
+      startBtn.disabled = true;
+      previewBtn.disabled = true;
+      cancelBtn.disabled = true;
+      setIndexingOptionDisabled(true);
+      errorElement.textContent = i18n.getMessage('common_warningPrefix', [message]);
+    },
+  });
+  window.addEventListener('pagehide', unregisterTargetListener, { once: true });
+
   includeRobotsIndexFalse.addEventListener('change', () => {
     updateCachedPreviewSummary(includeRobotsIndexFalse.checked);
   });
@@ -153,10 +170,10 @@ async function initializeReindexView() {
     try {
       await spinner.withDeferredSpinner(operation, { spinnerEl, delayMs: 250 });
     } finally {
-      startBtn.disabled = !rootNode || !csrfToken;
-      previewBtn.disabled = !rootNode || !csrfToken;
+      startBtn.disabled = targetLost || !rootNode || !csrfToken;
+      previewBtn.disabled = targetLost || !rootNode || !csrfToken;
       cancelBtn.disabled = true;
-      setIndexingOptionDisabled(false);
+      setIndexingOptionDisabled(targetLost);
     }
   }
 
@@ -172,11 +189,11 @@ async function initializeReindexView() {
     if (!csrfToken) {
       throw new Error(i18n.getMessage('reindex_csrfTokenMissing'));
     }
-    startBtn.disabled = false;
-    previewBtn.disabled = false;
-    includeUnpublished.disabled = false;
+    startBtn.disabled = targetLost;
+    previewBtn.disabled = targetLost;
+    includeUnpublished.disabled = targetLost;
   } catch (err) {
-    showError(errors.messageOf(err));
+    if (!targetLost) showError(errors.messageOf(err));
   }
 
   /** @returns {import('./modules/types.js').RootNode | null} */
@@ -189,6 +206,7 @@ async function initializeReindexView() {
 
   startBtn.addEventListener('click', () => {
     void (async () => {
+      if (targetLost) return;
       const node = requireRootNode();
       if (!node) return;
 
@@ -205,6 +223,7 @@ async function initializeReindexView() {
 
   previewBtn.addEventListener('click', () => {
     void (async () => {
+      if (targetLost) return;
       const node = requireRootNode();
       if (!node) return;
 

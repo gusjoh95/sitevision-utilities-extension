@@ -202,6 +202,30 @@ test('the popup checks the start page once and caches a rejected site', async (t
   assert.equal(env.requests.length, 1);
 });
 
+test('the popup does not cache a failed Sitevision verification request', async (t) => {
+  const env = createEnvironment(t, {
+    tab: { id: 42, url: 'https://example.test/page' },
+    elementDefaults: { disabled: true },
+    globals: { DOMParser: ScriptDOMParser },
+    respond: ({ url }) =>
+      url.href === 'https://example.test/'
+        ? fakeResponse('', { status: 503, statusText: 'Service Unavailable' })
+        : undefined,
+  });
+
+  await importFresh('views/popup/popup.js');
+
+  assert.equal(
+    env.$('#error').textContent,
+    env.message(
+      'common_errorPrefix',
+      'Failed to verify Sitevision site (HTTP 503 Service Unavailable).'
+    )
+  );
+  assert.deepEqual(await browser.storage.session.get(null), {});
+  assert.equal(env.requests.length, 1);
+});
+
 test('the popup records a site with a page context as Sitevision without fetching', async (t) => {
   const env = createHarness(t);
 

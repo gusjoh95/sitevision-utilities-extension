@@ -35,19 +35,14 @@ test('screenshot fixtures reject mutations and unexpected endpoints', () => {
 });
 
 for (const cookiePermission of [false, true]) {
-  test(`popup fixture reports cookie permission as ${cookiePermission}`, (t) => {
+  test(`popup fixture reports cookie permission as ${cookiePermission}`, async (t) => {
     const browser = installMock(t, { cookiePermission });
-    let granted;
-    browser.permissions.contains({}, (value) => {
-      granted = value;
-    });
+    const granted = await browser.permissions.contains({});
 
     assert.equal(granted, cookiePermission);
     if (granted) {
-      let consent;
-      browser.cookies.get({}, (cookie) => {
-        consent = atob(cookie.value.split('.')[0]);
-      });
+      const cookie = await browser.cookies.get({});
+      const consent = atob(cookie.value.split('.')[0]);
       assert.match(consent, /analytics/);
     }
   });

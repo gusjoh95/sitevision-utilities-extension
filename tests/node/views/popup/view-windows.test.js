@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { initFindLogin } from '../../../../src/views/popup/modules/find-login.js';
+import { initOpenDocs } from '../../../../src/views/popup/modules/open-docs.js';
+import { initOpenOptions } from '../../../../src/views/popup/modules/open-options.js';
 import { initProperties } from '../../../../src/views/popup/modules/properties.js';
 import { initReindex } from '../../../../src/views/popup/modules/re-index.js';
 import { initSearch } from '../../../../src/views/popup/modules/search.js';
@@ -132,4 +134,40 @@ test('popup buttons are enabled once the target page URL is known', async (t) =>
   await initReindex(tab, '19.abc');
   assert.equal(env.$('#find-login').disabled, false);
   assert.equal(env.$('#reindex-tree').disabled, false);
+});
+
+test('popup reports failures opening the user guide', async (t) => {
+  const env = createEnvironment(t, {
+    tab,
+    browser: {
+      tabs: {
+        async create() {
+          throw new Error('tabs blocked');
+        },
+      },
+    },
+  });
+  await initOpenDocs();
+
+  await env.$('#open-docs').emit('click');
+
+  assert.equal(env.$('#error').textContent, env.message('common_errorPrefix', 'tabs blocked'));
+});
+
+test('popup reports failures opening extension options', async (t) => {
+  const env = createEnvironment(t, {
+    tab,
+    browser: {
+      runtime: {
+        async openOptionsPage() {
+          throw new Error('options blocked');
+        },
+      },
+    },
+  });
+  await initOpenOptions();
+
+  await env.$('#open-options').emit('click');
+
+  assert.equal(env.$('#error').textContent, env.message('common_errorPrefix', 'options blocked'));
 });

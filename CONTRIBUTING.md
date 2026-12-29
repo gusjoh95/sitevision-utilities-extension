@@ -30,8 +30,15 @@ For the project overview, see [README.md](README.md).
 Before submitting a pull request, ensure your code passes validation:
 
 ```bash
+npm run format:check
 npm run lint
+npm run typecheck
+npm run check:theme-contrast
+npm test
 ```
+
+The browser suite runs separately with `npm run test:browser` after installing Playwright's
+Chromium and Firefox browsers; CI runs it for every pull request.
 
 If you are changing behavior or presentation, include a brief description of the expected user-facing impact.
 

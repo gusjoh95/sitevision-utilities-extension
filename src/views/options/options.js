@@ -122,7 +122,9 @@ function initReleaseNotesLink() {
       releaseNotesLink.hidden = false;
       releaseNotesLink.addEventListener('click', (clickEvent) => {
         clickEvent.preventDefault();
-        void browser.tabs.create({ url: changelogUrl.href });
+        void browser.tabs.create({ url: changelogUrl.href }).catch((error) => {
+          console.error('Failed to open the release notes:', error);
+        });
       });
     }
   } catch (error) {
@@ -285,8 +287,6 @@ async function initializeOptionsView() {
         saveColorScheme(colorSchemeSelect.value);
         window.close();
       }
-
-      errorElem.textContent = JSON.stringify(toStore, null, 2);
     } catch (error) {
       errorElem.textContent = errors.messageOf(error);
     } finally {

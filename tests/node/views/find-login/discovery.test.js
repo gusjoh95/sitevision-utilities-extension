@@ -96,6 +96,23 @@ test('does not follow meta-refresh redirects to another origin', async (t) => {
   );
 });
 
+test('does not request cross-origin custom paths', async (t) => {
+  const { env, $, requestedUrls } = createHarness(t, {});
+
+  await runDiscovery(42, 'https://example.test', [
+    '//identity.example/login',
+    String.raw`/\identity.example/login`,
+  ]);
+
+  assert.ok(requestedUrls().every((url) => new URL(url).origin === 'https://example.test'));
+  assert.equal(
+    $('#log-container').textContent.includes(
+      env.message('findLogin_crossOriginPathSkipped', ['identity.example'])
+    ),
+    true
+  );
+});
+
 test('stops same-origin meta-refresh loops', async (t) => {
   const { requestedUrls } = createHarness(t, {
     'https://example.test/edit': {

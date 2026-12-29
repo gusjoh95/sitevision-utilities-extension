@@ -1,7 +1,6 @@
 @import url('./partials/icons.css');
 @import url('./partials/spinner.css');
 @import url('./partials/tooltip.css');
-@import url('./partials/helpers.css');
 @import url('./partials/request-address.css');
 @import url('./partials/status.css');
 @import url('./partials/log.css');
@@ -324,12 +323,6 @@ select {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
-}
-
-.bordered-container {
-  border: 1px solid var(--fg-color);
-  border-radius: var(--border-radius);
-  padding: var(--spacing-md);
 }
 
 /* 6. Components & Interactive UI */

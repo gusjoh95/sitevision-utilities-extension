@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { editMode, pageContext } from '../../../src/api/index.js';
+import { editMode, pageContext, targetTab } from '../../../src/api/index.js';
 import { initParamButtons } from '../../../src/views/popup/modules/params.js';
 import { createEnvironment } from '../helpers/environment.js';
 import { tagged } from '../helpers/support.js';
@@ -26,6 +26,25 @@ test('enabling profiling updates the session when the invocation tab remains act
     [42, 42]
   );
   assert.equal(profiling.checked, true);
+});
+
+test('reload protection uses the edit URL path rather than matching the query string', async (t) => {
+  const env = createEnvironment(t);
+  env.window.location.reload = t.mock.fn();
+
+  await targetTab.reloadInvocationTab(
+    { id: 42, url: 'https://example.test/page?next=/edit/settings' },
+    false
+  );
+  await targetTab.reloadInvocationTab(
+    { id: 43, url: 'https://example.test/edit/settings?next=/page' },
+    false
+  );
+
+  assert.deepEqual(
+    env.executions.map(({ tabId }) => tabId),
+    [42]
+  );
 });
 
 test('page context detects online and edit modes for the current tab', async (t) => {

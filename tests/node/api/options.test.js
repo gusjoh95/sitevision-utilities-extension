@@ -57,3 +57,31 @@ test('option setters reject values with invalid types or values', async (t) => {
     customLoginPaths: ['/login'],
   });
 });
+
+test('option readers normalize malformed values from storage', async (t) => {
+  const env = createEnvironment(t);
+  await env.browser.storage.sync.set({
+    useSyntaxHighlighting: 'false',
+    reloadOnChange: null,
+    jsonTheme: 42,
+    locale: 'fr',
+    customLoginPaths: ['/login', 42, null],
+  });
+  await env.browser.storage.local.set({
+    propertiesWordWrap: 'false',
+    notifyOnCompletion: 1,
+  });
+
+  assert.deepEqual(await options.getSyncedOptions(), {
+    useSyntaxHighlighting: true,
+    reloadOnChange: true,
+    jsonTheme: '',
+    locale: 'auto',
+    customLoginPaths: ['/login'],
+  });
+  assert.deepEqual(await options.getSyncedOption('customLoginPaths'), ['/login']);
+  assert.deepEqual(await options.getLocalOptions(), {
+    propertiesWordWrap: false,
+    notifyOnCompletion: false,
+  });
+});

@@ -56,6 +56,10 @@ test('static tooltip and screen reader text must still match', () => {
     lint('<label data-tooltip="Help"><span class="sr-only">Help</span></label>'),
     []
   );
+  assert.deepEqual(
+    lint('<label data-tooltip="Help"><span class="sr-only"><strong>Help</strong></span></label>'),
+    []
+  );
   assert.deepEqual(lint('<label data-tooltip="Help"><span class="sr-only">Other</span></label>'), [
     'tooltipMismatch',
   ]);

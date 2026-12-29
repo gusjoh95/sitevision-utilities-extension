@@ -1,4 +1,4 @@
-import { errors, i18n, logger, notifications, status } from '../../../api/index.js';
+import { dom, errors, i18n, logger, notifications, status } from '../../../api/index.js';
 import { BEFORE_UNLOAD_GUARD_MESSAGE } from '../../../background/messages.js';
 import {
   runReindexQueue,
@@ -81,22 +81,13 @@ async function withBeforeUnloadGuard(tabId, logger, operation) {
  *
  * @param {number} tabId - ID of the Sitevision tab.
  * @param {string} origin - Sitevision origin.
- * @param {import('./types.js').RootNode} rootNode - Normalized root node.
  * @param {string} startingMessage - Operation-specific starting status.
  * @param {string} errorPrefix - Operation-specific error message prefix.
  * @param {(logger: import('../../../api/types.js').Logger) => Promise<'completed' | 'cancelled'>} operation
  * @returns {Promise<'completed' | 'cancelled' | 'error'>}
  */
-async function runLoggedOperation(
-  tabId,
-  origin,
-  rootNode,
-  startingMessage,
-  errorPrefix,
-  operation
-) {
-  const logContainer = document.getElementById('log-container');
-  if (!logContainer) throw new Error('Missing reindex log container.');
+async function runLoggedOperation(tabId, origin, startingMessage, errorPrefix, operation) {
+  const logContainer = dom.getRequiredElement('#log-container');
 
   resetReindexCancellation();
   viewLogger?.destroy();
@@ -131,7 +122,6 @@ export async function runReindex(tabId, origin, rootNode, csrfToken, options) {
   const result = await runLoggedOperation(
     tabId,
     origin,
-    rootNode,
     i18n.getMessage('reindex_startingTreeReindex', [rootNode.id]),
     'reindex_reindexFailed',
     (logger) =>
@@ -164,7 +154,6 @@ export async function previewReindex(tabId, origin, rootNode, options) {
   const result = await runLoggedOperation(
     tabId,
     origin,
-    rootNode,
     i18n.getMessage('reindex_previewingTree', [rootNode.id]),
     'reindex_previewFailed',
     (logger) =>

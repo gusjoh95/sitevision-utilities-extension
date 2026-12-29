@@ -4,29 +4,6 @@ import { showPopupError } from './popup-ui.js';
 const COOKIE_NAME = 'sv-cookie-consent';
 
 /**
- * Calls a callback-style extension API and rejects when `runtime.lastError` reports a failure.
- * @template T
- * @param {(callback: (result: T) => void) => void} invoke
- * @returns {Promise<T>}
- */
-function callExtensionApi(invoke) {
-  return new Promise((resolve, reject) => {
-    invoke((result) => {
-      // chrome-types declares `runtime.lastError` through an alias that some TypeScript
-      // versions, including editor language services, do not resolve.
-      const { lastError: runtimeError } = /** @type {{ lastError?: { message?: string } }} */ (
-        browser.runtime
-      );
-      if (runtimeError) {
-        reject(new Error(runtimeError.message));
-        return;
-      }
-      resolve(result);
-    });
-  });
-}
-
-/**
  * Decodes the consent cookie value. It holds up to two Base64-encoded, comma-separated lists
  * separated by a dot: accepted categories, then denied ones. "Accept all" leaves the second empty.
  * @param {string} value
@@ -60,7 +37,7 @@ export async function initCookieConsent(tab) {
 
   async function deleteConsentCookie() {
     try {
-      const details = await callExtensionApi((done) => browser.cookies.remove(cookieDetails, done));
+      const details = await browser.cookies.remove(cookieDetails);
       console.log(`Deleted cookie: ${details}`);
       await targetTab.reloadInvocationTab(tab, false);
     } catch (error) {
@@ -112,14 +89,15 @@ export async function initCookieConsent(tab) {
   }
 
   async function readSitevisionCookie() {
-    renderCookie(await callExtensionApi((done) => browser.cookies.get(cookieDetails, done)));
+    renderCookie(await browser.cookies.get(cookieDetails));
   }
 
   /** @returns {Promise<boolean>} Whether permission was granted and the cookie was read. */
   async function requestCookiePermission() {
-    const granted = await callExtensionApi((done) =>
-      browser.permissions.request({ permissions: ['cookies'], origins: [origin] }, done)
-    );
+    const granted = await browser.permissions.request({
+      permissions: ['cookies'],
+      origins: [origin],
+    });
     if (!granted) {
       console.log('User denied cookie permission.');
       return false;
@@ -130,9 +108,10 @@ export async function initCookieConsent(tab) {
 
   /** @type {HTMLDivElement} */
   const promptWrapper = dom.getRequiredElement('#cookie-consent-prompt');
-  const hasPermission = await callExtensionApi((done) =>
-    browser.permissions.contains({ permissions: ['cookies'], origins: [origin] }, done)
-  );
+  const hasPermission = await browser.permissions.contains({
+    permissions: ['cookies'],
+    origins: [origin],
+  });
   if (hasPermission) {
     promptWrapper.hidden = true;
     await readSitevisionCookie();

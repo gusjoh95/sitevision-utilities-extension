@@ -173,6 +173,7 @@ test('saving normalizes custom login paths and stores the synced options', async
   assert.deepEqual(saved.customLoginPaths, ['/login', '/admin', '/sv/login']);
   assert.equal(saved.useSyntaxHighlighting, true);
   assert.equal(saved.reloadOnChange, false);
+  assert.equal(env.$('#error').textContent, '');
 });
 
 test('JSON themes are listed with the saved theme selected', async (t) => {

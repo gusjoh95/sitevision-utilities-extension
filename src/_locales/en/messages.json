@@ -580,6 +580,9 @@
   "findLogin_getPath": {
     "message": "GET $1"
   },
+  "findLogin_crossOriginPathSkipped": {
+    "message": "-> Path targeting another origin ($1) was not requested"
+  },
   "findLogin_networkError": {
     "message": "-> Network error ($1)"
   },

@@ -298,11 +298,12 @@ export function createEnvironment(t, options = {}) {
       onClicked: createEvent(notificationClickedListeners),
     },
     cookies: {
-      get: (details, callback) =>
-        callback(cookies.value === null ? null : { name: details.name, value: cookies.value }),
-      remove(details, callback) {
+      async get(details) {
+        return cookies.value === null ? null : { name: details.name, value: cookies.value };
+      },
+      async remove(details) {
         cookies.removed.push(details);
-        callback(details);
+        return details;
       },
     },
   };
@@ -397,12 +398,13 @@ export function createEnvironment(t, options = {}) {
       if (state.tab?.id === tabId) state.tab = null;
     },
     /**
-     * Makes a callback-style API (`permissions.contains`, `cookies.remove`, ...) report
-     * `runtime.lastError` to its callback, as the browser does for failed calls.
+     * Makes an extension API reject or report `runtime.lastError`, depending on the API style
+     * used by the caller.
      */
     failWithRuntimeError(api, method, message) {
       const original = browser[api][method];
       browser[api][method] = (details, callback) => {
+        if (!callback) return Promise.reject(new Error(message));
         browser.runtime.lastError = { message };
         try {
           original(details, callback);

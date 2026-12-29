@@ -27,7 +27,11 @@ export function registerTabWatchers() {
    * @param {'closed' | 'cross-origin'} reason
    */
   function releaseTarget(tabId, reason) {
-    browser.runtime.sendMessage({ type: TARGET_LOST_MESSAGE, tabId, reason });
+    void browser.runtime
+      .sendMessage({ type: TARGET_LOST_MESSAGE, tabId, reason })
+      .catch((error) => {
+        console.warn('Failed to notify a view about target access loss:', error);
+      });
     activeTargets.delete(tabId);
   }
 
