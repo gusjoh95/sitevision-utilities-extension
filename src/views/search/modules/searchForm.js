@@ -5,6 +5,44 @@ const DEFAULT_QUERY = '*:*';
 const DEFAULT_FIELDS = 'id, name, title, URI, svtype, modified';
 
 /**
+ * Selects the node and application indexes from an index repository listing.
+ * @param {unknown} data
+ * @returns {{ id: string, name: string }[]}
+ */
+function getSearchableIndexes(data) {
+  if (!Array.isArray(data)) throw new Error(i18n.getMessage('search_invalidIndexes'));
+  const indexes = data
+    .filter(
+      (node) =>
+        node &&
+        typeof node.id === 'string' &&
+        typeof node.name === 'string' &&
+        (node.type === 'sv:nodeIndex' || node.type === 'sv:applicationIndex')
+    )
+    .map(({ id, name }) => ({ id, name }));
+  if (indexes.length === 0) throw new Error(i18n.getMessage('search_noIndexes'));
+  return indexes;
+}
+
+/**
+ * Keeps the preferred index when it is still available, otherwise falls back to the last index
+ * named Online, or to no selection.
+ * @param {{ id: string, name: string }[]} indexes
+ * @param {string} preferredIndexId
+ * @returns {string}
+ */
+function chooseIndexId(indexes, preferredIndexId) {
+  if (preferredIndexId && indexes.some(({ id }) => id === preferredIndexId)) {
+    return preferredIndexId;
+  }
+  let onlineIndexId = '';
+  for (const { id, name } of indexes) {
+    if (name === 'Online') onlineIndexId = id;
+  }
+  return onlineIndexId;
+}
+
+/**
  * @param {import('../../../api/types.js').ModelVersion} initialVersion
  * @param {{ onDraftChange: () => void, onCommit: () => Promise<void>, onTextCommit: () => Promise<void> }} callbacks
  */
@@ -76,35 +114,20 @@ export function initSearchForm(initialVersion, callbacks) {
    * @param {string} preferredIndexId
    */
   function populateIndexes(data, preferredIndexId) {
-    if (!Array.isArray(data)) throw new Error(i18n.getMessage('search_invalidIndexes'));
-    let onlineIndexId = '';
-    /** @type {HTMLOptionElement[]} */
-    const options = [];
-    for (const node of data) {
-      if (
-        node &&
-        typeof node.id === 'string' &&
-        typeof node.name === 'string' &&
-        (node.type === 'sv:nodeIndex' || node.type === 'sv:applicationIndex')
-      ) {
-        const option = document.createElement('option');
-        option.value = node.id;
-        option.textContent = `${node.name} (${node.id})`;
-        options.push(option);
-        if (node.name === 'Online') onlineIndexId = node.id;
-      }
-    }
-    if (options.length === 0) throw new Error(i18n.getMessage('search_noIndexes'));
-    const preferredIndex = preferredIndexId
-      ? options.find((option) => option.value === preferredIndexId)
-      : null;
+    const indexes = getSearchableIndexes(data);
+    const options = indexes.map(({ id, name }) => {
+      const option = document.createElement('option');
+      option.value = id;
+      option.textContent = `${name} (${id})`;
+      return option;
+    });
     const placeholder = document.createElement('option');
     placeholder.value = '';
     placeholder.textContent = i18n.getMessage('search_selectIndex');
     placeholder.disabled = true;
     placeholder.selected = true;
     indexSelect.replaceChildren(placeholder, ...options);
-    indexSelect.value = preferredIndex?.value ?? onlineIndexId;
+    indexSelect.value = chooseIndexId(indexes, preferredIndexId);
   }
 
   /**

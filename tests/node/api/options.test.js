@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { notifications, options } from '../../../src/api/index.js';
 import { registerNotificationClicks } from '../../../src/background/modules/notificationClicks.js';
+import { FakeElement } from '../helpers/dom.js';
 import { createEnvironment, fakeResponse, viewUrl } from '../helpers/environment.js';
 import { deferred, importFresh, tagged, waitFor } from '../helpers/support.js';
 
@@ -159,17 +160,26 @@ test('notification clicks do not focus a closed or navigated view', async (t) =>
 
 async function openOptions(
   t,
-  { enabled = false, granted = false, otherOptions = false, removeResult = true } = {}
+  {
+    enabled = false,
+    granted = false,
+    otherOptions = false,
+    removeResult = true,
+    settings = {},
+    themes = [],
+    anchorElements = false,
+  } = {}
 ) {
   const env = createEnvironment(t, {
     localSettings: { notifyOnCompletion: enabled },
+    settings,
     url: viewUrl('views/options/options.html'),
     globals: {
       localStorage: { getItem: () => null, removeItem() {}, setItem() {} },
-      HTMLAnchorElement: class {},
+      HTMLAnchorElement: anchorElements ? FakeElement : class {},
     },
     window: { close() {} },
-    respond: () => fakeResponse([]),
+    respond: ({ url }) => fakeResponse(url.pathname.endsWith('/themes.json') ? themes : []),
   });
   env.permissions.notificationGranted = granted;
   env.permissions.notificationRemoveResult = removeResult;
@@ -291,4 +301,51 @@ test('permission removal failure leaves notifications disabled and reports the e
   await env.$('#save').emit('click');
   assert.equal(env.permissions.notificationGranted, false);
   assert.equal(closed, true);
+});
+
+test('saving normalizes custom login paths and stores the synced options', async (t) => {
+  const env = await openOptions(t);
+  env.$('#custom-login-paths').value = ' login, /admin\n\n  sv/login ,';
+  env.$('#use-syntax-highlighting').checked = true;
+  env.$('#reload-on-change').checked = false;
+  await env.$('#save').emit('click');
+
+  const saved = await options.getSyncedOptions();
+  assert.deepEqual(saved.customLoginPaths, ['/login', '/admin', '/sv/login']);
+  assert.equal(saved.useSyntaxHighlighting, true);
+  assert.equal(saved.reloadOnChange, false);
+});
+
+test('JSON themes are listed with the saved theme selected', async (t) => {
+  const env = await openOptions(t, {
+    settings: { jsonTheme: 'b.css' },
+    themes: [
+      { file: 'a.css', name: 'A' },
+      { file: 'b.css', name: 'B' },
+    ],
+  });
+  assert.deepEqual(
+    env
+      .$('#theme-dropdown')
+      .children.map((option) => [option.value, option.textContent, option.selected]),
+    [
+      ['a.css', 'A', false],
+      ['b.css', 'B', true],
+    ]
+  );
+  assert.equal(env.$('#save').hasAttribute('disabled'), false);
+});
+
+test('the release notes link opens the changelog for the installed version', async (t) => {
+  const env = await openOptions(t, { anchorElements: true });
+  const link = env.$('#release-notes-link');
+  const version = env.browser.runtime.getManifest().version;
+  assert.equal(link.hidden, false);
+  assert.equal(link.textContent, version);
+  assert.equal(new URL(link.href).pathname, '/views/changelog/changelog.html');
+  assert.equal(new URL(link.href).searchParams.get('version'), version);
+
+  const event = await link.emit('click');
+  assert.equal(event.defaultPrevented, true);
+  assert.deepEqual(env.createdTabs, [{ url: link.href }]);
 });

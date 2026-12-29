@@ -42,6 +42,94 @@ function saveColorScheme(colorScheme) {
   }
 }
 
+/**
+ * Splits custom login paths on newlines and commas, and makes each path root-relative.
+ * @param {string} value
+ * @returns {string[]}
+ */
+function parseLoginPaths(value) {
+  return value
+    .split(/[\n,]+/)
+    .map((path) => path.trim())
+    .filter(Boolean)
+    .map((path) => (path.startsWith('/') ? path : `/${path}`));
+}
+
+/** @returns {Promise<boolean>} */
+function hasNotificationPermission() {
+  return browser.permissions.contains({ permissions: ['notifications'] });
+}
+
+/**
+ * Lists the bundled JSON themes, selecting the saved one.
+ * @param {HTMLSelectElement} dropdown
+ * @param {string} selectedTheme
+ * @returns {Promise<void>}
+ */
+async function populateThemes(dropdown, selectedTheme) {
+  const response = await fetch(browser.runtime.getURL('resources/style/json-themes/themes.json'));
+  if (!response.ok) {
+    throw new Error(
+      i18n.getMessage('options_loadThemesFailed', [String(response.status), response.statusText])
+    );
+  }
+  /** @type {{ file: string, name: string }[]} */
+  const themes = await response.json();
+  for (const theme of themes) {
+    const option = document.createElement('option');
+    option.value = theme.file;
+    option.selected = theme.file === selectedTheme;
+    option.textContent = theme.name;
+    dropdown.appendChild(option);
+  }
+}
+
+/**
+ * Renders sample data in the theme preview the first time it is opened.
+ * @param {HTMLPreElement} preview
+ * @param {HTMLButtonElement} copyButtonTemplate
+ * @returns {Promise<void>}
+ */
+async function loadThemePreview(preview, copyButtonTemplate) {
+  if (preview.hasChildNodes()) return;
+  const response = await fetch(browser.runtime.getURL('views/options/dummydata/dummy.json'));
+  if (!response.ok) {
+    throw new Error(
+      i18n.getMessage('options_loadThemePreviewFailed', [
+        String(response.status),
+        response.statusText,
+      ])
+    );
+  }
+  preview.replaceChildren(jsonRenderer.highlight(await response.json()));
+  jsonRenderer.addCopyButtons(preview, copyButtonTemplate);
+}
+
+function initReleaseNotesLink() {
+  try {
+    const releaseNotesLink = dom.getRequiredElement('#release-notes-link');
+    const version = browser.runtime.getManifest().version;
+
+    if (
+      releaseNotesLink instanceof HTMLAnchorElement &&
+      typeof version === 'string' &&
+      version.length > 0
+    ) {
+      const changelogUrl = new URL(browser.runtime.getURL('views/changelog/changelog.html'));
+      changelogUrl.searchParams.set('version', version);
+      releaseNotesLink.href = changelogUrl.href;
+      releaseNotesLink.textContent = version;
+      releaseNotesLink.hidden = false;
+      releaseNotesLink.addEventListener('click', (clickEvent) => {
+        clickEvent.preventDefault();
+        void browser.tabs.create({ url: changelogUrl.href });
+      });
+    }
+  } catch (error) {
+    console.warn('Failed to initialize release notes link:', error);
+  }
+}
+
 await i18n.initialize();
 i18n.localizeDocument();
 
@@ -104,6 +192,109 @@ async function initializeOptionsView() {
     }
   }
 
+  /**
+   * Shows the saved notification preference only while its permission is still granted, and
+   * removes a permission left behind by an unsaved change when no other options view needs it.
+   */
+  async function loadNotificationOption() {
+    try {
+      const localOpts = await options.getLocalOptions();
+      const revision = permissionRevision;
+      const hasPermission = await hasNotificationPermission();
+      notifyOnCompletion.checked =
+        localOpts.notifyOnCompletion && hasPermission && revision === permissionRevision;
+      notificationsEnabledAtOpen = notifyOnCompletion.checked;
+      if (localOpts.notifyOnCompletion && !notifyOnCompletion.checked) {
+        await options.setLocalOptions({ notifyOnCompletion: false });
+        errorElem.textContent = i18n.getMessage('options_notificationPermissionLost');
+      }
+      if (
+        !localOpts.notifyOnCompletion &&
+        hasPermission &&
+        !(await options.getLocalOption('notifyOnCompletion')) &&
+        !hasOtherOptionsView()
+      ) {
+        await removeNotificationPermission();
+      }
+    } catch (error) {
+      errorElem.textContent = errors.messageOf(error);
+    }
+    notifyOnCompletion.disabled = false;
+  }
+
+  async function requestNotificationPermission() {
+    if (!notifyOnCompletion.checked) return;
+    notifyOnCompletion.checked = false;
+    notifyOnCompletion.disabled = true;
+    saveBtn.disabled = true;
+    try {
+      const granted = await browser.permissions.request({ permissions: ['notifications'] });
+      notifyOnCompletion.checked = granted && (await hasNotificationPermission());
+      errorElem.textContent = notifyOnCompletion.checked
+        ? ''
+        : i18n.getMessage('options_notificationPermissionDenied');
+    } catch (error) {
+      errorElem.textContent = errors.messageOf(error);
+    } finally {
+      notifyOnCompletion.disabled = false;
+      saveBtn.disabled = false;
+    }
+  }
+
+  /**
+   * Prepares the notification preference for saving. Disabling it removes the permission unless
+   * another options view may still need it for an unsaved change.
+   * @returns {Promise<boolean>} False when the enabled preference lost its permission.
+   */
+  async function prepareNotificationOption() {
+    if (notifyOnCompletion.checked && !(await hasNotificationPermission())) {
+      notifyOnCompletion.checked = false;
+      await options.setLocalOptions({ notifyOnCompletion: false });
+      errorElem.textContent = i18n.getMessage('options_notificationPermissionLost');
+      return false;
+    }
+    if (!notifyOnCompletion.checked) {
+      const wasEnabled = await options.getLocalOption('notifyOnCompletion');
+      await options.setLocalOptions({ notifyOnCompletion: false });
+      if (
+        (await hasNotificationPermission()) &&
+        (wasEnabled || notificationsEnabledAtOpen || !hasOtherOptionsView())
+      ) {
+        await removeNotificationPermission();
+      }
+    }
+    return true;
+  }
+
+  async function handleSave() {
+    const notificationControlWasDisabled = notifyOnCompletion.disabled;
+    try {
+      saveBtn.setAttribute('disabled', '');
+      notifyOnCompletion.disabled = true;
+      if (!(await prepareNotificationOption())) return;
+
+      const toStore = {
+        customLoginPaths: parseLoginPaths(customLoginPaths.value),
+        useSyntaxHighlighting: Boolean(useSyntaxHighlighting?.checked),
+        reloadOnChange: Boolean(reloadOnChange?.checked),
+        jsonTheme: String(dropdown.value),
+        locale: localeDropdown.value,
+      };
+      if (await options.setSyncedOptions(toStore)) {
+        await options.setLocalOptions({ notifyOnCompletion: notifyOnCompletion.checked });
+        saveColorScheme(colorSchemeSelect.value);
+        window.close();
+      }
+
+      errorElem.textContent = JSON.stringify(toStore, null, 2);
+    } catch (error) {
+      errorElem.textContent = errors.messageOf(error);
+    } finally {
+      saveBtn.removeAttribute('disabled');
+      notifyOnCompletion.disabled = notificationControlWasDisabled;
+    }
+  }
+
   colorSchemeSelect.value = getColorScheme();
   colorSchemeSelect.addEventListener('change', () => {
     applyColorScheme(colorSchemeSelect.value);
@@ -122,62 +313,10 @@ async function initializeOptionsView() {
     customLoginPaths.value = opts.customLoginPaths.join('\n');
     localeDropdown.value = opts.locale;
 
+    await loadNotificationOption();
+
     try {
-      const localOpts = await options.getLocalOptions();
-      const revision = permissionRevision;
-      const hasNotificationPermission = await browser.permissions.contains({
-        permissions: ['notifications'],
-      });
-      notifyOnCompletion.checked =
-        localOpts.notifyOnCompletion &&
-        hasNotificationPermission &&
-        revision === permissionRevision;
-      notificationsEnabledAtOpen = notifyOnCompletion.checked;
-      if (localOpts.notifyOnCompletion && !notifyOnCompletion.checked) {
-        await options.setLocalOptions({ notifyOnCompletion: false });
-        errorElem.textContent = i18n.getMessage('options_notificationPermissionLost');
-      }
-      if (
-        !localOpts.notifyOnCompletion &&
-        hasNotificationPermission &&
-        !(await options.getLocalOption('notifyOnCompletion')) &&
-        !hasOtherOptionsView()
-      ) {
-        await removeNotificationPermission();
-      }
-      notifyOnCompletion.disabled = false;
-    } catch (error) {
-      errorElem.textContent = errors.messageOf(error);
-      notifyOnCompletion.disabled = false;
-    }
-
-    const jsonTheme = opts?.jsonTheme || '';
-    try {
-      const jsonUrl = browser.runtime.getURL('resources/style/json-themes/themes.json');
-      const response = await fetch(jsonUrl);
-      if (!response.ok) {
-        throw new Error(
-          i18n.getMessage('options_loadThemesFailed', [
-            String(response.status),
-            response.statusText,
-          ])
-        );
-      }
-      /** @type {{ file: string, name: string }[]} */
-      const themes = await response.json();
-
-      /**
-       * @param {{ file: string, name: string }} theme
-       */
-      const renderTheme = (theme) => {
-        const option = document.createElement('option');
-        option.value = theme.file;
-        option.selected = theme.file === jsonTheme;
-        option.textContent = theme.name;
-        dropdown.appendChild(option);
-      };
-
-      themes.forEach(renderTheme);
+      await populateThemes(dropdown, opts?.jsonTheme || '');
     } catch (error) {
       console.error('Failed to load themes', error);
       errorElem.textContent = errors.messageOf(error);
@@ -193,128 +332,18 @@ async function initializeOptionsView() {
     errorElem.textContent = errors.messageOf(error);
   }
 
-  notifyOnCompletion.addEventListener('change', async () => {
-    if (!notifyOnCompletion.checked) return;
-    notifyOnCompletion.checked = false;
-    notifyOnCompletion.disabled = true;
-    saveBtn.disabled = true;
-    try {
-      const granted = await browser.permissions.request({ permissions: ['notifications'] });
-      notifyOnCompletion.checked =
-        granted && (await browser.permissions.contains({ permissions: ['notifications'] }));
-      if (!notifyOnCompletion.checked) {
-        errorElem.textContent = i18n.getMessage('options_notificationPermissionDenied');
-      } else {
-        errorElem.textContent = '';
-      }
-    } catch (error) {
-      errorElem.textContent = errors.messageOf(error);
-    } finally {
-      notifyOnCompletion.disabled = false;
-      saveBtn.disabled = false;
-    }
-  });
-
-  async function handleSave() {
-    const notificationControlWasDisabled = notifyOnCompletion.disabled;
-    try {
-      saveBtn.setAttribute('disabled', '');
-      notifyOnCompletion.disabled = true;
-      if (
-        notifyOnCompletion.checked &&
-        !(await browser.permissions.contains({ permissions: ['notifications'] }))
-      ) {
-        notifyOnCompletion.checked = false;
-        await options.setLocalOptions({ notifyOnCompletion: false });
-        errorElem.textContent = i18n.getMessage('options_notificationPermissionLost');
-        return;
-      }
-      if (!notifyOnCompletion.checked) {
-        const wasEnabled = await options.getLocalOption('notifyOnCompletion');
-        await options.setLocalOptions({ notifyOnCompletion: false });
-        if (
-          (await browser.permissions.contains({ permissions: ['notifications'] })) &&
-          (wasEnabled || notificationsEnabledAtOpen || !hasOtherOptionsView())
-        ) {
-          await removeNotificationPermission();
-        }
-      }
-      const parsedPaths = customLoginPaths.value
-        .split(/[\n,]+/)
-        .map((p) => p.trim())
-        .filter(Boolean)
-        .map((p) => (p.startsWith('/') ? p : `/${p}`));
-
-      const toStore = {
-        customLoginPaths: parsedPaths,
-        useSyntaxHighlighting: Boolean(useSyntaxHighlighting?.checked),
-        reloadOnChange: Boolean(reloadOnChange?.checked),
-        jsonTheme: String(dropdown.value),
-        locale: localeDropdown.value,
-      };
-      if (await options.setSyncedOptions(toStore)) {
-        await options.setLocalOptions({ notifyOnCompletion: notifyOnCompletion.checked });
-        saveColorScheme(colorSchemeSelect.value);
-        window.close();
-      }
-
-      errorElem.textContent = JSON.stringify(toStore, null, 2);
-    } catch (error) {
-      const msg = errors.messageOf(error);
-      errorElem.textContent = msg;
-    } finally {
-      saveBtn.removeAttribute('disabled');
-      notifyOnCompletion.disabled = notificationControlWasDisabled;
-    }
-  }
+  notifyOnCompletion.addEventListener('change', requestNotificationPermission);
   saveBtn.addEventListener('click', handleSave);
-
   expandable.addEventListener('toggle', async () => {
+    if (!expandable.open) return;
     try {
-      if (expandable.open) {
-        if (!preview.hasChildNodes()) {
-          const dummyJson = await fetch(
-            browser.runtime.getURL('views/options/dummydata/dummy.json')
-          );
-          if (!dummyJson.ok) {
-            throw new Error(
-              i18n.getMessage('options_loadThemePreviewFailed', [
-                String(dummyJson.status),
-                dummyJson.statusText,
-              ])
-            );
-          }
-          preview.replaceChildren(jsonRenderer.highlight(await dummyJson.json()));
-          jsonRenderer.addCopyButtons(preview, copyButtonTemplate);
-        }
-      }
+      await loadThemePreview(preview, copyButtonTemplate);
     } catch (error) {
       errorElem.textContent = errors.messageOf(error);
     }
   });
 
-  try {
-    const releaseNotesLink = dom.getRequiredElement('#release-notes-link');
-    const version = browser.runtime.getManifest().version;
-
-    if (
-      releaseNotesLink instanceof HTMLAnchorElement &&
-      typeof version === 'string' &&
-      version.length > 0
-    ) {
-      const changelogUrl = new URL(browser.runtime.getURL('views/changelog/changelog.html'));
-      changelogUrl.searchParams.set('version', version);
-      releaseNotesLink.href = changelogUrl.href;
-      releaseNotesLink.textContent = version;
-      releaseNotesLink.hidden = false;
-      releaseNotesLink.addEventListener('click', (clickEvent) => {
-        clickEvent.preventDefault();
-        void browser.tabs.create({ url: changelogUrl.href });
-      });
-    }
-  } catch (error) {
-    console.warn('Failed to initialize release notes link:', error);
-  }
+  initReleaseNotesLink();
 }
 
 await initializeOptionsView();

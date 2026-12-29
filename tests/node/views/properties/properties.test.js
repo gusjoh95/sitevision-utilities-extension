@@ -225,6 +225,33 @@ test('renderer initialization errors are displayed in the properties view', asyn
   assert.equal(h.paths.length, 0);
 });
 
+test('request failures show API payloads as formatted JSON and other errors as fetch failures', async (t) => {
+  const h = createHarness(t);
+  await h.init();
+
+  h.state.beforeResponse = () => {
+    throw new Error('{"status":403,"message":"Denied"}');
+  };
+  const [onlineVersion, offlineVersion] = h.versionRadios;
+  offlineVersion.checked = true;
+  await offlineVersion.emit('change');
+  assert.equal(
+    h.pre.textContent,
+    `${h.env.message('properties_apiError')}: ${JSON.stringify({ status: 403, message: 'Denied' }, null, 2)}`
+  );
+
+  h.state.beforeResponse = () => {
+    throw new Error('Network unavailable');
+  };
+  onlineVersion.checked = true;
+  await onlineVersion.emit('change');
+  assert.equal(
+    h.pre.textContent,
+    `${h.env.message('properties_fetchFailed')}: Network unavailable`
+  );
+  assert.equal(h.env.$('#error').textContent, '');
+});
+
 test('properties view rejects an invalid target before making requests', async (t) => {
   const h = createHarness(t);
   h.env.window.history.replaceState(
