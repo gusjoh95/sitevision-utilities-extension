@@ -95,23 +95,26 @@ export function resetReindexCancellation() {
  */
 
 /**
- * Fetches a node's children (restricted to `DISCOVERABLE_NODE_TYPES`) as `{ id, type, displayName, robotsIndex }`.
- *
- * @param {number} tabId - ID of the tab in which the request runs.
- * @param {string} origin - Sitevision origin.
- * @param {string} nodeId - Node whose children should be resolved.
- * @param {boolean} includeUnpublished - Whether to use the offline model.
- * @param {() => Promise<boolean>} waitBeforeApiCall - Paces REST calls and reports cancellation.
- * @returns {Promise<DiscoveredNode[] | null>} The direct child nodes, or null when cancelled.
+ * @param {Pick<PreviewQueueParams, 'tabId' | 'origin' | 'rootNode' | 'includeUnpublished' | 'apiDelayMs'>} params
+ * @param {(node: DiscoveredNode) => Promise<void> | void} onNode
  */
-async function getChildNodes(tabId, origin, nodeId, includeUnpublished, waitBeforeApiCall) {
-  if (!(await waitBeforeApiCall())) return null;
-  const subNodes = await sitevisionRest.fetchNodeNodes(tabId, origin, nodeId, {
-    modelVersion: includeUnpublished ? '0' : '1',
-    includes: DISCOVERABLE_NODE_TYPES,
-    properties: NODE_PROPERTIES,
+function walkReindexTree({ tabId, origin, rootNode, includeUnpublished, apiDelayMs }, onNode) {
+  const waitBeforeApiCall = createCallDelay(apiDelayMs);
+  return walkNodeTree({
+    rootNode,
+    async getChildren(nodeId) {
+      if (!(await waitBeforeApiCall())) return null;
+      const children = await sitevisionRest.fetchNodeNodes(tabId, origin, nodeId, {
+        modelVersion: includeUnpublished ? '0' : '1',
+        includes: DISCOVERABLE_NODE_TYPES,
+        properties: NODE_PROPERTIES,
+      });
+      return children.map(normalizeNode);
+    },
+    shouldTraverse: (node) => TRAVERSABLE_NODE_TYPES.includes(node.type),
+    isCancelled: () => isCancelled,
+    onNode,
   });
-  return subNodes.map(normalizeNode);
 }
 
 /**
@@ -148,12 +151,13 @@ function getIndexingDecision(node, includeRobotsIndexFalse = false) {
  * @returns {string}
  */
 function formatPreviewSummary(nodes, includeRobotsIndexFalse) {
-  const robotsIndexSkippedCount = nodes.filter(
-    (node) => getIndexingDecision(node, includeRobotsIndexFalse) === 'robotsIndex'
-  ).length;
-  const notIndexableCount = nodes.filter(
-    (node) => getIndexingDecision(node, includeRobotsIndexFalse) === 'not-indexable'
-  ).length;
+  let robotsIndexSkippedCount = 0;
+  let notIndexableCount = 0;
+  nodes.forEach((node) => {
+    const decision = getIndexingDecision(node, includeRobotsIndexFalse);
+    if (decision === 'robotsIndex') robotsIndexSkippedCount++;
+    else if (decision === 'not-indexable') notIndexableCount++;
+  });
   const willReindexCount = nodes.length - robotsIndexSkippedCount - notIndexableCount;
   const robotsIndexMode = includeRobotsIndexFalse
     ? i18n.getMessage('reindex_includingRobotsIndexFalse')
@@ -306,7 +310,26 @@ export async function runReindexQueue({
   let processedCount = 0;
   let indexedCount = 0;
   const waitBeforeReindexCall = createCallDelay(reindexDelayMs);
-  const waitBeforeApiCall = createCallDelay(apiDelayMs);
+
+  /** @param {DiscoveredNode} node */
+  const indexNode = (node) =>
+    maybeReindexNode(
+      tabId,
+      origin,
+      node,
+      csrfToken,
+      logger,
+      includeRobotsIndexFalse,
+      waitBeforeReindexCall
+    );
+
+  /** @param {boolean} wasIndexed */
+  function recordProgress(wasIndexed) {
+    if (wasIndexed) indexedCount++;
+    processedCount++;
+    setProgressStatus('running', 'reindex_statusReindexing', processedCount, indexedCount);
+  }
+
   /** @type {'completed' | 'cancelled'} */
   let reason;
 
@@ -323,52 +346,23 @@ export async function runReindexQueue({
         break;
       }
 
-      const wasIndexed = await maybeReindexNode(
-        tabId,
-        origin,
-        node,
-        csrfToken,
-        logger,
-        includeRobotsIndexFalse,
-        waitBeforeReindexCall
-      );
+      const wasIndexed = await indexNode(node);
       if (isCancelled) {
         reason = 'cancelled';
         break;
       }
-      if (wasIndexed) {
-        indexedCount++;
-      }
-      processedCount++;
-      setProgressStatus('running', 'reindex_statusReindexing', processedCount, indexedCount);
+      recordProgress(wasIndexed);
     }
   } else {
     logger.log('info', i18n.getMessage('reindex_fetchingRootChildren', [rootNodeId]));
 
-    ({ reason } = await walkNodeTree({
-      rootNode,
-      getChildren: (nodeId) =>
-        getChildNodes(tabId, origin, nodeId, includeUnpublished, waitBeforeApiCall),
-      shouldTraverse: (node) => TRAVERSABLE_NODE_TYPES.includes(node.type),
-      isCancelled: () => isCancelled,
-      onNode: async (node) => {
-        const wasIndexed = await maybeReindexNode(
-          tabId,
-          origin,
-          node,
-          csrfToken,
-          logger,
-          includeRobotsIndexFalse,
-          waitBeforeReindexCall
-        );
-        if (isCancelled) return;
-        if (wasIndexed) {
-          indexedCount++;
-        }
-        processedCount++;
-        setProgressStatus('running', 'reindex_statusReindexing', processedCount, indexedCount);
-      },
-    }));
+    ({ reason } = await walkReindexTree(
+      { tabId, origin, rootNode, includeUnpublished, apiDelayMs },
+      async (node) => {
+        const wasIndexed = await indexNode(node);
+        if (!isCancelled) recordProgress(wasIndexed);
+      }
+    ));
   }
 
   if (reason === 'cancelled') {
@@ -426,7 +420,6 @@ export async function previewReindexQueue({
 
   /** @type {DiscoveredNode[]} */
   const nodes = [];
-  const waitBeforeApiCall = createCallDelay(apiDelayMs);
 
   /** @type {'completed' | 'cancelled'} */
   let reason;
@@ -434,13 +427,9 @@ export async function previewReindexQueue({
     logger.log('warn', i18n.getMessage('reindex_unpublishedRootSkipped'));
     reason = isCancelled ? 'cancelled' : 'completed';
   } else {
-    ({ reason } = await walkNodeTree({
-      rootNode,
-      getChildren: (nodeId) =>
-        getChildNodes(tabId, origin, nodeId, includeUnpublished, waitBeforeApiCall),
-      shouldTraverse: (node) => TRAVERSABLE_NODE_TYPES.includes(node.type),
-      isCancelled: () => isCancelled,
-      onNode: (node) => {
+    ({ reason } = await walkReindexTree(
+      { tabId, origin, rootNode, includeUnpublished, apiDelayMs },
+      (node) => {
         const decision = getIndexingDecision(node, includeRobotsIndexFalse);
         const label =
           decision === 'index'
@@ -450,8 +439,8 @@ export async function previewReindexQueue({
               : i18n.getMessage('reindex_previewNotIndexableLabel');
         nodes.push(node);
         logger.log('info', `${label} ${node.displayName} (${node.id}, ${node.type})`);
-      },
-    }));
+      }
+    ));
   }
 
   if (reason === 'cancelled') {

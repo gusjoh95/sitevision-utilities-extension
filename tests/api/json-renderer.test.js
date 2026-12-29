@@ -119,6 +119,39 @@ test('JSON date text follows the local time zone while ISO values stay in UTC', 
   }
 });
 
+test('highlighting preserves mixed tokens and does not move a timestamp past a closing bracket', (t) => {
+  installGlobals(t, { document: createDocument() });
+  const json = String.raw`["19.abc", {"escaped\"key":"line\nnext","ok":true,"missing":null,"nested":[1700000000]}, -2.5e2]`;
+  const { children } = jsonRenderer.highlight(json);
+  const dateIndex = children.findIndex((child) => child.className === 'json-date');
+
+  assert.deepEqual(
+    children.filter((child) => child.className).map((child) => child.className),
+    [
+      'json-id',
+      'json-key',
+      'json-string',
+      'json-key',
+      'json-boolean',
+      'json-key',
+      'json-null',
+      'json-key',
+      'json-number',
+      'json-date',
+      'json-number',
+    ]
+  );
+  assert.equal(children[dateIndex - 1].textContent, '1700000000');
+  assert.equal(children[dateIndex + 1].textContent, ']}, ');
+  assert.equal(
+    children
+      .filter((child) => child.className !== 'json-date')
+      .map((child) => child.textContent)
+      .join(''),
+    json
+  );
+});
+
 test('copy buttons retain their values, localized labels and placement', async (t) => {
   const env = createEnvironment(t, { locale: 'sv' });
   await i18n.initialize();

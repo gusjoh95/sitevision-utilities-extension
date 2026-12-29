@@ -780,6 +780,39 @@ test('queued changes replace obsolete searches and a submit does not duplicate t
   assert.equal(h.badge.textContent, h.env.message('search_badgeCurrent'));
 });
 
+test('a queued manual submit can refresh an already displayed query', async (t) => {
+  const h = await createSearchHarness(t);
+  await h.start();
+  await h.submit();
+  const before = h.requests.length;
+  const originalQuery = h.query.value;
+  const started = deferred();
+  const release = deferred();
+  h.env.hooks.beforeExecute = () => {
+    started.resolve();
+    return release.promise;
+  };
+
+  h.query.value = 'title:obsolete';
+  await h.query.emit('input');
+  const pending = h.submit();
+  try {
+    await started.promise;
+    h.query.value = originalQuery;
+    await h.query.emit('input');
+    await h.submit();
+    h.state.searchResponse = [{ title: 'refreshed' }];
+  } finally {
+    release.resolve();
+    await pending;
+  }
+
+  assert.equal(h.requests.length, before + 2);
+  assert.equal(h.searchOptions().query, originalQuery);
+  assert.deepEqual(JSON.parse(h.results.textContent), [{ title: 'refreshed' }]);
+  assert.equal(h.badge.textContent, h.env.message('search_badgeCurrent'));
+});
+
 test('target loss discards a pending refresh and keeps the previous results', async (t) => {
   const h = await createSearchHarness(t);
   await h.start();

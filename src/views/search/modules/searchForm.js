@@ -120,10 +120,13 @@ export function initSearchForm(initialVersion, callbacks) {
       }
       return null;
     }
-    const limit = Number(limitSelect.value);
-    const allowedLimit = Array.from(limitSelect.options).some(
-      (option) => !option.disabled && option.value === limitSelect.value
-    );
+    const limitValue = limitSelect.value;
+    const limit = Number(limitValue);
+    const allowedLimit =
+      !validate ||
+      Array.from(limitSelect.options).some(
+        (option) => !option.disabled && option.value === limitValue
+      );
     if (validate && (!allowedLimit || !Number.isInteger(limit) || limit < 1 || limit > 500)) {
       if (reportValidity) {
         limitSelect.setCustomValidity(i18n.getMessage('search_invalidLimit'));

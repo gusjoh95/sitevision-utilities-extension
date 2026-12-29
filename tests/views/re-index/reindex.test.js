@@ -262,20 +262,36 @@ test('a completed preview is consumed by the first reindex run', async (t) => {
   assert.ok(h.gets.length > before);
 });
 
-test('cancellation during a reindex request prevents further requests', async (t) => {
-  const h = await createReindexHarness(t, {
-    respond(request, respond) {
-      const result = respond(request);
-      if (request.method === 'PUT') cancelReindex();
-      return result;
-    },
+for (const usePreview of [false, true]) {
+  const source = usePreview ? 'cached preview' : 'live traversal';
+  test(`cancellation during a reindex request stops ${source} without counting that node`, async (t) => {
+    const h = await createReindexHarness(t, {
+      respond(request, respond) {
+        const result = respond(request);
+        if (request.method === 'PUT') cancelReindex();
+        return result;
+      },
+    });
+    const options = params(h, { includeRobotsIndexFalse: true });
+    if (usePreview) await previewReindexQueue(options);
+    const before = h.env.requests.length;
+
+    assert.equal(await runReindexQueue(options), 'cancelled');
+
+    const discoveryRequests = usePreview
+      ? []
+      : ['GET /rest-api/1/1/2.abc/nodes', 'GET /rest-api/1/1/20.abc/nodes'];
+    assert.deepEqual(
+      h.env.requests.slice(before).map(({ method, url }) => `${method} ${url.pathname}`),
+      [...discoveryRequests, `PUT ${reindexPath('19.def')}`]
+    );
+    assert.deepEqual(h.status, {
+      summary: h.env.message('reindex_statusReindexCancelled'),
+      details: h.env.message('reindex_processedIndexedCounts', '2', '0'),
+    });
+    assert.equal(h.badge.className, 'badge badge-warn');
   });
-
-  await runReindexQueue(params(h, { includeRobotsIndexFalse: true }));
-
-  assert.equal(h.puts.length, 1);
-  assert.equal(h.badge.className, 'badge badge-warn');
-});
+}
 
 test('REST and reindex delays are independent and honor updated settings', async (t) => {
   const clock = installFakeClock(t);

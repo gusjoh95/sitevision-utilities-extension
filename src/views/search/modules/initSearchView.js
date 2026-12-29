@@ -52,16 +52,13 @@ export async function initSearchView() {
   const results = initSearchResults();
   const searchState = { lastResultKey: '', activeKey: '', failedKey: '' };
   /**
-   * Queued work. A queued search uses the snapshot committed when it was scheduled; without one,
-   * for example after a version change, the form is read once the indexes have been reloaded.
-   * @type {{ indexes: boolean, search: boolean, force: boolean, processing: boolean, snapshot: SearchSnapshot | null }}
+   * A queued search with no snapshot reads the form after the indexes have been reloaded.
+   * @type {{ indexes: boolean, processing: boolean, search: { force: boolean, snapshot: SearchSnapshot | null } | null }}
    */
   const pending = {
     indexes: false,
-    search: false,
-    force: false,
     processing: false,
-    snapshot: null,
+    search: null,
   };
   /** @type {ReturnType<typeof setTimeout> | null} */
   let textTimer = null;
@@ -159,7 +156,9 @@ export async function initSearchView() {
    * @param {SearchSnapshot} snapshot
    */
   function isSuperseded(snapshot) {
-    return pending.indexes || (pending.search && pending.snapshot?.key !== snapshot.key);
+    return (
+      pending.indexes || (pending.search !== null && pending.search.snapshot?.key !== snapshot.key)
+    );
   }
 
   /** @param {SearchSnapshot} snapshot */
@@ -208,17 +207,16 @@ export async function initSearchView() {
     if (pending.processing) return;
     pending.processing = true;
     try {
-      while (!state.targetLost && (pending.indexes || pending.search)) {
+      while (!state.targetLost) {
         if (pending.indexes) {
           pending.indexes = false;
           await loadIndexes();
           continue;
         }
-        const force = pending.force;
-        const snapshot = pending.snapshot ?? getSearchSnapshot();
-        pending.search = false;
-        pending.force = false;
-        pending.snapshot = null;
+        if (!pending.search) break;
+        const { force, snapshot: committedSnapshot } = pending.search;
+        const snapshot = committedSnapshot ?? getSearchSnapshot();
+        pending.search = null;
         if (
           !snapshot ||
           (!force && (!searchState.lastResultKey || snapshot.key === searchState.lastResultKey))
@@ -272,9 +270,7 @@ export async function initSearchView() {
     if (state.targetLost || (!force && !searchState.lastResultKey && !searchState.activeKey))
       return;
     if (!snapshot && !pending.indexes) {
-      pending.search = false;
-      pending.force = false;
-      pending.snapshot = null;
+      pending.search = null;
       updateResultStatus();
       return;
     }
@@ -283,21 +279,18 @@ export async function initSearchView() {
       (snapshot.key === searchState.activeKey ||
         (!force && !searchState.activeKey && snapshot.key === searchState.lastResultKey))
     ) {
-      pending.search = false;
-      pending.force = false;
-      pending.snapshot = null;
+      pending.search = null;
       return;
     }
-    pending.search = true;
-    pending.force ||= force;
-    pending.snapshot = snapshot;
+    pending.search = { force: force || (pending.search?.force ?? false), snapshot };
     await processPending();
   }
 
   controls.form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (state.busy || state.targetLost || !getSearchSnapshot(true)) return;
-    await scheduleSearch(true);
+    if (state.busy || state.targetLost) return;
+    const snapshot = getSearchSnapshot(true);
+    if (snapshot) await scheduleSearch(true, snapshot);
   });
 
   results.copyButton.addEventListener('click', async () => {
@@ -316,8 +309,9 @@ export async function initSearchView() {
       state.indexesReady = false;
       updateRequestAddress();
       pending.indexes = true;
-      pending.snapshot = null;
-      if (searchState.lastResultKey || searchState.activeKey) pending.search = true;
+      if (pending.search || searchState.lastResultKey || searchState.activeKey) {
+        pending.search = { force: pending.search?.force ?? false, snapshot: null };
+      }
       updateControls();
       updateResultStatus();
       await processPending();
