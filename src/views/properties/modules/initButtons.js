@@ -21,8 +21,9 @@ export async function initButtons(getPropertiesText, navigateToNode) {
   const copyBtn = dom.getRequiredElement('#copy');
   /** @type {HTMLButtonElement} */
   const wrapBtn = dom.getRequiredElement('#wrap');
-  /** @type {HTMLButtonElement} */
-  const versionToggleBtn = dom.getRequiredElement('#version-toggle');
+  const versionSelector = dom.getRequiredElement('#model-version-selector');
+  /** @type {NodeListOf<HTMLInputElement>} */
+  const versionRadios = versionSelector.querySelectorAll('input[name="version"]');
   const propertiesTitle = dom.getRequiredElement('#properties-title');
   const endpointSelector = dom.getRequiredElement('#endpoint-selector');
   for (const [value, text] of Object.entries(API_ENDPOINTS)) {
@@ -49,12 +50,13 @@ export async function initButtons(getPropertiesText, navigateToNode) {
   }
 
   /**
-   * Applies the selected REST API version to the mode toggle.
+   * Applies the selected REST API version to its radio group.
    * @param {ModelVersion} version
    */
   function applyVersionState(version) {
-    const isOnline = version === '1';
-    versionToggleBtn.setAttribute('aria-pressed', String(isOnline));
+    for (const radio of versionRadios) {
+      radio.checked = radio.value === version;
+    }
   }
 
   /**
@@ -121,21 +123,24 @@ export async function initButtons(getPropertiesText, navigateToNode) {
     }
   });
 
-  versionToggleBtn.addEventListener('click', async () => {
-    const currentState = getCurrentState();
-    const nextVersion = currentState.version === '1' ? '0' : '1';
-    applyVersionState(nextVersion);
+  for (const radio of versionRadios) {
+    radio.addEventListener('change', async () => {
+      if (!radio.checked || (radio.value !== '0' && radio.value !== '1')) {
+        return;
+      }
 
-    try {
-      const navigated = await navigateToNode(currentState.node, { version: nextVersion });
-      if (!navigated) {
+      const currentState = getCurrentState();
+      try {
+        const navigated = await navigateToNode(currentState.node, { version: radio.value });
+        if (!navigated) {
+          applyVersionState(getCurrentState().version);
+        }
+      } catch (error) {
+        console.error('Failed to switch properties version:', errors.messageOf(error));
         applyVersionState(getCurrentState().version);
       }
-    } catch (error) {
-      console.error('Failed to switch properties version:', errors.messageOf(error));
-      applyVersionState(getCurrentState().version);
-    }
-  });
+    });
+  }
 
   for (const radio of endpointRadios) {
     radio.addEventListener('change', async () => {

@@ -1,4 +1,6 @@
-[data-tooltip]:where(:not(:disabled, [disabled], :has(:disabled, [disabled]))) {
+[data-tooltip]:where(
+  :not(:disabled, [disabled], :has(:disabled, [disabled]), fieldset:disabled > legend)
+) {
   anchor-name: --tooltip-anchor;
   anchor-scope: --tooltip-anchor;
 
@@ -7,7 +9,10 @@
     position: fixed;
     position-anchor: --tooltip-anchor;
     position-area: top;
-    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
     max-inline-size: calc(100vw - var(--view-padding-inline) - var(--view-padding-inline));
     margin: 0 var(--view-padding-inline) var(--spacing-sm);
     background-color: var(--bg-color-dark);
@@ -35,6 +40,11 @@
     justify-self: start;
   }
 
+  &:is(legend) {
+    display: flex;
+    align-items: baseline;
+  }
+
   &:hover::before,
   &:focus-visible::before,
   &:has(> :is(input, textarea, select):focus-visible)::before {
@@ -43,7 +53,8 @@
     transition-delay: 0.4s;
   }
 
-  &:is(label) > span:not(.sr-only)::after {
+  &:is(label) > span:not(.sr-only)::after,
+  &:is(legend)::after {
     content: '?';
     display: inline-flex;
     align-items: center;

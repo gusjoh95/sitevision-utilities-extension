@@ -52,8 +52,26 @@
   "search_title": {
     "message": "REST Search Console"
   },
-  "search_query": {
+  "search_requestAddress": {
+    "message": "URL för sökbegäran"
+  },
+  "search_targetHeading": {
+    "message": "Sökmål"
+  },
+  "search_queryHeading": {
     "message": "Sökfråga"
+  },
+  "search_resultsHeading": {
+    "message": "Resultat"
+  },
+  "search_copyResults": {
+    "message": "Kopiera JSON"
+  },
+  "search_query": {
+    "message": "Sökterm"
+  },
+  "search_queryHelp": {
+    "message": "Sök i valt index med Solr-syntax. *:* matchar allt innehåll i indexet."
   },
   "search_index": {
     "message": "Index"
@@ -67,17 +85,29 @@
   "search_loadingIndexes": {
     "message": "Hämtar index..."
   },
-  "search_searching": {
-    "message": "Söker..."
+  "search_badgeCurrent": {
+    "message": "AKTUELLT"
+  },
+  "search_badgeStale": {
+    "message": "INAKTUELLT"
+  },
+  "search_badgeSearching": {
+    "message": "SÖKER"
+  },
+  "search_badgeUnsent": {
+    "message": "EJ SKICKAT"
   },
   "search_filterQuery": {
-    "message": "Filterfråga (valfritt)"
+    "message": "Filterfråga"
+  },
+  "search_filterQueryHelp": {
+    "message": "Ett extra Solr-filter som begränsar resultaten, till exempel +svtype:page."
   },
   "search_fields": {
     "message": "Fält"
   },
   "search_fieldsHelp": {
-    "message": "Kommaseparerade indexfält. Lämna tomt för att använda API:ts standardvärden."
+    "message": "Kommaseparerade fält som ska ingå i varje resultat. Lämna tomt för API:ts standardvärden."
   },
   "search_limit": {
     "message": "Max antal träffar"
@@ -116,7 +146,7 @@
     "message": "Visar $1 träffar - $2 ms. Gränsen nådd; fler träffar kan finnas."
   },
   "search_queryRequired": {
-    "message": "Ange en sökfråga."
+    "message": "Ange en sökterm."
   },
   "search_missingContext": {
     "message": "Webbplatskontext eller målflik saknas. Öppna konsolen från en Sitevision-sida med ett site-ID."

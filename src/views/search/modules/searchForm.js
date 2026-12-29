@@ -1,17 +1,24 @@
 import { dom, i18n } from '../../../api/index.js';
 import { initSortFields } from './sortFields.js';
 
-/** @param {import('../../../api/types.js').ModelVersion} initialVersion */
-export function initSearchForm(initialVersion) {
+const DEFAULT_QUERY = '*:*';
+const DEFAULT_FIELDS = 'id, name, title, URI, svtype, modified';
+
+/**
+ * @param {import('../../../api/types.js').ModelVersion} initialVersion
+ * @param {{ onDraftChange: () => void, onCommit: () => Promise<void>, onTextCommit: () => Promise<void> }} callbacks
+ */
+export function initSearchForm(initialVersion, callbacks) {
+  const { onDraftChange, onCommit, onTextCommit } = callbacks;
   /** @type {HTMLFormElement} */
   const form = dom.getRequiredElement('#search-form');
   /** @type {HTMLSelectElement} */
   const indexSelect = dom.getRequiredElement('#search-index');
   /** @type {HTMLTextAreaElement} */
   const queryInput = dom.getRequiredElement('#search-query');
-  /** @type {HTMLInputElement} */
+  /** @type {HTMLTextAreaElement} */
   const filterInput = dom.getRequiredElement('#search-filter');
-  /** @type {HTMLInputElement} */
+  /** @type {HTMLTextAreaElement} */
   const fieldsInput = dom.getRequiredElement('#search-fields');
   /** @type {HTMLSelectElement} */
   const limitSelect = dom.getRequiredElement('#search-limit');
@@ -22,12 +29,26 @@ export function initSearchForm(initialVersion) {
   /** @type {HTMLInputElement} */
   const offlineInput = dom.getRequiredElement('input[name="version"][value="0"]');
   const versionInputs = [onlineInput, offlineInput];
-  const sorting = initSortFields();
+  const sorting = initSortFields(callbacks);
 
+  queryInput.value = DEFAULT_QUERY;
+  fieldsInput.value = DEFAULT_FIELDS;
   onlineInput.checked = initialVersion === '1';
   offlineInput.checked = initialVersion === '0';
-  queryInput.addEventListener('input', () => queryInput.setCustomValidity(''));
-  limitSelect.addEventListener('change', () => limitSelect.setCustomValidity(''));
+  queryInput.addEventListener('input', () => {
+    queryInput.setCustomValidity('');
+    onDraftChange();
+  });
+  filterInput.addEventListener('input', onDraftChange);
+  fieldsInput.addEventListener('input', onDraftChange);
+  for (const input of [queryInput, filterInput, fieldsInput]) {
+    input.addEventListener('change', onTextCommit);
+  }
+  limitSelect.addEventListener('change', async () => {
+    limitSelect.setCustomValidity('');
+    onDraftChange();
+    await onCommit();
+  });
   queryInput.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
@@ -50,16 +71,6 @@ export function initSearchForm(initialVersion) {
     submitButton.disabled = busy || targetLost || !indexesReady || !indexSelect.value;
   }
 
-  function resetIndexes() {
-    indexSelect.replaceChildren();
-    const placeholder = document.createElement('option');
-    placeholder.value = '';
-    placeholder.textContent = i18n.getMessage('search_selectIndex');
-    placeholder.disabled = true;
-    placeholder.selected = true;
-    indexSelect.append(placeholder);
-  }
-
   /**
    * @param {unknown} data
    * @param {string} preferredIndexId
@@ -67,6 +78,8 @@ export function initSearchForm(initialVersion) {
   function populateIndexes(data, preferredIndexId) {
     if (!Array.isArray(data)) throw new Error(i18n.getMessage('search_invalidIndexes'));
     let onlineIndexId = '';
+    /** @type {HTMLOptionElement[]} */
+    const options = [];
     for (const node of data) {
       if (
         node &&
@@ -77,29 +90,45 @@ export function initSearchForm(initialVersion) {
         const option = document.createElement('option');
         option.value = node.id;
         option.textContent = `${node.name} (${node.id})`;
-        indexSelect.append(option);
+        options.push(option);
         if (node.name === 'Online') onlineIndexId = node.id;
       }
     }
-    if (indexSelect.options.length === 1) throw new Error(i18n.getMessage('search_noIndexes'));
+    if (options.length === 0) throw new Error(i18n.getMessage('search_noIndexes'));
     const preferredIndex = preferredIndexId
-      ? Array.from(indexSelect.options).find((option) => option.value === preferredIndexId)
+      ? options.find((option) => option.value === preferredIndexId)
       : null;
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = i18n.getMessage('search_selectIndex');
+    placeholder.disabled = true;
+    placeholder.selected = true;
+    indexSelect.replaceChildren(placeholder, ...options);
     indexSelect.value = preferredIndex?.value ?? onlineIndexId;
   }
 
-  /** @returns {import('../../../api/types.js').SearchOptions | null} */
-  function getSearchOptions() {
+  /**
+   * @param {{ validate?: boolean, reportValidity?: boolean }} [options]
+   * @returns {import('../../../api/types.js').SearchOptions | null}
+   */
+  function getSearchOptions({ validate = true, reportValidity = true } = {}) {
     const query = queryInput.value.trim();
-    if (!query) {
-      queryInput.setCustomValidity(i18n.getMessage('search_queryRequired'));
-      queryInput.reportValidity();
+    if (validate && !query) {
+      if (reportValidity) {
+        queryInput.setCustomValidity(i18n.getMessage('search_queryRequired'));
+        queryInput.reportValidity();
+      }
       return null;
     }
     const limit = Number(limitSelect.value);
-    if (![10, 25, 50, 100, 500].includes(limit)) {
-      limitSelect.setCustomValidity(i18n.getMessage('search_invalidLimit'));
-      limitSelect.reportValidity();
+    const allowedLimit = Array.from(limitSelect.options).some(
+      (option) => !option.disabled && option.value === limitSelect.value
+    );
+    if (validate && (!allowedLimit || !Number.isInteger(limit) || limit < 1 || limit > 500)) {
+      if (reportValidity) {
+        limitSelect.setCustomValidity(i18n.getMessage('search_invalidLimit'));
+        limitSelect.reportValidity();
+      }
       return null;
     }
     const filterQuery = filterInput.value.trim();
@@ -107,7 +136,7 @@ export function initSearchForm(initialVersion) {
       .split(',')
       .map((field) => field.trim())
       .filter(Boolean);
-    const sortFields = sorting.getRules();
+    const sortFields = sorting.getRules({ validate, reportValidity });
     if (!sortFields) return null;
     return {
       query,
@@ -125,7 +154,6 @@ export function initSearchForm(initialVersion) {
     getVersion,
     getSearchOptions,
     updateControls,
-    resetIndexes,
     populateIndexes,
   };
 }

@@ -1,7 +1,7 @@
 /**
  * @returns {{ origin: string, anchorTabId: string, siteId: string, version: import('../../../api/types.js').ModelVersion }}
  */
-export function getCurrentState() {
+export function getSearchContext() {
   const params = new URLSearchParams(window.location.search);
   return {
     origin: params.get('origin') ?? '',

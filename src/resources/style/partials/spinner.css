@@ -1,4 +1,5 @@
-#spinner.bar {
+#spinner.bar,
+.spinner.bar {
   width: 100%;
   height: var(--spacing-xs);
   background-color: var(--bg-color-dark);

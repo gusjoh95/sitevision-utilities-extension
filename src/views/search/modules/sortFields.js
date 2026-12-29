@@ -2,12 +2,13 @@ import { dom, i18n } from '../../../api/index.js';
 
 /**
  * Initializes sortable search-field rows and exposes their validated values.
+ * @param {{ onDraftChange: () => void, onCommit: () => Promise<void>, onTextCommit: () => Promise<void> }} callbacks
  * @returns {{
  *   fieldset: HTMLFieldSetElement,
- *   getRules: () => Array<{ name: string, desc: boolean }> | null
+ *   getRules: (options?: { validate?: boolean, reportValidity?: boolean }) => Array<{ name: string, desc: boolean }> | null
  * }}
  */
-export function initSortFields() {
+export function initSortFields({ onDraftChange, onCommit, onTextCommit }) {
   /** @type {HTMLFieldSetElement} */
   const fieldset = dom.getRequiredElement('#search-sort');
   const list = dom.getRequiredElement('#search-sort-rows');
@@ -29,41 +30,44 @@ export function initSortFields() {
       throw new Error('Invalid search sort row template.');
     }
 
-    for (const element of fragment.querySelectorAll('[data-i18n]')) {
-      element.textContent = i18n.getMessage(element.getAttribute('data-i18n') ?? '');
-    }
-    for (const element of fragment.querySelectorAll('[data-i18n-aria-label]')) {
-      element.setAttribute(
-        'aria-label',
-        i18n.getMessage(element.getAttribute('data-i18n-aria-label') ?? '')
-      );
-    }
+    i18n.localizeElements(fragment);
 
     field.addEventListener('input', () => field.setCustomValidity(''));
-    direction.addEventListener('click', () => {
+    field.addEventListener('input', onDraftChange);
+    field.addEventListener('change', onTextCommit);
+    direction.addEventListener('click', async () => {
       const descending = direction.getAttribute('aria-pressed') === 'true';
       direction.setAttribute('aria-pressed', String(!descending));
+      onDraftChange();
+      await onCommit();
     });
-    removeButton.addEventListener('click', () => {
+    removeButton.addEventListener('click', async () => {
       rows.delete(row);
       row.remove();
       addButton.focus();
+      onDraftChange();
+      await onCommit();
     });
 
     rows.set(row, { field, direction });
     list.append(fragment);
     field.focus();
+    onDraftChange();
   });
 
-  function getRules() {
+  /** @param {{ validate?: boolean, reportValidity?: boolean }} [options] */
+  function getRules({ validate = true, reportValidity = true } = {}) {
     const rules = [];
     for (const { field, direction } of rows.values()) {
       const name = field.value.trim();
-      if (!name) {
-        field.setCustomValidity(i18n.getMessage('search_sortFieldRequired'));
-        field.reportValidity();
+      if (!name && validate) {
+        if (reportValidity) {
+          field.setCustomValidity(i18n.getMessage('search_sortFieldRequired'));
+          field.reportValidity();
+        }
         return null;
       }
+      if (!name) continue;
       rules.push({ name, desc: direction.getAttribute('aria-pressed') === 'true' });
     }
     return rules;

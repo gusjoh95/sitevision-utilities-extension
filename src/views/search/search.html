@@ -10,71 +10,157 @@
   </head>
 
   <body>
-    <h1 data-i18n="search_title"></h1>
-    <div id="error" role="alert"></div>
-    <form id="search-form">
-      <fieldset>
-        <legend data-i18n="common_version"></legend>
-        <label>
-          <input type="radio" name="version" value="1" checked disabled />
-          <span data-i18n="common_online"></span>
-        </label>
-        <label>
-          <input type="radio" name="version" value="0" disabled />
-          <span data-i18n="common_offline"></span>
-        </label>
-      </fieldset>
-      <label for="search-index">
-        <span data-i18n="search_index"></span>
-        <select id="search-index" disabled></select>
-      </label>
-      <label for="search-query">
-        <span data-i18n="search_query"></span>
-        <textarea id="search-query" rows="4" spellcheck="false" required>*:*</textarea>
-      </label>
-      <label class="search-text-field" for="search-filter">
-        <span data-i18n="search_filterQuery"></span>
-        <input id="search-filter" type="text" placeholder="+svtype:page" spellcheck="false" />
-      </label>
-      <label
-        class="search-text-field"
-        for="search-fields"
-        data-tooltip="Comma-separated index fields. Leave empty to use the API defaults."
-        data-i18n-tooltip="search_fieldsHelp"
-      >
-        <span data-i18n="search_fields"></span>
-        <input
-          id="search-fields"
-          type="text"
-          value="id, name, title, URI, svtype, lastModified"
-          spellcheck="false"
-          aria-describedby="search-fields-help"
-        />
-        <span id="search-fields-help" class="sr-only" data-i18n="search_fieldsHelp">
-          Comma-separated index fields. Leave empty to use the API defaults.
-        </span>
-      </label>
-      <label for="search-limit">
-        <span data-i18n="search_limit"></span>
-        <select id="search-limit">
-          <option value="10">10</option>
-          <option value="25" selected>25</option>
-          <option value="50">50</option>
-          <option value="100">100</option>
-          <option value="500">500 (max)</option>
-        </select>
-      </label>
-      <fieldset id="search-sort" aria-describedby="search-sort-help" disabled>
-        <legend data-i18n="search_sort"></legend>
-        <p id="search-sort-help" data-i18n="search_sortHelp"></p>
-        <ol id="search-sort-rows"></ol>
-        <button id="search-add-sort" type="button" data-i18n="search_addSort"></button>
-      </fieldset>
-      <button id="search-submit" type="submit" data-i18n="search_submit" disabled></button>
-    </form>
+    <main>
+      <header id="header-wrapper">
+        <h1 data-i18n="search_title"></h1>
+      </header>
+      <div id="error" role="alert"></div>
+      <div class="request-address">
+        <a
+          id="search-request-url"
+          class="single-line single-line--ltr"
+          aria-label="Search request URL"
+          data-i18n-aria-label="search_requestAddress"
+          target="_blank"
+          rel="noopener noreferrer"
+          hidden
+        ></a>
+      </div>
+      <div class="search-workspace">
+        <div id="search-form-wrapper">
+          <h2 data-i18n="search_targetHeading"></h2>
+          <fieldset>
+            <legend data-i18n="common_version"></legend>
+            <label>
+              <input type="radio" name="version" value="1" checked disabled />
+              <span data-i18n="common_online"></span>
+            </label>
+            <label>
+              <input type="radio" name="version" value="0" disabled />
+              <span data-i18n="common_offline"></span>
+            </label>
+          </fieldset>
+          <div>
+            <label for="search-index">
+              <span data-i18n="search_index"></span>
+              <select id="search-index" disabled></select>
+            </label>
+            <div id="search-index-spinner" class="spinner bar hidden"></div>
+            <p id="search-index-status" role="status" aria-live="polite"></p>
+          </div>
+          <form id="search-form" aria-labelledby="search-query-heading" novalidate>
+            <h2 id="search-query-heading" data-i18n="search_queryHeading"></h2>
+            <label
+              for="search-query"
+              data-tooltip="Search the selected index using Solr syntax. *:* matches all indexed content."
+              data-i18n-tooltip="search_queryHelp"
+            >
+              <span data-i18n="search_query"></span>
+              <textarea
+                id="search-query"
+                rows="1"
+                spellcheck="false"
+                required
+                aria-describedby="search-query-help"
+              ></textarea>
+              <span id="search-query-help" class="sr-only" data-i18n="search_queryHelp">
+                Search the selected index using Solr syntax. *:* matches all indexed content.
+              </span>
+            </label>
+            <label
+              for="search-filter"
+              data-tooltip="An additional Solr filter that narrows matching results, e.g. +svtype:page."
+              data-i18n-tooltip="search_filterQueryHelp"
+            >
+              <span data-i18n="search_filterQuery"></span>
+              <textarea
+                id="search-filter"
+                rows="1"
+                placeholder="+svtype:page"
+                spellcheck="false"
+                aria-describedby="search-filter-help"
+              ></textarea>
+              <span id="search-filter-help" class="sr-only" data-i18n="search_filterQueryHelp">
+                An additional Solr filter that narrows matching results, e.g. +svtype:page.
+              </span>
+            </label>
+            <label
+              for="search-fields"
+              data-tooltip="Comma-separated fields to include in each result. Leave blank for the API defaults."
+              data-i18n-tooltip="search_fieldsHelp"
+            >
+              <span data-i18n="search_fields"></span>
+              <textarea
+                id="search-fields"
+                rows="1"
+                spellcheck="false"
+                aria-describedby="search-fields-help"
+              ></textarea>
+              <span id="search-fields-help" class="sr-only" data-i18n="search_fieldsHelp">
+                Comma-separated fields to include in each result. Leave blank for the API defaults.
+              </span>
+            </label>
+            <fieldset
+              id="search-sort"
+              aria-labelledby="search-sort-label"
+              aria-describedby="search-sort-help"
+              disabled
+            >
+              <legend
+                data-tooltip="The first field sorts the results. Later fields break ties."
+                data-i18n-tooltip="search_sortHelp"
+              >
+                <span id="search-sort-label" data-i18n="search_sort"></span>
+                <span id="search-sort-help" class="sr-only" data-i18n="search_sortHelp">
+                  The first field sorts the results. Later fields break ties.
+                </span>
+              </legend>
+              <ol id="search-sort-rows"></ol>
+              <button id="search-add-sort" type="button" class="button--link">
+                <span class="icon icon--plus" aria-hidden="true"></span>
+                <span data-i18n="search_addSort">Add sort field</span>
+              </button>
+            </fieldset>
+            <button id="search-submit" type="submit" data-i18n="search_submit" disabled></button>
+          </form>
+        </div>
+        <section id="search-results-wrapper" aria-labelledby="search-results-heading">
+          <h2 id="search-results-heading" data-i18n="search_resultsHeading"></h2>
+          <div class="flex-row search-results-controls">
+            <label for="search-limit">
+              <span data-i18n="search_limit"></span>
+              <select id="search-limit" form="search-form">
+                <option value="10">10</option>
+                <option value="25" selected>25</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+                <option value="500">500 (max)</option>
+              </select>
+            </label>
+            <button
+              id="search-copy-results"
+              type="button"
+              data-tooltip
+              aria-label="Copy JSON"
+              data-i18n-aria-label="search_copyResults"
+              disabled
+            >
+              <span class="icon icon--copy" aria-hidden="true"></span>
+            </button>
+          </div>
+          <p id="search-copy-error" role="alert"></p>
+          <p id="search-result-status" role="status" aria-live="polite" hidden>
+            <span id="search-result-badge" class="badge"></span>
+            <span id="search-status"></span>
+          </p>
+          <div id="spinner" class="bar hidden"></div>
+          <pre id="search-results"></pre>
+        </section>
+      </div>
+    </main>
     <template id="search-sort-row">
       <li>
-        <div class="search-sort-row">
+        <div class="flex-row button-collection search-sort-row">
           <label>
             <span class="sr-only" data-i18n="search_sortField"></span>
             <input
@@ -103,15 +189,11 @@
             data-i18n-aria-label="search_removeSort"
             data-tooltip
           >
-            <span aria-hidden="true">&times;</span>
+            <span class="icon icon--x" aria-hidden="true"></span>
           </button>
         </div>
       </li>
     </template>
-    <div id="spinner" class="bar hidden"></div>
-    <div id="search-status" role="status"></div>
-    <pre id="search-results"></pre>
-
     <script type="module" src="search.js"></script>
   </body>
 </html>

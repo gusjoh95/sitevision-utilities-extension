@@ -1,0 +1,26 @@
+.request-address {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+
+  /* The container clips overflow, so draw the focus ring inside the full-width control. */
+  & :focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+.single-line {
+  display: block;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.single-line--ltr {
+  direction: ltr;
+}
+
+.single-line--rtl {
+  direction: rtl;
+}

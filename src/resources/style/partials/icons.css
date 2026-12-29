@@ -43,6 +43,10 @@
   --icon-source: url('../../icons/bootstrap/globe2.svg');
 }
 
+.icon--plus {
+  --icon-source: url('../../icons/bootstrap/plus.svg');
+}
+
 .icon--search {
   --icon-source: url('../../icons/bootstrap/search.svg');
 }
@@ -57,4 +61,8 @@
 
 .icon--text-wrap {
   --icon-source: url('../../icons/bootstrap/text-wrap.svg');
+}
+
+.icon--x {
+  --icon-source: url('../../icons/bootstrap/x.svg');
 }

@@ -52,22 +52,19 @@ export function getMessage(messageName, substitutions = []) {
 }
 
 /**
- * Applies localized text and supported localized attributes to a document.
+ * Applies localized text and supported localized attributes to descendants of a root.
  * Localizes `data-i18n`, `data-i18n-aria-label`, `data-i18n-placeholder`, `data-i18n-title`,
  * and `data-i18n-tooltip` attributes.
- * @param {Document} [root=document] - Document containing elements marked for localization.
+ * @param {ParentNode} root - Root containing elements marked for localization.
  * @returns {void}
  */
-export function localizeDocument(root = document) {
-  root.documentElement.lang = activeLocale;
-  /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-i18n]')).forEach(
-    (element) => {
-      const messageName = element.dataset.i18n;
-      if (messageName) {
-        element.textContent = getMessage(messageName);
-      }
+export function localizeElements(root) {
+  root.querySelectorAll('[data-i18n]').forEach((element) => {
+    const messageName = element.getAttribute('data-i18n');
+    if (messageName) {
+      element.textContent = getMessage(messageName);
     }
-  );
+  });
 
   const attributes = [
     ['data-i18n-aria-label', 'aria-label'],
@@ -84,4 +81,14 @@ export function localizeDocument(root = document) {
       }
     });
   }
+}
+
+/**
+ * Sets the document language and localizes its marked elements.
+ * @param {Document} [root=document]
+ * @returns {void}
+ */
+export function localizeDocument(root = document) {
+  root.documentElement.lang = activeLocale;
+  localizeElements(root);
 }

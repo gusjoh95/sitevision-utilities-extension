@@ -193,8 +193,18 @@ export async function fetchNodeNodes(
  * @param {SearchOptions & { modelVersion: ModelVersion }} options
  * @returns {Promise<unknown>}
  */
-export async function searchIndex(
-  tabId,
+export async function searchIndex(tabId, origin, indexId, options) {
+  return fetchJson(tabId, getSearchIndexUrl(origin, indexId, options));
+}
+
+/**
+ * Builds the URL for a search index query.
+ * @param {string} origin
+ * @param {string} indexId
+ * @param {SearchOptions & { modelVersion: ModelVersion }} options
+ * @returns {URL}
+ */
+export function getSearchIndexUrl(
   origin,
   indexId,
   { modelVersion, query, filterQuery, limit, fields, sortFields }
@@ -202,5 +212,5 @@ export async function searchIndex(
   const url = new URL(`/rest-api/1/${modelVersion}/${encodeURIComponent(indexId)}/search`, origin);
   url.searchParams.set('format', 'json');
   url.searchParams.set('json', JSON.stringify({ query, filterQuery, limit, fields, sortFields }));
-  return fetchJson(tabId, url);
+  return url;
 }

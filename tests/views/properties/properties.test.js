@@ -17,6 +17,12 @@ const anchorTab = { id: 42, url: 'https://example.test/page' };
 
 function createHarness(t, { highlight = false } = {}) {
   const state = { beforeResponse: undefined };
+  const versionRadios = [
+    new FakeElement('input', { value: '1', name: 'version' }),
+    new FakeElement('input', { value: '0', name: 'version' }),
+  ];
+  const versionSelector = new FakeElement('fieldset');
+  versionSelector.selectors['input[name="version"]'] = versionRadios;
   const env = createEnvironment(t, {
     url: viewUrl('views/properties/properties.html', {
       origin: 'https://example.test',
@@ -25,6 +31,7 @@ function createHarness(t, { highlight = false } = {}) {
       anchorTabId: 42,
     }),
     settings: { useSyntaxHighlighting: highlight },
+    elements: { '#model-version-selector': versionSelector },
     respond: async ({ url }) => {
       await state.beforeResponse?.(url);
       return { path: url.pathname };
@@ -39,6 +46,7 @@ function createHarness(t, { highlight = false } = {}) {
     env,
     state,
     $,
+    versionRadios,
     pre: $('.json-holder pre'),
     get paths() {
       return env.requests.map((request) => request.url.pathname);
@@ -66,27 +74,36 @@ test('properties navigation retains its target and restores version and controls
   const { $ } = h;
   await importFresh('views/properties/properties.js');
   await waitFor(h.showsPath('/1/1/19.abc/properties'), 'the online properties');
+  const [onlineVersion, offlineVersion] = h.versionRadios;
+  assert.equal(onlineVersion.checked, true);
+  assert.equal(offlineVersion.checked, false);
   assert.equal(h.env.document.title, 'https://example.test/rest-api/1/1/19.abc/properties');
+  assert.equal($('#request-url').href, h.env.document.title);
 
   h.env.setTab({ id: 43, url: 'https://other.test/page' });
   assert.equal($('#back').disabled, true);
   assert.equal($('#forward').disabled, true);
-  await $('#version-toggle').emit('click');
+  offlineVersion.checked = true;
+  await offlineVersion.emit('change');
   assert.equal(h.search.get('version'), '0');
   assert.match($('.json-holder pre').textContent, /\/1\/0\/19\.abc\/properties/);
-  assert.equal($('#version-toggle').getAttribute('aria-pressed'), 'false');
+  assert.equal(onlineVersion.checked, false);
+  assert.equal(offlineVersion.checked, true);
+  assert.equal($('#request-url').href, 'https://example.test/rest-api/1/0/19.abc/properties');
   assert.equal($('#back').disabled, false);
 
   void $('#back').emit('click');
   await waitFor(h.showsPath('/1/1/19.abc/properties'), 'the online properties after Back');
   assert.equal(h.search.get('version'), '1');
-  assert.equal($('#version-toggle').getAttribute('aria-pressed'), 'true');
+  assert.equal(onlineVersion.checked, true);
+  assert.equal(offlineVersion.checked, false);
   assert.equal($('#forward').disabled, false);
 
   void $('#forward').emit('click');
   await waitFor(h.showsPath('/1/0/19.abc/properties'), 'the offline properties after Forward');
   assert.equal(h.search.get('version'), '0');
-  assert.equal($('#version-toggle').getAttribute('aria-pressed'), 'false');
+  assert.equal(onlineVersion.checked, false);
+  assert.equal(offlineVersion.checked, true);
   assert.deepEqual(h.paths, [
     '/rest-api/1/1/19.abc/properties',
     '/rest-api/1/0/19.abc/properties',
@@ -176,10 +193,13 @@ test('a later navigation remains visible when an earlier request finishes last',
     }
   };
 
-  const first = $('#version-toggle').emit('click');
+  const [onlineVersion, offlineVersion] = h.versionRadios;
+  offlineVersion.checked = true;
+  const first = offlineVersion.emit('change');
   try {
     await startedBefore(started.promise, first);
-    await $('#version-toggle').emit('click');
+    onlineVersion.checked = true;
+    await onlineVersion.emit('change');
   } finally {
     released.resolve();
     await first;

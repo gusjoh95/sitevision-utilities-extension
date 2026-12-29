@@ -15,8 +15,24 @@
     <div id="header-wrapper" class="properties-header">
       <h1 id="properties-title" data-i18n="properties_properties"></h1>
       <div class="request-address">
-        <a id="request-url" target="_blank" rel="noopener noreferrer"></a>
+        <a
+          id="request-url"
+          class="single-line single-line--rtl"
+          target="_blank"
+          rel="noopener noreferrer"
+        ></a>
       </div>
+      <fieldset id="model-version-selector">
+        <legend data-i18n="common_version"></legend>
+        <label>
+          <input type="radio" name="version" value="1" />
+          <span data-i18n="common_online"></span>
+        </label>
+        <label>
+          <input type="radio" name="version" value="0" />
+          <span data-i18n="common_offline"></span>
+        </label>
+      </fieldset>
       <fieldset
         id="endpoint-selector"
         aria-label="REST endpoint"
@@ -64,17 +80,6 @@
           data-i18n-aria-label="properties_toggleWordWrap"
         >
           <span class="icon icon--text-wrap" aria-hidden="true"></span>
-        </button>
-
-        <button
-          data-tooltip
-          type="button"
-          id="version-toggle"
-          aria-pressed="true"
-          aria-label="Online version"
-          data-i18n-aria-label="properties_onlineVersion"
-        >
-          <span class="icon icon--globe2" aria-hidden="true"></span>
         </button>
       </div>
     </div>

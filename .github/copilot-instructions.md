@@ -30,6 +30,8 @@
 
 For Sitevision API references and platform-specific context, consult [sitevision-development.md](../docs/sitevision-development.md).
 
+- For Standard Index search fields, consult [Sitevision's Standard Index reference](https://developer.sitevision.se/docs/search/standard-index). Index fields can differ from node properties, such as `modified` versus `lastModified`; custom indexes can have different fields.
+
 ## Edit mode and reindexing
 
 - Edit mode is detected from the tab URL path with `pathname.startsWith('/edit')`; do not infer it from whether a node ID was resolved.

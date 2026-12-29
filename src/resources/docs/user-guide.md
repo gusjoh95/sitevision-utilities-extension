@@ -31,11 +31,15 @@ The search follows up to five same-origin meta-refresh redirects, stopping earli
 
 **Experimental:** This feature is still being developed, particularly its presentation of search results.
 
-**REST Search Console** lets you query a searchable index on the current site using Solr syntax. The default query `*:*` is a starting point for matching all documents. You can also add a filter, choose which fields to return, set a limit, and sort the results. The first sort field takes priority; later fields break ties.
+**REST Search Console** lets you query a searchable index on the current site using Solr syntax. The default query `*:*` is a starting point for matching all documents. You can also add a filter, choose which fields to return, set a limit under **Results**, and sort the results. The first sort field takes priority; later fields break ties.
 
 The model version defaults to Offline in edit mode and Online otherwise. This setting selects the REST API model version, not necessarily an index with the same name. Changing versions reloads the indexes and keeps the selected index if it is still available; otherwise, the index named `Online` is selected when present.
 
-Use **Search** or press Ctrl/Command+Enter in the query field to run the query. Results are shown as raw JSON; the summary counts returned hits, not all matches. If the limit is reached, more hits may exist. If a search is denied, check your Sitevision session, access, and REST API settings.
+The **Search request URL** below the title updates as you change the index, query, filter, returned fields, limit, or sort order. It is hidden while indexes are loading or unavailable. Open it to inspect the GET request that Search will send.
+
+Use **Search** or press Ctrl/Command+Enter in the search term field to run the first query or refresh it manually. After a successful search, changing the model version, index, limit, or sort direction updates the results automatically. Text changes are applied when you leave the field; removing a sort field also updates the results. An automatic update uses the values from when the change was applied, while **Search** uses the current values of all fields, including the field you are editing. Unchanged values do not trigger another search.
+
+Incomplete or invalid input does not trigger a search. Previous results remain visible; a badge shows whether they are current, out of date, or being refreshed. If the first search is still running, later edits are marked as unsent. Results are shown as raw JSON; use **Copy JSON** to copy them to the clipboard. The summary counts returned hits, not all matches. If the limit is reached, more hits may exist. If a search is denied, check your Sitevision session, access, and REST API settings.
 
 ### Reindex node tree
 

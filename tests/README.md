@@ -1,14 +1,17 @@
 # Tests
 
-Run the suite with `npm test` (`node --test`). A single file can be run with `node --test tests/path/to/file.test.js`.
+Run the Node.js suite with `npm test` (`node --test`). A single file can be run with `node --test tests/path/to/file.test.js`.
 
-The tests import the real modules from `src/` and replace the browser, DOM and network with doubles. Documentation view tests register only IDs found in the real HTML, so a missing required element fails the test. Outside `src/api`, import shared API code through `src/api/index.js`, as the source does.
+The Node.js tests import the real modules from `src/` and replace the browser, DOM and network with doubles. Documentation view tests register only IDs found in the real HTML, so a missing required element fails the test. Outside `src/api`, import shared API code through `src/api/index.js`, as the source does.
+
+Run the separate browser suite with `npm run test:browser`; install its browsers first with `npx playwright install chromium firefox`. These tests use files named `*.browser.js` so they are not included in `npm test`. The search view runs in Chromium and Firefox with simulated extension APIs. Installed Chromium extension tests use real extension APIs and a local fixture for search, popup-to-Properties, Properties history, and reindex preview. The popup is opened as an extension page rather than as the browser's action popup. The fixture rejects non-GET requests, honours the requested node types and properties for child-node lists, and the tests do not connect to a real Sitevision installation. An installed Firefox extension is not tested.
 
 ## Layout
 
 - `api/`: tests for the shared modules in `src/api/` (REST client, edit mode, JSON renderer, options).
 - `views/<view>/`: tests for one view in `src/views/`, driven through its modules.
 - `integration/`: tests that span several modules, such as popup startup, target-tab boundaries, option migration, localization and release packaging.
+- `browser/`: separately executed browser tests.
 - `helpers/`: the shared test infrastructure described below. It contains no tests.
 
 ## Test names

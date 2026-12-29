@@ -2,6 +2,7 @@
 @import url('./partials/spinner.css');
 @import url('./partials/tooltip.css');
 @import url('./partials/helpers.css');
+@import url('./partials/request-address.css');
 @import url('./partials/status.css');
 @import url('./partials/log.css');
 
@@ -252,6 +253,22 @@ label {
   }
 }
 
+label:has(> :required) > span:not(.sr-only) {
+  display: inline-flex;
+  align-items: baseline;
+
+  &::before {
+    content: '*';
+    content: '*' / '';
+    order: 1;
+    margin-inline-start: 2px;
+  }
+
+  &::after {
+    order: 2;
+  }
+}
+
 input[type='checkbox'],
 input[type='radio'] {
   padding: 0;
@@ -344,6 +361,24 @@ button[aria-pressed='true']:active:not(:disabled) {
   background-color: var(--fg-color);
   color: var(--bg-color);
   border-color: var(--fg-color);
+}
+
+button.button--link,
+button.button--link:active:not(:disabled) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--fg-color);
+  font-weight: inherit;
+  text-decoration: underline;
+
+  & > :not(.icon) {
+    text-decoration: underline;
+  }
 }
 
 .button-collection {

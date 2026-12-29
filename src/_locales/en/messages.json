@@ -52,8 +52,26 @@
   "search_title": {
     "message": "REST Search Console"
   },
+  "search_requestAddress": {
+    "message": "Search request URL"
+  },
+  "search_targetHeading": {
+    "message": "Search target"
+  },
+  "search_queryHeading": {
+    "message": "Search query"
+  },
+  "search_resultsHeading": {
+    "message": "Results"
+  },
+  "search_copyResults": {
+    "message": "Copy JSON"
+  },
   "search_query": {
-    "message": "Query"
+    "message": "Search term"
+  },
+  "search_queryHelp": {
+    "message": "Search the selected index using Solr syntax. *:* matches all indexed content."
   },
   "search_index": {
     "message": "Index"
@@ -67,17 +85,29 @@
   "search_loadingIndexes": {
     "message": "Loading indexes..."
   },
-  "search_searching": {
-    "message": "Searching..."
+  "search_badgeCurrent": {
+    "message": "CURRENT"
+  },
+  "search_badgeStale": {
+    "message": "OUT OF DATE"
+  },
+  "search_badgeSearching": {
+    "message": "SEARCHING"
+  },
+  "search_badgeUnsent": {
+    "message": "UNSENT"
   },
   "search_filterQuery": {
-    "message": "Filter query (optional)"
+    "message": "Filter query"
+  },
+  "search_filterQueryHelp": {
+    "message": "An additional Solr filter that narrows matching results, e.g. +svtype:page."
   },
   "search_fields": {
     "message": "Fields"
   },
   "search_fieldsHelp": {
-    "message": "Comma-separated index fields. Leave empty to use the API defaults."
+    "message": "Comma-separated fields to include in each result. Leave blank for the API defaults."
   },
   "search_limit": {
     "message": "Limit"
@@ -116,7 +146,7 @@
     "message": "Showing $1 hits - $2 ms. Limit reached; more hits may exist."
   },
   "search_queryRequired": {
-    "message": "Enter a search query."
+    "message": "Enter a search term."
   },
   "search_missingContext": {
     "message": "Site context or target tab is missing. Open the console from a Sitevision page with a site ID."
