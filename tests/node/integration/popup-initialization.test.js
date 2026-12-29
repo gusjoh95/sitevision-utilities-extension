@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createEnvironment } from '../helpers/environment.js';
+import { createEnvironment, fakeResponse } from '../helpers/environment.js';
 import { getMessageText, importFresh, tagged } from '../helpers/support.js';
 
 const test = tagged('popup');
@@ -127,4 +127,137 @@ test('popup initialization errors follow the selected language', async (t) => {
       'Parameter access failed',
     ])
   );
+});
+
+for (const { name, tab, messageKey } of [
+  { name: 'without a URL', tab: { id: 42 }, messageKey: 'popup_unableToAccessActiveTabUrl' },
+  {
+    name: 'without a tab ID',
+    tab: { url: 'https://example.test/page' },
+    messageKey: 'popup_missingTabId',
+  },
+  {
+    name: 'on a non-HTTP page',
+    tab: { id: 42, url: 'chrome://extensions/' },
+    messageKey: 'popup_activeTabHttpRequired',
+  },
+]) {
+  test(`the popup rejects an invocation tab ${name} but keeps docs and options usable`, async (t) => {
+    const env = createEnvironment(t, { tab, elementDefaults: { disabled: true } });
+
+    await importFresh('views/popup/popup.js');
+
+    assert.equal(
+      env.$('#error').textContent,
+      env.message('common_errorPrefix', env.message(messageKey))
+    );
+    assert.equal(env.executions.length, 0);
+    assert.equal(env.$(getProperties).disabled, true);
+    assert.ok(env.$('#open-docs').hasListener('click'));
+    assert.ok(env.$('#open-options').hasListener('click'));
+  });
+}
+
+class ScriptDOMParser {
+  parseFromString(html) {
+    const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+    return {
+      querySelectorAll: (selector) =>
+        selector === 'script'
+          ? scripts.map(([, textContent]) => ({ textContent, getAttribute: () => null }))
+          : [],
+    };
+  }
+}
+
+function createNonSitevisionHarness(t) {
+  return createEnvironment(t, {
+    tab: { id: 42, url: 'https://example.test/page' },
+    elementDefaults: { disabled: true },
+    globals: { DOMParser: ScriptDOMParser },
+    respond: ({ url }) =>
+      url.href === 'https://example.test/'
+        ? fakeResponse('<html><script>var sv = {};</script></html>')
+        : undefined,
+  });
+}
+
+test('the popup checks the start page once and caches a rejected site', async (t) => {
+  const env = createNonSitevisionHarness(t);
+
+  await importFresh('views/popup/popup.js');
+
+  const expected = env.message('common_errorPrefix', env.message('popup_activeTabNotSitevision'));
+  assert.equal(env.$('#error').textContent, expected);
+  assert.deepEqual(
+    env.requests.map((request) => request.url.href),
+    ['https://example.test/']
+  );
+  assert.deepEqual(await browser.storage.session.get(null), { 'https://example.test': false });
+
+  env.$('#error').textContent = '';
+  await importFresh('views/popup/popup.js');
+
+  assert.equal(env.$('#error').textContent, expected);
+  assert.equal(env.requests.length, 1);
+});
+
+test('the popup records a site with a page context as Sitevision without fetching', async (t) => {
+  const env = createHarness(t);
+
+  await importFresh('views/popup/popup.js');
+
+  assert.equal(env.$('#error').textContent, '');
+  assert.deepEqual(env.requests, []);
+  assert.deepEqual(await browser.storage.session.get(null), { 'https://example.test': true });
+});
+
+function createReloadHarness(t, browserName) {
+  const tabListeners = [];
+  const env = createEnvironment(t, {
+    tab: { id: 42, url: 'https://example.test/page' },
+    window: { sv: { PageContext: { pageId: '19.abc', siteId: '2.abc' } } },
+    browser: {
+      runtime: { getBrowserInfo: async () => ({ name: browserName }) },
+      tabs: { onUpdated: { addListener: (listener) => tabListeners.push(listener) } },
+    },
+  });
+  let closed = false;
+  env.window.close = () => {
+    closed = true;
+  };
+  return {
+    env,
+    tabListeners,
+    isClosed: () => closed,
+    reload: (tabId = 42, status = 'complete') =>
+      Promise.all(tabListeners.map((listener) => listener(tabId, { status }))),
+  };
+}
+
+test('reloading the invocation tab rebuilds the popup in Chromium', async (t) => {
+  const h = createReloadHarness(t, 'Chrome');
+  await importFresh('views/popup/popup.js');
+  const executionsAfterInit = h.env.executions.length;
+
+  await h.reload(7);
+  await h.reload(42, 'loading');
+  assert.equal(h.env.executions.length, executionsAfterInit);
+
+  await h.reload();
+
+  assert.equal(h.isClosed(), false);
+  assert.ok(h.env.executions.length > executionsAfterInit);
+  assert.equal(h.tabListeners.length, 1);
+});
+
+test('reloading the invocation tab closes the popup in Firefox', async (t) => {
+  const h = createReloadHarness(t, 'Firefox');
+  await importFresh('views/popup/popup.js');
+  const executionsAfterInit = h.env.executions.length;
+
+  await h.reload();
+
+  assert.equal(h.isClosed(), true);
+  assert.equal(h.env.executions.length, executionsAfterInit);
 });

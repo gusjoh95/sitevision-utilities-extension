@@ -5,6 +5,11 @@ import { importFresh, tagged } from '../../helpers/support.js';
 
 const test = tagged('find-login');
 
+const FIND_LOGIN_VIEW = viewUrl('views/find-login/find-login.html', {
+  origin: 'https://example.test',
+  anchorTabId: 42,
+});
+
 class TestDOMParser {
   parseFromString(html) {
     return {
@@ -171,10 +176,7 @@ for (const { name, responses, expected } of [
   test(`notifies when ${name} in an unfocused view`, async (t) => {
     const { env } = createHarness(t, responses, {
       localSettings: { notifyOnCompletion: true },
-      url: viewUrl('views/find-login/find-login.html', {
-        origin: 'https://example.test',
-        anchorTabId: 42,
-      }),
+      url: FIND_LOGIN_VIEW,
     });
     env.document.hasFocus = () => false;
     env.permissions.notificationGranted = true;
@@ -190,10 +192,7 @@ test('notifies when login discovery cannot access its target', async (t) => {
     {},
     {
       localSettings: { notifyOnCompletion: true },
-      url: viewUrl('views/find-login/find-login.html', {
-        origin: 'https://example.test',
-        anchorTabId: 42,
-      }),
+      url: FIND_LOGIN_VIEW,
     }
   );
   env.document.hasFocus = () => false;
@@ -202,4 +201,63 @@ test('notifies when login discovery cannot access its target', async (t) => {
   await importFresh('views/find-login/find-login.js');
   assert.equal(env.createdNotifications.length, 1);
   assert.equal(env.createdNotifications[0].message, env.message('notification_findLoginError'));
+});
+
+async function openFindLoginView(t, environment = {}) {
+  const harness = createHarness(t, {}, { url: FIND_LOGIN_VIEW, ...environment });
+  await importFresh('views/find-login/find-login.js');
+  return harness;
+}
+
+test('the summary link opens its target URL in a new tab', async (t) => {
+  const { env, $ } = await openFindLoginView(t);
+  const link = $('#summary-link');
+  link.dataset.url = 'https://example.test/login';
+
+  const event = await link.emit('click');
+
+  assert.equal(event.defaultPrevented, true);
+  assert.deepEqual(env.createdTabs, [{ url: 'https://example.test/login' }]);
+});
+
+test('the summary link does nothing without a target URL', async (t) => {
+  const { env, $ } = await openFindLoginView(t);
+  const link = $('#summary-link');
+  delete link.dataset.url;
+
+  const event = await link.emit('click');
+
+  assert.equal(event.defaultPrevented, true);
+  assert.deepEqual(env.createdTabs, []);
+});
+
+test('the summary link shows an error when the tab cannot be opened', async (t) => {
+  const { env, $ } = await openFindLoginView(t, {
+    browser: {
+      tabs: {
+        create: async () => {
+          throw new Error('Tabs unavailable');
+        },
+      },
+    },
+  });
+  const link = $('#summary-link');
+  link.dataset.url = 'https://example.test/login';
+
+  await link.emit('click');
+
+  assert.equal($('#error').textContent, env.message('common_errorPrefix', 'Tabs unavailable'));
+});
+
+test('login discovery shows an error and sends no requests when the target is gone', async (t) => {
+  const { env, $ } = createHarness(t, {}, { url: FIND_LOGIN_VIEW });
+  env.closeTab(42);
+
+  await importFresh('views/find-login/find-login.js');
+
+  assert.equal(
+    $('#error').textContent,
+    env.message('common_errorPrefix', env.message('common_targetClosed'))
+  );
+  assert.deepEqual(env.requests, []);
 });
