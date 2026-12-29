@@ -14,7 +14,7 @@ test('search uses lowercase Standard Index fields by default', async (t) => {
   assert.ok(initialOptions.fields.every((field) => field === field.toLowerCase()));
 });
 
-test('search console loads searchable indexes and sends queries through the target tab', async (t) => {
+test('REST Search loads searchable indexes and sends queries through the target tab', async (t) => {
   const h = await createSearchHarness(t);
   await h.start();
   assert.equal(h.resultStatus.hidden, true);

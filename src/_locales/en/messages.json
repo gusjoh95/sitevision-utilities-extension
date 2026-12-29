@@ -47,10 +47,10 @@
     "message": "Preview failed."
   },
   "search_open": {
-    "message": "Open REST Search Console"
+    "message": "Open REST Search"
   },
   "search_title": {
-    "message": "REST Search Console"
+    "message": "REST Search"
   },
   "search_requestAddress": {
     "message": "Search request URL"
@@ -149,7 +149,7 @@
     "message": "Enter a search term."
   },
   "search_missingContext": {
-    "message": "Site context or target tab is missing. Open the console from a Sitevision page with a site ID."
+    "message": "Site context or target tab is missing. Open REST Search from a Sitevision page with a site ID."
   },
   "common_invalidViewContext": {
     "message": "The site address or target tab is missing or invalid. Open this window from the extension."

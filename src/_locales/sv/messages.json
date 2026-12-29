@@ -47,10 +47,10 @@
     "message": "Förhandsvisningen misslyckades."
   },
   "search_open": {
-    "message": "Öppna REST Search Console"
+    "message": "Öppna REST-sökning"
   },
   "search_title": {
-    "message": "REST Search Console"
+    "message": "REST-sökning"
   },
   "search_requestAddress": {
     "message": "URL för sökbegäran"
@@ -149,7 +149,7 @@
     "message": "Ange en sökterm."
   },
   "search_missingContext": {
-    "message": "Webbplatskontext eller målflik saknas. Öppna konsolen från en Sitevision-sida med ett site-ID."
+    "message": "Webbplatskontext eller målflik saknas. Öppna REST-sökning från en Sitevision-sida med ett site-ID."
   },
   "common_invalidViewContext": {
     "message": "Webbplatsadressen eller målfliken saknas eller är ogiltig. Öppna fönstret från tillägget."

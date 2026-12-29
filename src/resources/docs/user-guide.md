@@ -27,11 +27,11 @@ The search prefers a Sitevision login form. If none is found, an endpoint protec
 
 The search follows up to five same-origin meta-refresh redirects, stopping earlier if it detects a loop. Meta-refresh targets on another origin are not followed.
 
-### REST Search Console
+### REST Search
 
 **Experimental:** This feature is still being developed, particularly its presentation of search results.
 
-**REST Search Console** lets you query a searchable index on the current site using Solr syntax. The default query `*:*` is a starting point for matching all documents. You can also add a filter, choose which fields to return, set a limit under **Results**, and sort the results. The first sort field takes priority; later fields break ties.
+**REST Search** lets you query a searchable index on the current site using Solr syntax. The default query `*:*` is a starting point for matching all documents. You can also add a filter, choose which fields to return, set a limit under **Results**, and sort the results. The first sort field takes priority; later fields break ties.
 
 The model version defaults to Offline in edit mode and Online otherwise. This setting selects the REST API model version, not necessarily an index with the same name. Changing versions reloads the indexes and keeps the selected index if it is still available; otherwise, the index named `Online` is selected when present.
 

@@ -110,7 +110,7 @@ test('target loss blocks further requests and pagehide removes the listener', as
   assert.equal(h.env.runtimeListeners.size, 0);
 });
 
-test('popup opens the console with the originating tab and edit-mode context', async (t) => {
+test('popup opens REST Search with the originating tab and edit-mode context', async (t) => {
   const h = await createSearchHarness(t);
   const { initSearch } = await importSource('views/popup/modules/search.js');
   const tab = { id: 42, url: `${origin}/edit` };
@@ -130,7 +130,7 @@ test('popup opens the console with the originating tab and edit-mode context', a
   assert.equal(url.searchParams.get('version'), '0');
 });
 
-test('search entrypoint initializes localization and the console', async (t) => {
+test('search entrypoint initializes localization and REST Search', async (t) => {
   const h = await createSearchHarness(t);
   await importFresh('views/search/search.js');
   assert.equal(h.env.document.documentElement.lang, 'en');
