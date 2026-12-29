@@ -11,7 +11,11 @@ const COOKIE_NAME = 'sv-cookie-consent';
 function callExtensionApi(invoke) {
   return new Promise((resolve, reject) => {
     invoke((result) => {
-      const runtimeError = browser.runtime.lastError;
+      // chrome-types declares `runtime.lastError` through an alias that some TypeScript
+      // versions, including editor language services, do not resolve.
+      const { lastError: runtimeError } = /** @type {{ lastError?: { message?: string } }} */ (
+        browser.runtime
+      );
       if (runtimeError) {
         reject(new Error(runtimeError.message));
         return;
