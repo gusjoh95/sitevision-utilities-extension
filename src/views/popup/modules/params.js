@@ -1,4 +1,5 @@
-import { dom, errors, i18n, sessionParams, targetTab } from '../../../api/index.js';
+import { dom, i18n, sessionParams, targetTab } from '../../../api/index.js';
+import { showPopupError } from './popup-ui.js';
 
 /** @typedef {{ profiling: boolean, jsdebug: boolean, slimrender: boolean }} SessionParamStates */
 
@@ -85,9 +86,7 @@ export async function initParamButtons(tab, sitevisionMode) {
         }
       } catch (error) {
         checkbox.checked = !targetState;
-        dom.getRequiredElement('#error').textContent = i18n.getMessage('common_errorPrefix', [
-          errors.messageOf(error),
-        ]);
+        showPopupError(error);
       } finally {
         checkbox.indeterminate = false; // Note: This is purely a visual change.
         checkbox.disabled = false;

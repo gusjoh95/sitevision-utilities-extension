@@ -1,4 +1,5 @@
-import { dom, errors, i18n } from '../../../api/index.js';
+import { dom, i18n } from '../../../api/index.js';
+import { openViewWindow, showPopupError } from './popup-ui.js';
 
 /**
  * @param {chrome.tabs.Tab} tab
@@ -19,23 +20,14 @@ export async function initSearch(tab, siteId, isEditMode) {
       if (!tab.url || typeof tab.id !== 'number') {
         throw new Error(i18n.getMessage('popup_noActiveTabUrlFound'));
       }
-      const params = new URLSearchParams({
+      await openViewWindow('search', {
         origin: new URL(tab.url).origin,
         anchorTabId: String(tab.id),
         siteId,
         version: isEditMode ? '0' : '1',
       });
-      await browser.windows.create({
-        url: `/views/search/search.html?${params}`,
-        type: 'popup',
-        width: 800,
-        height: 600,
-      });
     } catch (error) {
-      const errorElement = dom.getRequiredElement('#error');
-      errorElement.textContent = i18n.getMessage('common_errorOpeningWindow', [
-        errors.messageOf(error),
-      ]);
+      showPopupError(error, 'common_errorOpeningWindow');
     }
   });
 }

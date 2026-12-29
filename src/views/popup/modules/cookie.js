@@ -1,4 +1,5 @@
-import { dom, errors, i18n, targetTab } from '../../../api/index.js';
+import { dom, i18n, targetTab } from '../../../api/index.js';
+import { showPopupError } from './popup-ui.js';
 
 const COOKIE_NAME = 'sv-cookie-consent';
 
@@ -43,13 +44,6 @@ function parseConsentCookie(value) {
   };
 }
 
-/** @param {unknown} error */
-function showError(error) {
-  dom.getRequiredElement('#error').textContent = i18n.getMessage('common_errorPrefix', [
-    errors.messageOf(error),
-  ]);
-}
-
 /**
  * @param {chrome.tabs.Tab} tab - The active tab.
  */
@@ -70,7 +64,7 @@ export async function initCookieConsent(tab) {
       console.log(`Deleted cookie: ${details}`);
       await targetTab.reloadInvocationTab(tab, false);
     } catch (error) {
-      showError(error);
+      showPopupError(error);
     }
   }
 
@@ -156,7 +150,7 @@ export async function initCookieConsent(tab) {
         promptWrapper.hidden = true;
       }
     } catch (error) {
-      showError(error);
+      showPopupError(error);
     }
   });
 }
