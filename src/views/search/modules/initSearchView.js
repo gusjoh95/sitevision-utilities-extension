@@ -7,6 +7,7 @@ import {
   targetTab,
 } from '../../../api/index.js';
 import { getSearchContext } from './getSearchContext.js';
+import { getResultBadge } from './resultBadge.js';
 import { initSearchForm } from './searchForm.js';
 import { initSearchResults } from './searchResults.js';
 
@@ -96,20 +97,9 @@ export async function initSearchView() {
   }
 
   function updateResultStatus() {
-    const snapshot = getSearchSnapshot();
-    if (!state.targetLost && searchState.activeKey && snapshot?.key === searchState.activeKey) {
-      results.setBadge('searching');
-    } else if (searchState.lastResultKey) {
-      const stale =
-        state.targetLost ||
-        snapshot?.key !== searchState.lastResultKey ||
-        snapshot.key === searchState.failedKey;
-      results.setBadge(stale ? 'stale' : 'current');
-    } else if (!state.targetLost && searchState.activeKey) {
-      results.setBadge('unsent');
-    } else {
-      results.setBadge(null);
-    }
+    results.setBadge(
+      getResultBadge({ ...searchState, targetLost: state.targetLost }, getSearchSnapshot()?.key)
+    );
   }
 
   function onOptionsChange() {

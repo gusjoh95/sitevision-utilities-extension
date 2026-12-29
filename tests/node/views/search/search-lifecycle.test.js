@@ -1,8 +1,33 @@
 import assert from 'node:assert/strict';
+import { getResultBadge } from '../../../../src/views/search/modules/resultBadge.js';
 import { createSearchHarness, origin } from '../../helpers/search.js';
 import { deferred, importFresh, importSource, tagged } from '../../helpers/support.js';
 
 const test = tagged('search');
+
+test('result badge reflects whether the shown results match the form', () => {
+  const idle = { targetLost: false, activeKey: '', lastResultKey: '', failedKey: '' };
+  const cases = [
+    [idle, 'a', null],
+    [{ ...idle, activeKey: 'a' }, 'a', 'searching'],
+    [{ ...idle, activeKey: 'a' }, 'b', 'unsent'],
+    [{ ...idle, activeKey: 'a', targetLost: true }, 'a', null],
+    [{ ...idle, lastResultKey: 'a' }, 'a', 'current'],
+    [{ ...idle, lastResultKey: 'a' }, 'b', 'stale'],
+    [{ ...idle, lastResultKey: 'a' }, undefined, 'stale'],
+    [{ ...idle, lastResultKey: 'a', failedKey: 'a' }, 'a', 'stale'],
+    [{ ...idle, lastResultKey: 'a', targetLost: true }, 'a', 'stale'],
+    [{ ...idle, lastResultKey: 'a', activeKey: 'b' }, 'b', 'searching'],
+    [{ ...idle, lastResultKey: 'a', activeKey: 'b' }, 'a', 'current'],
+  ];
+  for (const [state, currentKey, expected] of cases) {
+    assert.equal(
+      getResultBadge(state, currentKey),
+      expected,
+      JSON.stringify({ state, currentKey })
+    );
+  }
+});
 
 test('search view rejects an invalid target before making requests', async (t) => {
   const h = await createSearchHarness(t, { params: { anchorTabId: '1e2', version: undefined } });

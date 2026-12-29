@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { i18n } from '../../../../src/api/index.js';
 import { walkNodeTree } from '../../../../src/views/re-index/modules/treeWalker.js';
+import { toRootNode } from '../../../../src/views/re-index/modules/rootNode.js';
 import { REINDEX_DELAY_MESSAGE } from '../../../../src/background/messages.js';
 import { registerReindexDelay } from '../../../../src/background/modules/reindexDelay.js';
 import {
@@ -9,7 +11,7 @@ import {
   runReindexQueue as executeReindexQueue,
   updateCachedPreviewSummary,
 } from '../../../../src/views/re-index/modules/reindexQueue.js';
-import { fakeResponse } from '../../helpers/environment.js';
+import { createEnvironment, fakeResponse } from '../../helpers/environment.js';
 import { createReindexHarness, origin, root } from '../../helpers/reindex.js';
 import { installFakeClock, tagged } from '../../helpers/support.js';
 
@@ -39,6 +41,38 @@ function params(h, overrides = {}) {
 }
 
 const reindexPath = (id) => `/edit-api/1/${id}/${id}/reindexNode/${id}`;
+
+test('root node strips the UUID suffix and defaults missing properties', () => {
+  assert.deepEqual(
+    toRootNode({ 'jcr:uuid': '4.abc_sitePage', 'jcr:primaryType': 'sv:sitePage', published: null }),
+    {
+      id: '4.abc',
+      type: 'sv:sitePage',
+      displayName: '',
+      robotsIndex: true,
+      published: undefined,
+    }
+  );
+  assert.deepEqual(
+    toRootNode({
+      'jcr:uuid': '4.abc',
+      'jcr:primaryType': 'sv:page',
+      displayName: 'Page',
+      robotsIndex: false,
+      published: false,
+    }),
+    { id: '4.abc', type: 'sv:page', displayName: 'Page', robotsIndex: false, published: false }
+  );
+});
+
+test('root node rejects a non-boolean published status', async (t) => {
+  createEnvironment(t);
+  await i18n.initialize();
+  assert.throws(
+    () => toRootNode({ 'jcr:uuid': '4.abc', 'jcr:primaryType': 'sv:page', published: 'yes' }),
+    { message: i18n.getMessage('reindex_invalidPublishedStatus') }
+  );
+});
 
 function installBackgroundDelay(h) {
   registerReindexDelay();
