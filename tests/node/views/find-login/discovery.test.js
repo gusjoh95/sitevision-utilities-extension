@@ -41,6 +41,7 @@ function createHarness(t, responses, environment = {}) {
       return fakeResponse(response.body, {
         status: response.status ?? 200,
         url: response.finalUrl ?? url.href,
+        headers: response.headers,
       });
     },
   });
@@ -100,6 +101,52 @@ test('stops same-origin meta-refresh loops', async (t) => {
   await runDiscovery(42, 'https://example.test');
 
   assert.equal(requestedUrls().filter((url) => url === 'https://example.test/edit').length, 1);
+});
+
+test('falls back to a Basic Auth endpoint only after probing every path', async (t) => {
+  const webdavUrl = 'https://example.test/webdav/images/';
+  const { $, requestedUrls } = createHarness(t, {
+    [webdavUrl]: { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="dav"' } },
+    'https://example.test/webdav/files/': { status: 401 },
+  });
+
+  const result = await runDiscovery(42, 'https://example.test', ['/custom']);
+
+  assert.equal(result, 'found');
+  assert.deepEqual(requestedUrls(), [
+    'https://example.test/edit',
+    webdavUrl,
+    'https://example.test/webdav/files/',
+    'https://example.test/custom',
+  ]);
+  assert.equal($('#status-wrapper .badge').className, 'badge badge-success');
+  assert.equal($('#summary-link').dataset.url, webdavUrl);
+});
+
+test('a login form takes precedence over an earlier Basic Auth endpoint', async (t) => {
+  const loginUrl = 'https://example.test/custom';
+  const { $ } = createHarness(t, {
+    'https://example.test/webdav/images/': {
+      status: 401,
+      headers: { 'WWW-Authenticate': 'Basic' },
+    },
+    [loginUrl]: { body: '<div class="sv-login-portlet"></div>' },
+  });
+
+  assert.equal(await runDiscovery(42, 'https://example.test', ['/custom']), 'found');
+  assert.equal($('#summary-link').dataset.url, loginUrl);
+});
+
+test('does not inspect a page reached through a cross-origin HTTP redirect', async (t) => {
+  const { $ } = createHarness(t, {
+    'https://example.test/edit': {
+      finalUrl: 'https://identity.example/login',
+      body: '<form class="sv-login-form"></form>',
+    },
+  });
+
+  assert.equal(await runDiscovery(42, 'https://example.test'), 'notFound');
+  assert.match($('#log-container').textContent, /identity\.example/);
 });
 
 test('login discovery buffers its log while hidden and displays it when visible', async (t) => {

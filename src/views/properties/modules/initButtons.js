@@ -5,6 +5,19 @@ import { getCurrentState } from './getCurrentState.js';
 /** @typedef {import('./endpointOptions.js').ApiEndpoint} ApiEndpoint */
 /** @typedef {import('../../../api/types.js').ModelVersion} ModelVersion */
 
+/** @returns {HTMLLabelElement[]} A labelled radio button for each REST endpoint. */
+function createEndpointRadios() {
+  return Object.entries(API_ENDPOINTS).map(([value, text]) => {
+    const label = document.createElement('label');
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'endpoint';
+    radio.value = value;
+    label.append(radio, document.createTextNode(i18n.getMessage(text)));
+    return label;
+  });
+}
+
 /**
  * Initializes the properties-page control buttons.
  * @param {() => string} getPropertiesText
@@ -26,15 +39,7 @@ export async function initButtons(getPropertiesText, navigateToNode) {
   const versionRadios = versionSelector.querySelectorAll('input[name="version"]');
   const propertiesTitle = dom.getRequiredElement('#properties-title');
   const endpointSelector = dom.getRequiredElement('#endpoint-selector');
-  for (const [value, text] of Object.entries(API_ENDPOINTS)) {
-    const label = document.createElement('label');
-    const radio = document.createElement('input');
-    radio.type = 'radio';
-    radio.name = 'endpoint';
-    radio.value = value;
-    label.append(radio, document.createTextNode(i18n.getMessage(text)));
-    endpointSelector.append(label);
-  }
+  endpointSelector.append(...createEndpointRadios());
   /** @type {NodeListOf<HTMLInputElement>} */
   const endpointRadios = endpointSelector.querySelectorAll('input[name="endpoint"]');
 
@@ -123,43 +128,52 @@ export async function initButtons(getPropertiesText, navigateToNode) {
     }
   });
 
-  for (const radio of versionRadios) {
-    radio.addEventListener('change', async () => {
-      if (!radio.checked || (radio.value !== '0' && radio.value !== '1')) {
-        return;
-      }
-
-      const currentState = getCurrentState();
-      try {
-        const navigated = await navigateToNode(currentState.node, { version: radio.value });
-        if (!navigated) {
-          applyVersionState(getCurrentState().version);
+  /**
+   * Navigates when a radio in the group is selected and restores the group if navigation does
+   * not happen.
+   * @template {string} T
+   * @param {NodeListOf<HTMLInputElement>} radios
+   * @param {(value: string) => value is T} isValid
+   * @param {(value: T) => Parameters<typeof navigateToNode>[1]} toNavigationOptions
+   * @param {() => void} restore Reapplies the group's state from the current route.
+   * @param {string} failureMessage
+   */
+  function bindNavigationRadios(radios, isValid, toNavigationOptions, restore, failureMessage) {
+    for (const radio of radios) {
+      radio.addEventListener('change', async () => {
+        const { value } = radio;
+        if (!radio.checked || !isValid(value)) {
+          return;
         }
-      } catch (error) {
-        console.error('Failed to switch properties version:', errors.messageOf(error));
-        applyVersionState(getCurrentState().version);
-      }
-    });
+
+        try {
+          const navigated = await navigateToNode(
+            getCurrentState().node,
+            toNavigationOptions(value)
+          );
+          if (!navigated) restore();
+        } catch (error) {
+          console.error(failureMessage, errors.messageOf(error));
+          restore();
+        }
+      });
+    }
   }
 
-  for (const radio of endpointRadios) {
-    radio.addEventListener('change', async () => {
-      if (!radio.checked || !isApiEndpoint(radio.value)) {
-        return;
-      }
-
-      const currentState = getCurrentState();
-      try {
-        const navigated = await navigateToNode(currentState.node, { endpoint: radio.value });
-        if (!navigated) {
-          applyEndpointState(getCurrentState().endpoint);
-        }
-      } catch (error) {
-        console.error('Failed to switch properties endpoint:', errors.messageOf(error));
-        applyEndpointState(getCurrentState().endpoint);
-      }
-    });
-  }
+  bindNavigationRadios(
+    versionRadios,
+    /** @returns {value is ModelVersion} */ (value) => value === '0' || value === '1',
+    (version) => ({ version }),
+    () => applyVersionState(getCurrentState().version),
+    'Failed to switch properties version:'
+  );
+  bindNavigationRadios(
+    endpointRadios,
+    isApiEndpoint,
+    (endpoint) => ({ endpoint }),
+    () => applyEndpointState(getCurrentState().endpoint),
+    'Failed to switch properties endpoint:'
+  );
 
   const propertiesWordWrap = await propertiesWordWrapPromise;
   applyWrapState(Boolean(propertiesWordWrap));
