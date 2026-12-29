@@ -5,6 +5,15 @@ import { ANY, tagged } from '../../helpers/support.js';
 
 const test = tagged('search');
 
+test('search uses lowercase Standard Index fields by default', async (t) => {
+  const h = await createSearchHarness(t);
+  await h.start();
+
+  const initialOptions = JSON.parse(new URL(h.requestUrl.href).searchParams.get('json'));
+  assert.deepEqual(initialOptions.fields, ['id', 'name', 'title', 'url', 'svtype', 'modified']);
+  assert.ok(initialOptions.fields.every((field) => field === field.toLowerCase()));
+});
+
 test('search console loads searchable indexes and sends queries through the target tab', async (t) => {
   const h = await createSearchHarness(t);
   await h.start();
@@ -21,7 +30,7 @@ test('search console loads searchable indexes and sends queries through the targ
   assert.deepEqual(JSON.parse(initialRequestUrl.searchParams.get('json')), {
     query: '*:*',
     limit: 25,
-    fields: ['id', 'name', 'title', 'URI', 'svtype', 'modified'],
+    fields: ['id', 'name', 'title', 'url', 'svtype', 'modified'],
   });
 
   h.query.value = '+name.analyzed:(test & more)';

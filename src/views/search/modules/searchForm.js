@@ -2,7 +2,8 @@ import { dom, i18n } from '../../../api/index.js';
 import { initSortFields } from './sortFields.js';
 
 const DEFAULT_QUERY = '*:*';
-const DEFAULT_FIELDS = 'id, name, title, URI, svtype, modified';
+// Standard Index field names are case-sensitive and differ from similarly named node properties.
+const DEFAULT_FIELDS = 'id, name, title, url, svtype, modified';
 
 /**
  * Selects the node and application indexes from an index repository listing.
