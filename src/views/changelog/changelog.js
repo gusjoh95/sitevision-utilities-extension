@@ -72,19 +72,17 @@ async function initChangelogView() {
     nextButton.disabled = index >= versions.length - 1;
   }
 
-  prevButton.addEventListener('click', async () => {
-    if (index <= 0) return;
-    index -= 1;
+  /** @param {number} step */
+  async function moveBy(step) {
+    const nextIndex = index + step;
+    if (nextIndex < 0 || nextIndex >= versions.length) return;
+    index = nextIndex;
     updateNav();
     await renderVersion(contentEl, pageTitleEl, versions[index]);
-  });
+  }
 
-  nextButton.addEventListener('click', async () => {
-    if (index >= versions.length - 1) return;
-    index += 1;
-    updateNav();
-    await renderVersion(contentEl, pageTitleEl, versions[index]);
-  });
+  prevButton.addEventListener('click', () => moveBy(-1));
+  nextButton.addEventListener('click', () => moveBy(1));
 
   navEl.classList.remove('hidden');
   updateNav();

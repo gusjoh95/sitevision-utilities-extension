@@ -115,3 +115,27 @@ test('release notes and loading errors remain English when the browser language 
   assertNoLanguage(env.$('#content-wrapper'));
   assert.equal(env.$('#content-wrapper').textContent, 'No release notes found for v1.0.0.0.');
 });
+
+test('release note navigation steps through the catalogue and disables at its ends', async (t) => {
+  const env = await createHarness(t, { view: 'changelog' });
+  await importFresh('views/changelog/changelog.js');
+  await waitFor(() => env.$('#prev-version').hasListener('click'));
+  const prev = env.$('#prev-version');
+  const next = env.$('#next-version');
+  const state = () => [env.$('#version-label').textContent, prev.disabled, next.disabled];
+
+  assert.equal(env.$('#version-nav').classList.contains('hidden'), false);
+  assert.deepEqual(state(), ['1.1.0.0', false, true]);
+  await next.emit('click');
+  assert.deepEqual(state(), ['1.1.0.0', false, true]);
+
+  await prev.emit('click');
+  assert.deepEqual(state(), ['1.0.0.0', true, false]);
+  assert.equal(env.document.title, "What's new - v1.0.0.0");
+  await prev.emit('click');
+  assert.deepEqual(state(), ['1.0.0.0', true, false]);
+
+  await next.emit('click');
+  assert.deepEqual(state(), ['1.1.0.0', false, true]);
+  assert.equal(env.$('#page-title').textContent, 'English release notes');
+});

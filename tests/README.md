@@ -8,7 +8,7 @@ Run the separate browser suite with `npm run test:browser`; install its browsers
 
 ## Layout
 
-- `node/`: Node.js regression tests, organized into `api/`, `views/<view>/`, and `integration/`. Its `helpers/` directory owns the simulated DOM and extension environment.
+- `node/`: Node.js regression tests, organized into `api/`, `background/`, `views/<view>/`, and `integration/`. Its `helpers/` directory owns the simulated DOM and extension environment.
 - `browser/mocked/`: Playwright tests with simulated extension APIs in Chromium and Firefox.
 - `browser/installed/`: Playwright tests with the installed Chromium extension and its local Sitevision fixture.
 - `shared/`: test naming and locale assertions used by both suites.
@@ -66,4 +66,4 @@ Options such as `elements`, `missingElements`, `settings`, `browser` (deep-merge
 
 - The DOM double implements what the views use: a compound selector with tag, class, id and attribute parts, with no combinators. Extend `FakeElement.matches` if a view needs more.
 - `npm run lint:src` does not cover `tests/`; `npm run lint` does.
-- Coverage gaps remain in `markdownRenderer.js`, `sessionParams.js` and several view entrypoints. Check with `node --test --experimental-test-coverage "tests/node/**/*.test.js"`.
+- Coverage gaps remain in `sessionParams.js` and several view entrypoints. Check with `node --test --experimental-test-coverage "tests/node/**/*.test.js"`.

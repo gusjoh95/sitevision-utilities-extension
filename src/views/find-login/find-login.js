@@ -21,6 +21,11 @@ async function initFindLoginView() {
   const errorElem = dom.getRequiredElement('#error');
   const summaryLink = dom.getRequiredElement('#summary-link');
 
+  /** @param {unknown} error */
+  const showError = (error) => {
+    errorElem.textContent = i18n.getMessage('common_errorPrefix', [errors.messageOf(error)]);
+  };
+
   if (!targetTab.isValidTargetContext(origin, anchorTabId)) {
     errorElem.textContent = i18n.getMessage('common_errorPrefix', [
       i18n.getMessage('common_invalidViewContext'),
@@ -45,7 +50,7 @@ async function initFindLoginView() {
 
         await browser.tabs.create({ url });
       } catch (err) {
-        errorElem.textContent = i18n.getMessage('common_errorPrefix', [errors.messageOf(err)]);
+        showError(err);
       }
     });
   }
@@ -62,8 +67,7 @@ async function initFindLoginView() {
       { spinnerEl, delayMs: 250 }
     );
   } catch (error) {
-    const errorMsg = errors.messageOf(error);
-    errorElem.textContent = i18n.getMessage('common_errorPrefix', [errorMsg]);
+    showError(error);
     outcome = 'error';
   }
   const messageKeys = {
