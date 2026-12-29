@@ -209,9 +209,7 @@ export async function getInvocationTab() {
  */
 export async function reloadInvocationTab(invocationTab, respectOption = true) {
   if (invocationTab.url && !invocationTab.url.includes('/edit')) {
-    const { reloadOnChange } = respectOption
-      ? await getSyncedOptions()
-      : { reloadOnChange: true };
+    const { reloadOnChange } = respectOption ? await getSyncedOptions() : { reloadOnChange: true };
     if (reloadOnChange) {
       if (typeof invocationTab?.id !== 'number') {
         throw new Error('No active tab available for reload.');

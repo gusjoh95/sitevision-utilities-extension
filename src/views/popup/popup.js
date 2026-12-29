@@ -98,9 +98,7 @@ async function init() {
       reportInitializationError('popup_currentNode', error);
     }
     const isEditMode = editInfo?.isEditMode ?? editMode.isEdit(invocationTab);
-    const currentPageNodeId = isEditMode
-      ? (editInfo?.nodes[0] ?? null)
-      : (context?.pageId ?? null);
+    const currentPageNodeId = isEditMode ? (editInfo?.nodes[0] ?? null) : (context?.pageId ?? null);
 
     const uiTasks = [
       { section: 'common_findLoginPage', task: initFindLogin(invocationTab) },

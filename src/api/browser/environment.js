@@ -5,8 +5,10 @@
 export async function isFirefox() {
   try {
     // browser.runtime.getBrowserInfo is a Firefox-exclusive API.
-    // @ts-ignore
-    const info = await browser.runtime.getBrowserInfo();
+    const runtime = /** @type {{ getBrowserInfo(): Promise<{ name?: string }> }} */ (
+      /** @type {unknown} */ (browser.runtime)
+    );
+    const info = await runtime.getBrowserInfo();
     return info?.name === 'Firefox';
   } catch {
     return false;
