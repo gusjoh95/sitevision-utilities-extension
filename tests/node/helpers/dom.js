@@ -72,6 +72,10 @@ export class FakeElement {
     return this.children.length === 0 && text ? [new FakeText(text)] : this.children;
   }
 
+  hasChildNodes() {
+    return this.childNodes.length > 0;
+  }
+
   get lang() {
     return this.attributes.lang ?? '';
   }

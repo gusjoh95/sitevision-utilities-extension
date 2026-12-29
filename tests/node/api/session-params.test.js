@@ -34,8 +34,8 @@ test('session parameters are not set without an invocation tab URL', async (t) =
   assert.equal(h.env.executions.length, 0);
 });
 
-test('session parameters are requested in the target tab and accept found or missing pages', async (t) => {
-  for (const status of [200, 404]) {
+for (const status of [200, 404]) {
+  test(`session parameters are requested in the target tab and accept HTTP ${status}`, async (t) => {
     const h = createHarness(t, { respond: () => fakeResponse('', { status }) });
 
     assert.equal(await sessionParams.updateSessionWithParam('jsdebug', false), true);
@@ -46,30 +46,47 @@ test('session parameters are requested in the target tab and accept found or mis
     assert.deepEqual(request.headers, { Accept: 'text/plain' });
     assert.equal(request.tabId, 42);
     assert.deepEqual(h.errorLogs(), []);
-  }
-});
-
-test('session parameter failures are logged and reported as false', async (t) => {
-  const failed = createHarness(t, {
-    respond: () => fakeResponse('', { status: 500, statusText: 'Server Error' }),
   });
-  assert.equal(await sessionParams.updateSessionWithParam('profiling', true), false);
-  assert.deepEqual(failed.errorLogs(), [
-    'Error updating session with param "profiling" in tab 42: HTTP 500 Server Error',
-  ]);
+}
 
-  const unnamed = createHarness(t, { respond: () => fakeResponse('', { status: 503 }) });
-  assert.equal(await sessionParams.updateSessionWithParam('profiling', true), false);
-  assert.match(unnamed.errorLogs().at(-1), /: HTTP 503$/);
+const logPrefix = 'Error updating session with param "profiling" in tab 42: ';
 
-  const offline = createHarness(t);
-  assert.equal(await sessionParams.updateSessionWithParam('profiling', true), false);
-  assert.match(offline.errorLogs().at(-1), /: Unexpected fetch request: GET https:\/\/example/);
+for (const { name, respond, beforeExecute, logged } of [
+  {
+    name: 'an HTTP error with its status text',
+    respond: () => fakeResponse('', { status: 500, statusText: 'Server Error' }),
+    logged: `${logPrefix}HTTP 500 Server Error`,
+  },
+  {
+    name: 'an HTTP error without status text',
+    respond: () => fakeResponse('', { status: 503 }),
+    logged: `${logPrefix}HTTP 503`,
+  },
+  {
+    name: 'a failed request',
+    respond: () => {
+      throw new Error('Network unavailable');
+    },
+    logged: `${logPrefix}Network unavailable`,
+  },
+  {
+    name: 'an inaccessible tab',
+    beforeExecute: () => {
+      throw new Error('Cannot access contents of the page');
+    },
+    logged:
+      /^Error updating session with param "profiling" in tab 42: .*Cannot access contents of the page$/,
+  },
+]) {
+  test(`session parameters log ${name} and report false`, async (t) => {
+    const h = createHarness(t, { respond });
+    if (beforeExecute) h.env.hooks.beforeExecute = beforeExecute;
 
-  const blocked = createHarness(t);
-  blocked.env.hooks.beforeExecute = () => {
-    throw new Error('Cannot access contents of the page');
-  };
-  assert.equal(await sessionParams.updateSessionWithParam('profiling', true), false);
-  assert.match(blocked.errorLogs().at(-1), /in tab 42: .*Cannot access contents of the page/);
-});
+    assert.equal(await sessionParams.updateSessionWithParam('profiling', true), false);
+
+    const logs = h.errorLogs();
+    assert.equal(logs.length, 1);
+    if (logged instanceof RegExp) assert.match(logs[0], logged);
+    else assert.equal(logs[0], logged);
+  });
+}

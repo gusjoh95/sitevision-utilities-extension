@@ -92,3 +92,44 @@ for (const { name, path, size, params, failureKey, open } of openers) {
     assert.equal(env.$('#error').textContent, env.message(failureKey, 'blocked'));
   });
 }
+
+test('popup windows use the browser namespace and preserve special characters in node IDs', async (t) => {
+  const env = createEnvironment(t, {
+    tab,
+    globals: { chrome: undefined },
+    elements: { '#properties-id-input': { value: '19.abc&version=0 +#' } },
+  });
+  env.$('input[name="radio"]:checked').value = '1';
+
+  await initReindex(tab, '19.abc&test=1 +#');
+  await env.$('#reindex-tree').emit('click');
+  await initProperties(tab, null);
+  await env.$('#properties-form').emit('submit', { submitter: { value: 'getProperties' } });
+
+  assert.equal(env.createdWindows.length, 2, env.$('#error').textContent);
+  assert.equal(env.openedWindowUrl(0).searchParams.get('rootNodeId'), '19.abc&test=1 +#');
+  const properties = env.openedWindowUrl(1).searchParams;
+  assert.equal(properties.get('node'), '19.abc&version=0 +#');
+  assert.equal(properties.get('version'), '1');
+});
+
+test('popup buttons are enabled once the target page URL is known', async (t) => {
+  const env = createEnvironment(t, {
+    tab,
+    elements: { '#find-login': { disabled: true }, '#reindex-tree': { disabled: true } },
+  });
+
+  await initFindLogin({ id: 42 });
+  await initReindex({ id: 42 }, '19.abc');
+  assert.equal(env.$('#find-login').disabled, true);
+  assert.equal(env.$('#reindex-tree').disabled, true);
+  assert.equal(
+    env.$('#error').textContent,
+    env.message('common_errorPrefix', env.message('popup_noActiveTabUrlFound'))
+  );
+
+  await initFindLogin(tab);
+  await initReindex(tab, '19.abc');
+  assert.equal(env.$('#find-login').disabled, false);
+  assert.equal(env.$('#reindex-tree').disabled, false);
+});

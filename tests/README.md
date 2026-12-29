@@ -8,7 +8,7 @@ Run the separate browser suite with `npm run test:browser`; install its browsers
 
 ## Layout
 
-- `node/`: Node.js regression tests, organized into `api/`, `background/`, `views/<view>/`, and `integration/`. Its `helpers/` directory owns the simulated DOM and extension environment.
+- `node/`: Node.js regression tests, organized into `api/`, `background/`, `views/<view>/`, `scripts/` (the repository scripts under `scripts/`) and `integration/` (behavior that spans several modules, such as target-tab boundaries, popup initialization and localization). Its `helpers/` directory owns the simulated DOM and extension environment.
 - `browser/mocked/`: Playwright tests with simulated extension APIs in Chromium and Firefox.
 - `browser/installed/`: Playwright tests with the installed Chromium extension and its local Sitevision fixture.
 - `shared/`: test naming and locale assertions used by both suites.
@@ -41,7 +41,7 @@ assert.equal(env.$('#error').textContent, env.message('search_queryRequired'));
 
 `createEnvironment(t, options)` installs `window`, `document`, `browser`, `fetch` and related globals, and restores them after the test. It returns what the test needs to arrange and assert:
 
-- **Recorded activity:** `requests` (with the tab that performed each one), `executions`, `sentMessages`, `createdWindows`, `clipboard.writes`.
+- **Recorded activity:** `requests` (with the tab that performed each one), `executions`, `sentMessages`, `createdWindows`, `createdTabs`, `createdNotifications`, `clipboard.writes`.
 - **State:** `permissions`, `cookies`, `setTab`, `closeTab`, `setLocale`.
 - **Failure and timing injection:** `hooks` (`beforeTabAccess`, `beforeExecute`, `onSendMessage`) and `failWithRuntimeError(api, method, message)`.
 - **Localization:** `message(key, ...substitutions)` and `messagePattern(key, ...substitutions)`.
@@ -66,4 +66,4 @@ Options such as `elements`, `missingElements`, `settings`, `browser` (deep-merge
 
 - The DOM double implements what the views use: a compound selector with tag, class, id and attribute parts, with no combinators. Extend `FakeElement.matches` if a view needs more.
 - `npm run lint:src` does not cover `tests/`; `npm run lint` does.
-- Coverage gaps remain in several view entrypoints. Check with `node --test --experimental-test-coverage "tests/node/**/*.test.js"`.
+- Coverage can be checked with `node --test --experimental-test-coverage "tests/node/**/*.test.js"`, but view entrypoints are under-reported: `importFresh` loads a new module instance per test, and the report keeps only one of them per file.

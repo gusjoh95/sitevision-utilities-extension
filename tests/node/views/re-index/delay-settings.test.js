@@ -72,10 +72,13 @@ test('delay inputs start from their defaults or stored values, rounded up to 25 
   assert.equal(h.getReindexDelayMs(), 125);
   assert.equal(h.apiInput.value, '125');
   assert.equal(h.getApiDelayMs(), 125);
+});
 
-  const lowStart = await createDelaySettings(t, { reindex: '50' });
-  assert.equal(lowStart.getReindexDelayMs(), 50);
-  assert.equal(lowStart.dialog.modalCount, undefined);
+test('a stored delay below 100 ms is kept without confirmation', async (t) => {
+  const h = await createDelaySettings(t, { reindex: '50' });
+
+  assert.equal(h.getReindexDelayMs(), 50);
+  assert.equal(h.dialog.modalCount, undefined);
 });
 
 test('changed delays are normalized without confirmation at 100 ms or more', async (t) => {
