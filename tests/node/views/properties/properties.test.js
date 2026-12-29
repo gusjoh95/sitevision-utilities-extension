@@ -268,3 +268,37 @@ test('properties view rejects an invalid target before making requests', async (
   assert.equal(h.env.sentMessages.length, 0);
   assert.equal(h.paths.length, 0);
 });
+
+test('popstate falls back to the URL for missing or malformed history fields', async (t) => {
+  const h = createHarness(t);
+  await h.init();
+  await waitFor(h.showsPath('/1/1/19.abc/properties'), 'the initial properties');
+
+  h.env.window.history.replaceState(
+    null,
+    '',
+    '?origin=https%3A%2F%2Fexample.test&node=7.def&version=0&anchorTabId=42&endpoint=nodes'
+  );
+  await h.env.window.emit('popstate', { state: { node: 5, version: '2', endpoint: 'unknown' } });
+  await waitFor(h.showsPath('/1/0/7.def/nodes'), 'the URL-derived target');
+
+  await h.env.window.emit('popstate', {
+    state: { node: '8.ghi', version: '1', endpoint: 'contentnodes' },
+  });
+  await waitFor(h.showsPath('/1/1/8.ghi/contentnodes'), 'the history target');
+  assert.equal(h.env.$('#error').textContent, '');
+});
+
+test('popstate request failures are shown in the response area', async (t) => {
+  const h = createHarness(t);
+  await h.init();
+  await waitFor(h.showsPath('/1/1/19.abc/properties'), 'the initial properties');
+  h.state.beforeResponse = () => {
+    throw new Error('offline');
+  };
+
+  await h.env.window.emit('popstate', { state: { node: '8.ghi', version: '1' } });
+
+  await waitFor(() => h.pre.textContent.includes('offline'), 'the failure');
+  assert.equal(h.pre.textContent, `${h.env.message('properties_fetchFailed')}: offline`);
+});
