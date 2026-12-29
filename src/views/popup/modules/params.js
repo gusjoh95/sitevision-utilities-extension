@@ -1,75 +1,60 @@
 import { dom, errors, i18n, sessionParams, targetTab } from '../../../api/index.js';
 
+/** @typedef {{ profiling: boolean, jsdebug: boolean, slimrender: boolean }} SessionParamStates */
+
+/**
+ * Detects the active session parameters from the rendered page. Runs in the target tab, so it
+ * must be self-contained.
+ * @returns {SessionParamStates}
+ */
+function detectSessionParams() {
+  const isProfiling = [...document.querySelectorAll('body table th')].some(
+    (th) => th.textContent?.trim() === 'Profiling results'
+  );
+  // Jsdebug serves unminified assets, so it is on when no minified assets are present.
+  const minifiedAssetsSelector = [
+    'script[src$="/sv-template-asset.js"]',
+    'link[href$="/sv-template-asset.css"]',
+    'script[src$="/webapp-assets.js"]',
+  ].join(', ');
+  const isJsdebug = document.querySelectorAll(minifiedAssetsSelector).length === 0;
+  const isSlimrender =
+    document.querySelectorAll('head link[as="script"][href$="slim.js"]').length > 0;
+
+  return { profiling: isProfiling, jsdebug: isJsdebug, slimrender: isSlimrender };
+}
+
 /**
  * @param {chrome.tabs.Tab} tab - The active tab.
  * @param {import('../../../api/types.js').SitevisionMode} sitevisionMode
  */
 export async function initParamButtons(tab, sitevisionMode) {
-  const PARAMS = {
-    profiling: 'profiling',
-    jsdebug: 'jsdebug',
-    slimrender: 'slimRender',
-  };
-
   if (sitevisionMode !== 'online') {
     console.info('Skipping initalization of parameters in popup');
     return;
   }
 
-  /** @type {HTMLInputElement} */
-  const toggleProfilingCheckbox = dom.getRequiredElement('#toggle-profiling');
-  /** @type {HTMLInputElement} */
-  const toggleJsDebugCheckbox = dom.getRequiredElement('#toggle-jsdebug');
-  /** @type {HTMLInputElement} */
-  const toggleSlimrenderCheckbox = dom.getRequiredElement('#toggle-slimrender');
-  /** @type {HTMLParagraphElement} */
-
-  /** @type {Array<{ element: HTMLInputElement, param: string, key: 'profiling' | 'jsdebug' | 'slimrender' }>} */
+  /** @type {Array<{ element: HTMLInputElement, param: string, key: keyof SessionParamStates }>} */
   const toggles = [
-    { element: toggleProfilingCheckbox, param: PARAMS.profiling, key: 'profiling' },
-    { element: toggleJsDebugCheckbox, param: PARAMS.jsdebug, key: 'jsdebug' },
-    { element: toggleSlimrenderCheckbox, param: PARAMS.slimrender, key: 'slimrender' },
+    { element: dom.getRequiredElement('#toggle-profiling'), param: 'profiling', key: 'profiling' },
+    { element: dom.getRequiredElement('#toggle-jsdebug'), param: 'jsdebug', key: 'jsdebug' },
+    {
+      element: dom.getRequiredElement('#toggle-slimrender'),
+      param: 'slimRender',
+      key: 'slimrender',
+    },
   ];
 
-  const activeTabId = tab?.id;
-  if (typeof activeTabId !== 'number') {
+  const tabId = tab?.id;
+  if (typeof tabId !== 'number') {
     throw new Error(i18n.getMessage('popup_noActiveTabSessionParameters'));
   }
-
   /** @type {number} */
-  const safeTabId = activeTabId;
+  const targetTabId = tabId;
 
-  /**
-   * Evaluates the active tab DOM to retrieve the current session parameter states.
-   * @returns {Promise<{ profiling: boolean, jsdebug: boolean, slimrender: boolean }>}
-   */
+  /** @returns {Promise<SessionParamStates>} */
   async function getSessionParamStates() {
-    const result = await targetTab.executeScript(safeTabId, () => {
-      // Profiling check
-      const isProfiling = [...document.querySelectorAll('body table th')].some(
-        (th) => th.textContent?.trim() === 'Profiling results'
-      );
-
-      // Jsdebug check
-      const minifiedTemplateAssetsSelector =
-        'script[src$="/sv-template-asset.js"], link[href$="/sv-template-asset.css"]';
-      const minifiedWebappAssetsSelector = 'script[src$="/webapp-assets.js"]';
-      const count1 = document.querySelectorAll(minifiedTemplateAssetsSelector)?.length ?? 0;
-      const count2 = document.querySelectorAll(minifiedWebappAssetsSelector)?.length ?? 0;
-      const minifiedAssetCount = count1 + count2;
-      // Jsdebug is considered on if no minified assets
-      const isJsdebug = !minifiedAssetCount;
-      // Slimrender check
-      const isSlimrender =
-        (document.querySelectorAll('head link[as="script"][href$="slim.js"]')?.length ?? 0) > 0;
-
-      return {
-        profiling: isProfiling,
-        jsdebug: isJsdebug,
-        slimrender: isSlimrender,
-      };
-    });
-
+    const result = await targetTab.executeScript(targetTabId, detectSessionParams);
     if (!result) {
       throw new Error(i18n.getMessage('popup_sessionParameterNoResult'));
     }
@@ -112,7 +97,6 @@ export async function initParamButtons(tab, sitevisionMode) {
 
   const sessionStates = await getSessionParamStates();
   for (const { element, param, key } of toggles) {
-    if (!element) continue;
     element.checked = Boolean(sessionStates[key]);
     element.disabled = false;
     bindSessionToggle(element, param);
