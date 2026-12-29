@@ -27,7 +27,7 @@ Use `test` from `tagged(...)` instead of importing it from `node:test`. Tags nam
 
 ## Writing a view test
 
-Build a small local harness on `createEnvironment` and drive the view with events. [`search-console.test.js`](node/views/search/search-console.test.js) is the reference example.
+Build a small local harness on `createEnvironment` and drive the view with events. The search view is the reference example: its harness is [`node/helpers/search.js`](node/helpers/search.js), and its tests are split by concern into form, indexes, scheduling and lifecycle files under [`node/views/search/`](node/views/search/).
 
 ```js
 const env = createEnvironment(t, {
@@ -53,7 +53,7 @@ Options such as `elements`, `missingElements`, `settings`, `browser` (deep-merge
 - **Assert on messages, not copy.** Compare against `env.message(key, ...)`, so that wording changes do not break tests. Use `messagePattern` with `ANY` when part of a text is unknown, such as an elapsed time. Literal text is fine when the test serves it itself (for example documentation fixtures) or when it does not come from `_locales`.
 - **Do not register every element.** Elements are created on demand per exact selector, so a view can query a new element without breaking existing tests. Register an element only to give it initial state, or list it in `missingElements` to simulate its absence.
 - **Drive behavior through events.** Use `element.emit('click')`, `window.emit('pagehide')` and `env.emitRuntimeMessage(...)`. Avoid reaching into handlers or view internals.
-- **Hold operations in flight with `deferred()`** and `startedBefore(...)` rather than timers. `installFakeClock` replaces `setTimeout` and `performance.now` for delay behavior.
+- **Hold operations in flight with `deferred()`** and `startedBefore(...)` rather than timers. `installFakeClock` replaces `setTimeout` and `performance.now` for delay behavior. `installImmediateTimers` runs timers on the next event-loop turn while honouring `clearTimeout`, for debounced work that must still be cancellable.
 - **Prefer fixtures over stubs of the code under test.** Injected functions run for real against the fake `document` and `window`.
 - **Cover rejected input too.** Add the negative cases next to the accepted ones. For example, `view-boundaries.test.js` includes a non-HTTP origin so that removing the protocol check fails the suite.
 - **Keep helpers generic.** View-specific setup, such as the reindex node tree in `helpers/reindex.js`, belongs in a helper named after the view. Extend `FakeElement` or `createEnvironment` only when several test files need the change.
@@ -65,5 +65,5 @@ Options such as `elements`, `missingElements`, `settings`, `browser` (deep-merge
 ## Known limits
 
 - The DOM double implements what the views use: a compound selector with tag, class, id and attribute parts, with no combinators. Extend `FakeElement.matches` if a view needs more.
-- `eslint src` does not cover `tests/`.
+- `npm run lint:src` does not cover `tests/`; `npm run lint` does.
 - Coverage gaps remain in `markdownRenderer.js`, `sessionParams.js` and several view entrypoints. Check with `node --test --experimental-test-coverage "tests/node/**/*.test.js"`.

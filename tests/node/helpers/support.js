@@ -136,3 +136,22 @@ export function installFakeClock(t, { beforeTimeout } = {}) {
   });
   return clock;
 }
+
+/**
+ * Replaces `setTimeout` and `clearTimeout` with timers that fire on the next event-loop turn
+ * regardless of their delay. Unlike `installFakeClock`, cleared timers never fire, so
+ * debounced work can still be cancelled or coalesced by an action that follows synchronously.
+ */
+export function installImmediateTimers(t) {
+  const timers = { delays: [] };
+  installGlobals(t, {
+    setTimeout(callback, delay = 0, ...args) {
+      timers.delays.push(delay);
+      return globalThis.setImmediate(callback, ...args);
+    },
+    clearTimeout(handle) {
+      globalThis.clearImmediate(handle);
+    },
+  });
+  return timers;
+}
