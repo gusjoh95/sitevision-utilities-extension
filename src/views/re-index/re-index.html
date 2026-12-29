@@ -13,7 +13,7 @@
     <div class="reindex-header">
       <h1 data-i18n="reindex_reindexViewTitle"></h1>
     </div>
-    <div id="error"></div>
+    <div id="error" role="alert"></div>
 
     <div class="controls-panel">
       <span id="current-node-label" data-i18n="reindex_rootNodeId"></span>
@@ -128,7 +128,7 @@
       </form>
     </dialog>
 
-    <div id="status-wrapper">
+    <div id="status-wrapper" role="status" aria-live="polite">
       <span class="badge badge-idle" data-i18n="common_statusIdle"></span>
       <span id="summary-text" data-i18n="reindex_readyToReindex"></span>
       <span id="summary-details"></span>

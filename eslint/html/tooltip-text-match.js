@@ -14,6 +14,10 @@ export default {
 
   create(context) {
     const normalizeText = (text) => text.replace(/\s+/g, ' ').trim();
+    const getTextContent = (node) => {
+      if (typeof node.value === 'string') return node.value;
+      return node.children?.map((child) => getTextContent(child)).join('') ?? '';
+    };
 
     const hasLocalizationKey = (node, key) =>
       node.attributes?.some(
@@ -28,12 +32,7 @@ export default {
         const classVal = classAttr?.value?.value ?? '';
 
         if (/\bsr-only\b/.test(classVal)) {
-          const text =
-            child.children
-              ?.map((c) => c.value ?? '')
-              .join('')
-              .trim() ?? '';
-          return { node: child, text };
+          return { node: child, text: getTextContent(child).trim() };
         }
 
         const nested = getSrOnlyNodeAndText(child);

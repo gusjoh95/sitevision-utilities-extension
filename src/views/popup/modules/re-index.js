@@ -1,4 +1,5 @@
-import { dom, errors, i18n } from '../../../api/index.js';
+import { dom, i18n } from '../../../api/index.js';
+import { openViewWindow, showPopupError } from './popup-ui.js';
 
 /**
  * Initializes the "Reindex node tree" feature inside the popup.
@@ -17,29 +18,16 @@ export async function initReindex(tab, rootNodeId) {
     }
 
     const origin = new URL(tab.url).origin;
-
     reindexBtn.disabled = false;
 
     reindexBtn.addEventListener('click', async () => {
       try {
-        const params = new URLSearchParams({ origin, anchorTabId: String(tab.id), rootNodeId });
-        await browser.windows.create({
-          url: `/views/re-index/re-index.html?${params}`,
-          type: 'popup',
-          width: 800,
-          height: 600,
-        });
+        await openViewWindow('re-index', { origin, anchorTabId: String(tab.id), rootNodeId });
       } catch (err) {
-        const msg = errors.messageOf(err);
-        /** @type {HTMLDivElement} */
-        const errEl = dom.getRequiredElement('#error');
-        errEl.textContent = i18n.getMessage('common_errorOpeningWindow', [msg]);
+        showPopupError(err, 'common_errorOpeningWindow');
       }
     });
   } catch (err) {
-    const msg = errors.messageOf(err);
-    /** @type {HTMLDivElement} */
-    const errEl = dom.getRequiredElement('#error');
-    errEl.textContent = i18n.getMessage('common_errorPrefix', [msg]);
+    showPopupError(err);
   }
 }

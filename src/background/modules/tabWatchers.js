@@ -21,11 +21,24 @@ export function registerTabWatchers() {
     }
   });
 
+  /**
+   * Stops watching a target and tells its views that the target is gone.
+   * @param {number} tabId
+   * @param {'closed' | 'cross-origin'} reason
+   */
+  function releaseTarget(tabId, reason) {
+    void browser.runtime
+      .sendMessage({ type: TARGET_LOST_MESSAGE, tabId, reason })
+      .catch((error) => {
+        console.warn('Failed to notify a view about target access loss:', error);
+      });
+    activeTargets.delete(tabId);
+  }
+
   // 1. Detect if the tab is completely closed
   browser.tabs.onRemoved.addListener((tabId) => {
     if (activeTargets.has(tabId)) {
-      browser.runtime.sendMessage({ type: TARGET_LOST_MESSAGE, tabId, reason: 'closed' });
-      activeTargets.delete(tabId);
+      releaseTarget(tabId, 'closed');
     }
   });
 
@@ -37,31 +50,37 @@ export function registerTabWatchers() {
     if (changeInfo.status !== 'loading') return;
 
     // tab.pendingUrl is available during navigation, tab.url is the current address
-    const currentUrl = tab.pendingUrl || tab.url;
-
-    // If Chrome hides the URL, the activeTab permission was lost (likely cross-origin)
-    if (!currentUrl) {
-      console.warn('ActiveTab permission lost! browser hid the URL. Likely cross-origin redirect.');
-      browser.runtime.sendMessage({ type: TARGET_LOST_MESSAGE, tabId, reason: 'cross-origin' });
-      activeTargets.delete(tabId);
-      return;
-    }
-
-    try {
-      const currentOrigin = new URL(currentUrl).origin;
-
-      // If the URL is visible but the origin differs from the starting point
-      if (currentOrigin !== activeTarget.origin) {
-        console.warn(
-          `Origin changed! Started at ${activeTarget.origin} but navigated to ${currentOrigin}`
-        );
-        browser.runtime.sendMessage({ type: TARGET_LOST_MESSAGE, tabId, reason: 'cross-origin' });
-        activeTargets.delete(tabId);
-      }
-    } catch {
-      // If the URL cannot be parsed (e.g., chrome:// or about:blank)
-      browser.runtime.sendMessage({ type: TARGET_LOST_MESSAGE, tabId, reason: 'cross-origin' });
-      activeTargets.delete(tabId);
+    if (!isSameOriginNavigation(tab.pendingUrl || tab.url, activeTarget.origin)) {
+      releaseTarget(tabId, 'cross-origin');
     }
   });
+}
+
+/**
+ * Checks whether a loading tab still shows the target origin.
+ * @param {string | undefined} currentUrl
+ * @param {string} expectedOrigin
+ * @returns {boolean}
+ */
+function isSameOriginNavigation(currentUrl, expectedOrigin) {
+  // If Chrome hides the URL, the activeTab permission was lost (likely cross-origin)
+  if (!currentUrl) {
+    console.warn('ActiveTab permission lost! browser hid the URL. Likely cross-origin redirect.');
+    return false;
+  }
+
+  let currentOrigin;
+  try {
+    currentOrigin = new URL(currentUrl).origin;
+  } catch {
+    // If the URL cannot be parsed (e.g., chrome:// or about:blank)
+    return false;
+  }
+
+  // If the URL is visible but the origin differs from the starting point
+  if (currentOrigin !== expectedOrigin) {
+    console.warn(`Origin changed! Started at ${expectedOrigin} but navigated to ${currentOrigin}`);
+    return false;
+  }
+  return true;
 }

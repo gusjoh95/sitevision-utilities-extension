@@ -84,8 +84,33 @@ function isCrossOrigin(targetUrl, origin) {
 }
 
 /**
+ * Fetches an endpoint without credentials, so HTTP Basic Auth does not open a browser prompt.
+ *
+ * @param {number} tabId - Target browser tab ID.
+ * @param {string} targetUrl - Full target URL to fetch.
+ * @param {import('../../../api/types.js').Logger} logger - Logger instance for status logging.
+ * @returns {Promise<{ response: import('../../../api/types.js').FetchResult } | { failure: ProbeResult }>}
+ */
+async function fetchEndpoint(tabId, targetUrl, logger) {
+  try {
+    return {
+      response: await targetTab.fetch(tabId, targetUrl, { reqOptions: { credentials: 'omit' } }),
+    };
+  } catch (err) {
+    const targetAccessErrorMessage = targetPermissions.getTargetAccessErrorMessage(err);
+    if (targetAccessErrorMessage) {
+      logger.append(`-> ${targetAccessErrorMessage}`);
+      return { failure: { outcome: 'TARGET_UNAVAILABLE', reason: targetAccessErrorMessage } };
+    }
+
+    const errorMsg = errors.messageOf(err);
+    logger.append(i18n.getMessage('findLogin_networkError', [errorMsg]));
+    return { failure: { outcome: 'ERROR', reason: errorMsg } };
+  }
+}
+
+/**
  * Probes an endpoint and classifies the outcome (Local Login, Basic Auth, Cross-Origin Redirect, or Not Found).
- * Suppresses HTTP Basic Auth modal prompts using `credentials: 'omit'`.
  *
  * @param {number} tabId - Target browser tab ID.
  * @param {string} targetUrl - Full target URL to fetch.
@@ -104,29 +129,13 @@ async function probeEndpoint(
   redirectCount = 0
 ) {
   visitedUrls.add(getRequestUrlKey(targetUrl));
-  let res;
-  try {
-    res = await targetTab.fetch(tabId, targetUrl, {
-      reqOptions: {
-        credentials: 'omit', // Prevents native HTTP Basic Auth browser modal from popping up
-      },
-    });
-  } catch (err) {
-    const errorMsg = errors.messageOf(err);
-    const targetAccessErrorMessage = targetPermissions.getTargetAccessErrorMessage(err);
-    if (targetAccessErrorMessage) {
-      logger.append(`-> ${targetAccessErrorMessage}`);
-      return { outcome: 'TARGET_UNAVAILABLE', reason: targetAccessErrorMessage };
-    }
-
-    logger.append(i18n.getMessage('findLogin_networkError', [errorMsg]));
-    return { outcome: 'ERROR', reason: errorMsg };
-  }
+  const fetched = await fetchEndpoint(tabId, targetUrl, logger);
+  if ('failure' in fetched) return fetched.failure;
+  const res = fetched.response;
 
   const finalUrl = new URL(res.finalUrl || targetUrl);
   visitedUrls.add(getRequestUrlKey(finalUrl.href));
 
-  // 1. Check HTTP 3xx cross-origin redirect
   if (isCrossOrigin(finalUrl.href, origin)) {
     logger.append(
       i18n.getMessage('findLogin_httpCrossOriginRedirect', [String(res.status), finalUrl.host])
@@ -138,50 +147,53 @@ async function probeEndpoint(
     logger.append(i18n.getMessage('findLogin_internalRedirect', [finalUrl.pathname]));
   }
 
-  // 2. Check HTTP Basic Auth (WebDAV / protected endpoints)
   const authHeader = res.headers['www-authenticate'] || '';
   if (res.status === 401 && authHeader.toLowerCase().includes('basic')) {
     logger.append(i18n.getMessage('findLogin_basicAuthDetected'));
     return { outcome: 'FOUND', matchUrl: finalUrl.toString(), type: 'WEBDAV' };
   }
 
-  if (res.ok) {
-    const html = res.data || '';
+  if (!res.ok) {
+    logger.append(i18n.getMessage('findLogin_httpStatus', [String(res.status)]));
+    return { outcome: 'NOT_FOUND' };
+  }
 
-    // 3. Evaluate the current page before following any client-side redirect.
-    if (hasLocalLoginForm(html)) {
-      logger.append(i18n.getMessage('findLogin_loginFormDetected'));
-      return { outcome: 'FOUND', matchUrl: finalUrl.toString(), type: 'FORM' };
-    }
+  const html = res.data || '';
+  // Evaluate the current page before following any client-side redirect.
+  if (hasLocalLoginForm(html)) {
+    logger.append(i18n.getMessage('findLogin_loginFormDetected'));
+    return { outcome: 'FOUND', matchUrl: finalUrl.toString(), type: 'FORM' };
+  }
 
-    // 4. Follow same-origin meta-refresh redirects, but never probe another origin.
-    const metaRefreshTarget = getMetaRefreshTarget(html, finalUrl.href);
-    if (metaRefreshTarget) {
-      logger.append(i18n.getMessage('findLogin_metaRefreshDetected'));
-      if (metaRefreshTarget.origin !== origin) {
-        logger.append(
-          i18n.getMessage('findLogin_metaRefreshCrossOrigin', [metaRefreshTarget.host])
-        );
-        return { outcome: 'CROSS_ORIGIN_REDIRECT' };
-      }
-
-      const targetUrl = metaRefreshTarget.href;
-      const targetUrlKey = getRequestUrlKey(targetUrl);
-      if (redirectCount >= MAX_META_REFRESH_REDIRECTS || visitedUrls.has(targetUrlKey)) {
-        logger.append(i18n.getMessage('findLogin_metaRefreshLoop'));
-        return { outcome: 'NOT_FOUND' };
-      }
-
-      logger.append(i18n.getMessage('findLogin_internalRedirect', [metaRefreshTarget.pathname]));
-      return probeEndpoint(tabId, targetUrl, origin, logger, visitedUrls, redirectCount + 1);
-    }
-
+  const metaRefreshTarget = getMetaRefreshTarget(html, finalUrl.href);
+  if (!metaRefreshTarget) {
     logger.append(i18n.getMessage('findLogin_httpNoLoginForm', [String(res.status)]));
     return { outcome: 'NOT_FOUND' };
   }
 
-  logger.append(i18n.getMessage('findLogin_httpStatus', [String(res.status)]));
-  return { outcome: 'NOT_FOUND' };
+  logger.append(i18n.getMessage('findLogin_metaRefreshDetected'));
+  // Follow same-origin meta-refresh redirects, but never probe another origin.
+  if (metaRefreshTarget.origin !== origin) {
+    logger.append(i18n.getMessage('findLogin_metaRefreshCrossOrigin', [metaRefreshTarget.host]));
+    return { outcome: 'CROSS_ORIGIN_REDIRECT' };
+  }
+  if (
+    redirectCount >= MAX_META_REFRESH_REDIRECTS ||
+    visitedUrls.has(getRequestUrlKey(metaRefreshTarget.href))
+  ) {
+    logger.append(i18n.getMessage('findLogin_metaRefreshLoop'));
+    return { outcome: 'NOT_FOUND' };
+  }
+
+  logger.append(i18n.getMessage('findLogin_internalRedirect', [metaRefreshTarget.pathname]));
+  return probeEndpoint(
+    tabId,
+    metaRefreshTarget.href,
+    origin,
+    logger,
+    visitedUrls,
+    redirectCount + 1
+  );
 }
 
 /**
@@ -210,12 +222,18 @@ export async function runDiscovery(tabId, origin, customPaths = []) {
   let webdavFallbackUrl = null;
 
   for (const path of queue) {
-    const targetUrl = new URL(path, origin).toString();
     const paddedPath = path.padEnd(maxPathLength, ' ');
-
     loggerInstance.log('info', i18n.getMessage('findLogin_getPath', [paddedPath]));
 
     try {
+      const targetUrl = new URL(path, origin).toString();
+      if (isCrossOrigin(targetUrl, origin)) {
+        loggerInstance.append(
+          i18n.getMessage('findLogin_crossOriginPathSkipped', [new URL(targetUrl).host])
+        );
+        continue;
+      }
+
       const result = await probeEndpoint(tabId, targetUrl, origin, loggerInstance);
 
       if (result.outcome === 'FOUND' && result.matchUrl) {

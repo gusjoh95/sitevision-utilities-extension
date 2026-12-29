@@ -48,7 +48,10 @@ Then load `src/` as an unpacked extension. Re-run the matching `dev` command whe
 - `npm run lint:src` runs ESLint against `src/` only.
 - `npm run typecheck` checks JavaScript, JSDoc, and type declarations in `src/` and `types/` without emitting files.
 - `npm run check:theme-contrast` checks JSON theme contrast.
-- `npm run format` formats the repository with Prettier.
+- `npm run format:check` checks repository formatting; `npm run format` applies formatting.
+
+CI runs format checking, linting, type checking, theme contrast validation, the Node.js suite, and
+the separate browser suite.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
 

@@ -2,6 +2,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@html-eslint/eslint-plugin": "^0.65.0",
+    "@html-eslint/parser": "^0.65.0",
     "archiver": "^8.0.0",
     "chrome-types": "^0.1.448",
     "eslint": "^10.4.0",
@@ -10,14 +11,18 @@
     "prettier": "^3.3.0",
     "typescript": "^7.1.2"
   },
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=24"
+  },
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit -p jsconfig.json",
-    "test": "node --test",
-    "test:browser": "node --test \"tests/browser/*.browser.js\"",
+    "test": "node --test \"tests/node/**/*.test.js\"",
+    "test:browser": "node --test \"tests/browser/**/*.browser.js\"",
     "lint": "eslint",
     "lint:src": "eslint src",
     "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "create-release": "node ./scripts/create-release.js",
     "check:theme-contrast": "node scripts/check-theme-contrast.js",
     "screenshots": "node scripts/screenshots/capture.js",

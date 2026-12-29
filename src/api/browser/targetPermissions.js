@@ -162,11 +162,15 @@ export function registerTargetPermissionListener({ tabId, origin, onLost }) {
 
   const targetTabId = tabId;
 
-  browser.runtime.sendMessage({
-    type: SET_ACTIVE_TARGET_MESSAGE,
-    tabId: targetTabId,
-    origin,
-  });
+  void browser.runtime
+    .sendMessage({
+      type: SET_ACTIVE_TARGET_MESSAGE,
+      tabId: targetTabId,
+      origin,
+    })
+    .catch((error) => {
+      console.error('Failed to register target tab watcher:', error);
+    });
 
   /** @type {Parameters<typeof browser.runtime.onMessage.addListener>[0]} */
   const listener = (msg) => {

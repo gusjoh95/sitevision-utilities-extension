@@ -3,6 +3,8 @@ import { getMessage } from '../extension/i18n.js';
 
 /** @typedef {null | boolean | number | string | object} JsonValue */
 
+const SV_ID_PATTERN = /^\d{1,3}\.[0-9a-z]+(?:_.+)?$/;
+
 /**
  * Parses JSON and returns a syntax-highlighted fragment for insertion into a view.
  *
@@ -12,9 +14,9 @@ import { getMessage } from '../extension/i18n.js';
 export function highlight(input) {
   const json = typeof input === 'string' ? input : JSON.stringify(input, null, 2);
 
-  const svIdPattern = /^\d{1,3}\.[0-9a-z]+(?:_.+)?$/;
   const tokenRe =
     /("(?:\\u[0-9a-fA-F]{4}|\\[^u]|[^\\"])*")(:)?|\b(?:true|false|null)\b|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/gu;
+  const commaRe = /[ \t\r\n]*,/y;
   const fragment = document.createDocumentFragment();
 
   /**
@@ -39,36 +41,21 @@ export function highlight(input) {
     }
 
     const token = match[0];
-    let endIndex = tokenRe.lastIndex;
-    if (match[1] !== undefined) {
-      const stringLiteral = match[1];
-      const hasColon = match[2] !== undefined;
+    const className = getTokenClass(match);
+    fragment.appendChild(createSpan(className, token));
+    lastIndex = tokenRe.lastIndex;
+    if (className !== 'json-number') continue;
 
-      if (hasColon) {
-        fragment.appendChild(createSpan('json-key', token));
-      } else {
-        const inner = stringLiteral.slice(1, -1);
-        const className = svIdPattern.test(inner) ? 'json-id' : 'json-string';
-        fragment.appendChild(createSpan(className, stringLiteral));
-      }
-    } else if (token === 'true' || token === 'false') {
-      fragment.appendChild(createSpan('json-boolean', token));
-    } else if (token === 'null') {
-      fragment.appendChild(createSpan('json-null', token));
-    } else {
-      fragment.appendChild(createSpan('json-number', token));
-      const timestamp = parseTimestamp(token);
-      if (timestamp) {
-        const trailingComma = /^[ \t\r\n]*,/.exec(json.slice(endIndex));
-        if (trailingComma) {
-          fragment.appendChild(document.createTextNode(trailingComma[0]));
-          endIndex += trailingComma[0].length;
-        }
-        fragment.appendChild(createDateElement(timestamp));
-      }
+    const timestamp = parseTimestamp(token);
+    if (!timestamp) continue;
+    commaRe.lastIndex = lastIndex;
+    const trailingComma = commaRe.exec(json);
+    if (trailingComma) {
+      fragment.appendChild(document.createTextNode(trailingComma[0]));
+      lastIndex = commaRe.lastIndex;
+      tokenRe.lastIndex = lastIndex;
     }
-
-    lastIndex = endIndex;
+    fragment.appendChild(createDateElement(timestamp));
   }
 
   if (lastIndex < json.length) {
@@ -76,6 +63,17 @@ export function highlight(input) {
   }
 
   return fragment;
+}
+
+/** @param {RegExpExecArray} match */
+function getTokenClass(match) {
+  if (match[2] !== undefined) return 'json-key';
+  if (match[1] !== undefined) {
+    return SV_ID_PATTERN.test(match[1].slice(1, -1)) ? 'json-id' : 'json-string';
+  }
+  if (match[0] === 'true' || match[0] === 'false') return 'json-boolean';
+  if (match[0] === 'null') return 'json-null';
+  return 'json-number';
 }
 
 /**

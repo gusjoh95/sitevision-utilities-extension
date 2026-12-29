@@ -8,8 +8,12 @@ export function registerChangelogOnUpdate() {
     if (details.reason !== 'update') return;
 
     const { version } = browser.runtime.getManifest();
-    browser.tabs.create({
-      url: browser.runtime.getURL(`views/changelog/changelog.html?version=${version}`),
-    });
+    void browser.tabs
+      .create({
+        url: browser.runtime.getURL(`views/changelog/changelog.html?version=${version}`),
+      })
+      .catch((error) => {
+        console.error('Failed to open the release notes after an update:', error);
+      });
   });
 }

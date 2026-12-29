@@ -13,6 +13,14 @@ body {
   border-color: var(--fg-color-light);
 }
 
+#properties-action-error {
+  color: var(--status-error);
+
+  &:empty {
+    display: none;
+  }
+}
+
 .json-holder pre {
   .json-id {
     padding: 1px 4px;

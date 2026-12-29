@@ -32,6 +32,34 @@ function assertOptionKey(key, defaults, storageType) {
 }
 
 /**
+ * Normalizes values read from synchronized storage so damaged or legacy values do not leak
+ * outside the option API.
+ * @param {Record<string, unknown>} [items={}]
+ * @returns {SyncedOptions}
+ */
+function normalizeSyncedOptions(items = {}) {
+  return {
+    useSyntaxHighlighting:
+      typeof items.useSyntaxHighlighting === 'boolean'
+        ? items.useSyntaxHighlighting
+        : DEFAULT_SYNC_OPTIONS.useSyntaxHighlighting,
+    reloadOnChange:
+      typeof items.reloadOnChange === 'boolean'
+        ? items.reloadOnChange
+        : DEFAULT_SYNC_OPTIONS.reloadOnChange,
+    jsonTheme:
+      typeof items.jsonTheme === 'string' ? items.jsonTheme : DEFAULT_SYNC_OPTIONS.jsonTheme,
+    locale:
+      items.locale === 'en' || items.locale === 'sv' || items.locale === 'auto'
+        ? items.locale
+        : DEFAULT_SYNC_OPTIONS.locale,
+    customLoginPaths: Array.isArray(items.customLoginPaths)
+      ? items.customLoginPaths.filter((item) => typeof item === 'string')
+      : [],
+  };
+}
+
+/**
  * Retrieves a single synchronized option value by key.
  *
  * @template {SyncedOptionKey} K
@@ -41,7 +69,7 @@ function assertOptionKey(key, defaults, storageType) {
 export async function getSyncedOption(key) {
   assertOptionKey(key, DEFAULT_SYNC_OPTIONS, 'synced');
   const items = await browser.storage.sync.get({ [key]: DEFAULT_SYNC_OPTIONS[key] });
-  return /** @type {SyncedOptions[K]} */ (items[key]);
+  return /** @type {SyncedOptions[K]} */ (normalizeSyncedOptions(items)[key]);
 }
 
 /**
@@ -51,14 +79,7 @@ export async function getSyncedOption(key) {
  */
 export async function getSyncedOptions() {
   const items = await browser.storage.sync.get(DEFAULT_SYNC_OPTIONS);
-
-  return {
-    useSyntaxHighlighting: Boolean(items?.useSyntaxHighlighting),
-    reloadOnChange: Boolean(items?.reloadOnChange),
-    jsonTheme: String(items?.jsonTheme ?? DEFAULT_SYNC_OPTIONS.jsonTheme),
-    locale: items?.locale === 'en' || items?.locale === 'sv' ? items.locale : 'auto',
-    customLoginPaths: Array.isArray(items?.customLoginPaths) ? items.customLoginPaths : [],
-  };
+  return normalizeSyncedOptions(items);
 }
 
 /**
@@ -83,7 +104,10 @@ export async function setSyncedOptions(options = {}) {
 export async function getLocalOption(key) {
   assertOptionKey(key, DEFAULT_LOCAL_OPTIONS, 'local');
   const items = await browser.storage.local.get({ [key]: DEFAULT_LOCAL_OPTIONS[key] });
-  return /** @type {LocalOptions[K]} */ (Boolean(items[key]));
+  const value = items[key];
+  return /** @type {LocalOptions[K]} */ (
+    typeof value === 'boolean' ? value : DEFAULT_LOCAL_OPTIONS[key]
+  );
 }
 
 /**

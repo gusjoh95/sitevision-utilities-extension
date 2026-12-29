@@ -1,4 +1,5 @@
-import { dom, errors, i18n } from '../../../api/index.js';
+import { dom, i18n } from '../../../api/index.js';
+import { openViewWindow, showPopupError } from './popup-ui.js';
 
 /**
  * @param {chrome.tabs.Tab} tab - The active tab.
@@ -87,23 +88,13 @@ export async function initProperties(
         return;
       }
       const origin = new URL(tab.url).origin;
-      const params = new URLSearchParams({
-        origin,
-        version,
-        node,
-        anchorTabId: String(tab.id),
-      });
-      await browser.windows.create({
-        url: `/views/properties/properties.html?${params}`,
-        type: 'popup',
-        width: 1000,
-        height: 600,
-      });
+      await openViewWindow(
+        'properties',
+        { origin, version, node, anchorTabId: String(tab.id) },
+        { width: 1000 }
+      );
     } catch (e) {
-      const msg = errors.messageOf(e);
-      /** @type {HTMLDivElement} */
-      const errEl = dom.getRequiredElement('#error');
-      errEl.textContent = i18n.getMessage('common_errorPrefix', [msg]);
+      showPopupError(e);
     }
   }
 

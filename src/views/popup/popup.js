@@ -47,43 +47,87 @@ function reportInitializationError(sectionKey, error) {
   console.error(`Failed to initialize ${section}:`, error);
 }
 
+/**
+ * Initializes popup sections in parallel and reports each failed section.
+ * @param {Array<{ section: string, task: Promise<unknown> }>} uiTasks
+ */
+async function settleUiTasks(uiTasks) {
+  const results = await Promise.allSettled(uiTasks.map(({ task }) => task));
+  results.forEach((result, index) => {
+    if (result.status === 'rejected') {
+      reportInitializationError(uiTasks[index].section, result.reason);
+    }
+  });
+}
+
+/**
+ * Validates that the invocation tab is an HTTP(S) page the popup can access.
+ * @param {chrome.tabs.Tab | undefined} invocationTab
+ * @returns {{ tab: chrome.tabs.Tab, tabId: number, origin: string }}
+ */
+function getTargetPage(invocationTab) {
+  const activeUrl = invocationTab?.url;
+  if (!invocationTab || !activeUrl) {
+    throw new Error(i18n.getMessage('popup_unableToAccessActiveTabUrl'));
+  }
+  const tabId = invocationTab.id;
+  if (typeof tabId !== 'number') {
+    throw new Error(i18n.getMessage('popup_missingTabId'));
+  }
+
+  const { protocol, origin } = new URL(activeUrl);
+  if (protocol !== 'http:' && protocol !== 'https:') {
+    throw new Error(i18n.getMessage('popup_activeTabHttpRequired'));
+  }
+  return { tab: invocationTab, tabId, origin };
+}
+
+/**
+ * Records whether the site runs Sitevision, checking the start page markup only when the page
+ * context is missing and the site has not been verified before.
+ * @param {chrome.tabs.Tab} invocationTab
+ * @param {number} tabId
+ * @param {string} origin
+ * @param {import('../../api/types.js').PageContext | null} context
+ */
+async function verifySitevisionSite(invocationTab, tabId, origin, context) {
+  if (context) {
+    await siteVerification.set(invocationTab, true);
+    return;
+  }
+  if ((await siteVerification.get(invocationTab)) !== siteVerification.Status.UNKNOWN) return;
+
+  const res = await targetTab.fetch(tabId, origin);
+  if (!res.ok) {
+    throw new Error(
+      `Failed to verify Sitevision site (HTTP ${res.status}${res.statusText ? ` ${res.statusText}` : ''}).`
+    );
+  }
+  const isSitevision = dom.matchDOM(res.data, {
+    selector: 'script',
+    pattern: /\bsv\.PageContext\s*=\s*\{/i,
+  });
+  await siteVerification.set(invocationTab, isSitevision);
+}
+
+/**
+ * Chooses the reindex root: the viewed file or image, otherwise the current page.
+ * @param {import('../../api/types.js').EditInfo} editInfo
+ * @param {import('../../api/types.js').PageContext | null} context
+ */
+function getReindexRootNodeId(editInfo, context) {
+  return editInfo.viewType === 'file' || editInfo.viewType === 'image'
+    ? editInfo.viewNodeId
+    : context?.pageId || editInfo.nodeId;
+}
+
 async function init() {
   try {
-    const invocationTab = await targetTab.getInvocationTab();
-    const activeUrl = invocationTab?.url;
-    if (!activeUrl) {
-      throw new Error(i18n.getMessage('popup_unableToAccessActiveTabUrl'));
-    }
-    const tabId = invocationTab?.id;
-    if (typeof tabId !== 'number') {
-      throw new Error(i18n.getMessage('popup_missingTabId'));
-    }
-
-    const { protocol, origin } = new URL(activeUrl);
-    if (protocol !== 'http:' && protocol !== 'https:') {
-      throw new Error(i18n.getMessage('popup_activeTabHttpRequired'));
-    }
-    // Can probably be removed without problems
+    const { tab: invocationTab, tabId, origin } = getTargetPage(await targetTab.getInvocationTab());
     await targetPermissions.assertTargetTabAccessible(tabId, origin);
 
     const context = await pageContext.getPageContext(tabId);
-
-    // Determine if website is running Sitevision
-    if (context) {
-      await siteVerification.set(invocationTab, true);
-    } else {
-      let status = await siteVerification.get(invocationTab);
-
-      if (status === siteVerification.Status.UNKNOWN) {
-        const res = await targetTab.fetch(tabId, origin);
-        const isSitevision = dom.matchDOM(res.data, {
-          selector: 'script',
-          pattern: /\bsv\.PageContext\s*=\s*\{/i,
-        });
-        await siteVerification.set(invocationTab, isSitevision);
-        status = isSitevision ? siteVerification.Status.VERIFIED : siteVerification.Status.REJECTED;
-      }
-    }
+    await verifySitevisionSite(invocationTab, tabId, origin, context);
 
     const sitevisionMode = await pageContext.getSitevisionMode(invocationTab);
     if (sitevisionMode === null) {
@@ -98,9 +142,7 @@ async function init() {
       reportInitializationError('popup_currentNode', error);
     }
     const isEditMode = editInfo?.isEditMode ?? editMode.isEdit(invocationTab);
-    const currentPageNodeId = isEditMode
-      ? (editInfo?.nodes[0] ?? null)
-      : (context?.pageId ?? null);
+    const currentPageNodeId = isEditMode ? (editInfo?.nodes[0] ?? null) : (context?.pageId ?? null);
 
     const uiTasks = [
       { section: 'common_findLoginPage', task: initFindLogin(invocationTab) },
@@ -120,11 +162,7 @@ async function init() {
     ];
 
     if (editInfo && (sitevisionMode === 'online' || sitevisionMode === 'offline')) {
-      const rootNodeId =
-        editInfo.viewType === 'file' || editInfo.viewType === 'image'
-          ? editInfo.viewNodeId
-          : context?.pageId || editInfo.nodeId;
-
+      const rootNodeId = getReindexRootNodeId(editInfo, context);
       if (rootNodeId) {
         uiTasks.push({
           section: 'popup_reindexNodeTree',
@@ -133,13 +171,7 @@ async function init() {
       }
     }
 
-    const results = await Promise.allSettled(uiTasks.map(({ task }) => task));
-
-    results.forEach((result, index) => {
-      if (result.status === 'rejected') {
-        reportInitializationError(uiTasks[index].section, result.reason);
-      }
-    });
+    await settleUiTasks(uiTasks);
 
     if (!tabReloadListenerRegistered) {
       targetTab.registerCurrentTabChangeListener(handleTabReload);
@@ -149,16 +181,10 @@ async function init() {
     const msg = errors.messageOf(error);
     appendPopupError(i18n.getMessage('common_errorPrefix', [msg]));
   } finally {
-    const uiTasks = [
+    await settleUiTasks([
       { section: 'popup_openUserGuide', task: initOpenDocs() },
       { section: 'popup_openExtensionOptions', task: initOpenOptions() },
-    ];
-    const results = await Promise.allSettled(uiTasks.map(({ task }) => task));
-    results.forEach((result, index) => {
-      if (result.status === 'rejected') {
-        reportInitializationError(uiTasks[index].section, result.reason);
-      }
-    });
+    ]);
   }
 }
 

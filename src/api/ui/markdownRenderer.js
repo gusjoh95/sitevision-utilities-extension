@@ -1,3 +1,5 @@
+/** @typedef {{ list: HTMLUListElement, lastItem: HTMLLIElement | null, childList?: HTMLUListElement }} ListLevel */
+
 /**
  * Minimal Markdown-to-DOM renderer for release notes and documentation.
  * @description
@@ -10,7 +12,7 @@ export function renderMarkdown(markdown) {
   const fragment = document.createDocumentFragment();
   const lines = markdown.replace(/\r\n/g, '\n').split('\n');
 
-  /** @type {Array<{ list: HTMLUListElement, lastItem: HTMLLIElement | null, childList?: HTMLUListElement }>} */
+  /** @type {ListLevel[]} */
   let listStack = [];
   /** @type {string[]} */
   let paragraphLines = [];
@@ -25,64 +27,63 @@ export function renderMarkdown(markdown) {
 
   for (const rawLine of lines) {
     const line = rawLine.trim();
-
-    if (line === '') {
-      flushParagraph();
-      listStack = [];
-      continue;
-    }
-
     const headingMatch = line.match(/^(#{1,6})\s+(.*)$/);
-    if (headingMatch) {
-      flushParagraph();
-      listStack = [];
-      const heading = document.createElement(`h${headingMatch[1].length}`);
-      heading.append(...parseInline(headingMatch[2]));
-      fragment.appendChild(heading);
-      continue;
-    }
-
     const listMatch = rawLine.match(/^(\s*)[-*]\s+(.*)$/);
+
+    if (line === '' || headingMatch || listMatch) flushParagraph();
+
     if (listMatch) {
-      flushParagraph();
-      let depth = Math.floor(listMatch[1].replace(/\t/g, '  ').length / 2);
-      depth = Math.min(depth, listStack.length);
-
-      /** @type {HTMLUListElement} */
-      let list;
-      if (depth === 0) {
-        list = listStack[0]?.list ?? document.createElement('ul');
-        if (!listStack.length) fragment.appendChild(list);
-        listStack.length = 1;
-        listStack[0] = { list, lastItem: null };
-      } else {
-        listStack.length = depth + 1;
-        const parent = listStack[depth - 1];
-        if (!parent.childList) {
-          parent.childList = document.createElement('ul');
-          parent.lastItem?.appendChild(parent.childList);
-        }
-        list = parent.childList;
-      }
-
-      const li = document.createElement('li');
-      li.append(...parseInline(listMatch[2]));
-      list.appendChild(li);
-
-      if (depth > 0) {
-        listStack[depth] = { list, lastItem: li };
-      } else {
-        listStack[0] = { list, lastItem: li };
-      }
+      // Two spaces (or one tab) per level, at most one level deeper than the previous item.
+      const depth = Math.min(
+        Math.floor(listMatch[1].replace(/\t/g, '  ').length / 2),
+        listStack.length
+      );
+      appendListItem(fragment, listStack, depth, listMatch[2]);
       continue;
     }
 
     listStack = [];
-    paragraphLines.push(line);
+    if (headingMatch) {
+      const heading = document.createElement(`h${headingMatch[1].length}`);
+      heading.append(...parseInline(headingMatch[2]));
+      fragment.appendChild(heading);
+    } else if (line !== '') {
+      paragraphLines.push(line);
+    }
   }
 
   flushParagraph();
   return fragment;
+}
+
+/**
+ * Appends a list item at the given depth, creating the top-level or nested list it belongs to.
+ * @param {DocumentFragment} fragment
+ * @param {ListLevel[]} listStack - Open lists by depth; truncated to the item's depth.
+ * @param {number} depth - Item depth, at most `listStack.length`.
+ * @param {string} text
+ */
+function appendListItem(fragment, listStack, depth, text) {
+  /** @type {HTMLUListElement} */
+  let list;
+  if (depth === 0) {
+    list = listStack[0]?.list ?? document.createElement('ul');
+    if (!listStack.length) fragment.appendChild(list);
+  } else {
+    const parent = listStack[depth - 1];
+    if (!parent.childList) {
+      parent.childList = document.createElement('ul');
+      parent.lastItem?.appendChild(parent.childList);
+    }
+    list = parent.childList;
+  }
+
+  const li = document.createElement('li');
+  li.append(...parseInline(text));
+  list.appendChild(li);
+
+  listStack.length = depth + 1;
+  listStack[depth] = { list, lastItem: li };
 }
 
 /**
@@ -116,29 +117,7 @@ function parseInline(text) {
       code.textContent = match[3];
       nodes.push(code);
     } else if (match[4] !== undefined) {
-      let url;
-      try {
-        url = new URL(match[5], document.baseURI);
-      } catch {
-        nodes.push(document.createTextNode(match[4]));
-        lastIndex = pattern.lastIndex;
-        continue;
-      }
-
-      const isWebUrl = url.protocol === 'http:' || url.protocol === 'https:';
-      const isSameOriginUrl = url.origin === window.location.origin;
-      if (!isWebUrl && !isSameOriginUrl) {
-        nodes.push(document.createTextNode(match[4]));
-        lastIndex = pattern.lastIndex;
-        continue;
-      }
-
-      const anchor = document.createElement('a');
-      anchor.href = url.href;
-      anchor.target = '_blank';
-      anchor.rel = 'noopener noreferrer';
-      anchor.textContent = match[4];
-      nodes.push(anchor);
+      nodes.push(createLink(match[4], match[5]));
     }
 
     lastIndex = pattern.lastIndex;
@@ -149,4 +128,32 @@ function parseInline(text) {
   }
 
   return nodes;
+}
+
+/**
+ * Creates a link that opens in a new tab, or plain text when the URL is invalid or neither a web
+ * nor a same-origin URL.
+ * @param {string} text
+ * @param {string} href
+ * @returns {Node}
+ */
+function createLink(text, href) {
+  let url;
+  try {
+    url = new URL(href, document.baseURI);
+  } catch {
+    return document.createTextNode(text);
+  }
+
+  const isWebUrl = url.protocol === 'http:' || url.protocol === 'https:';
+  if (!isWebUrl && url.origin !== window.location.origin) {
+    return document.createTextNode(text);
+  }
+
+  const anchor = document.createElement('a');
+  anchor.href = url.href;
+  anchor.target = '_blank';
+  anchor.rel = 'noopener noreferrer';
+  anchor.textContent = text;
+  return anchor;
 }

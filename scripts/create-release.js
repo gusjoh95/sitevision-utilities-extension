@@ -152,26 +152,27 @@ async function buildPackage(target) {
       console.log(`\x1b[36m[${target}] --force detected: Overwriting "${zipName}"...\x1b[0m`);
       fs.unlinkSync(outputPath);
     } else {
-      console.warn(
-        `\x1b[33m[${target}] Warning: "${zipName}" exists in /dist/${target}/. Use --force (-f) to overwrite.\x1b[0m`
+      throw new Error(
+        `[${target}] "${zipName}" already exists in /dist/${target}/. Use --force (-f) to overwrite.`
       );
-      return;
     }
   }
 
   const output = fs.createWriteStream(outputPath);
   const archive = new ZipArchive({ zlib: { level: 9 } });
 
-  output.on('close', () =>
-    console.log(
-      `\x1b[32m[${target}] Zip created: ${outputPath} (${archive.pointer()} total bytes)\x1b[0m`
-    )
-  );
-  archive.on('warning', (err) => {
-    if (err.code !== 'ENOENT') throw err;
-  });
-  archive.on('error', (err) => {
-    throw err;
+  const completed = new Promise((resolve, reject) => {
+    output.on('close', () => {
+      console.log(
+        `\x1b[32m[${target}] Zip created: ${outputPath} (${archive.pointer()} total bytes)\x1b[0m`
+      );
+      resolve();
+    });
+    output.on('error', reject);
+    archive.on('warning', (err) => {
+      if (err.code !== 'ENOENT') reject(err);
+    });
+    archive.on('error', reject);
   });
 
   archive.pipe(output);
@@ -184,10 +185,16 @@ async function buildPackage(target) {
   archive.directory('src/', false, (entry) => (IGNORED_MANIFESTS.has(entry.name) ? false : entry));
   archive.file(manifestPath, { name: 'manifest.json' });
 
-  await archive.finalize();
+  await Promise.all([archive.finalize(), completed]);
 }
 
 // 4. Execute builds
-for (const target of activeTargets) {
-  await buildPackage(target);
+try {
+  for (const target of activeTargets) {
+    await buildPackage(target);
+  }
+} catch (err) {
+  const msg = err instanceof Error ? err.message : String(err);
+  console.error(`\x1b[31mRelease failed: ${msg}\x1b[0m`);
+  process.exitCode = 1;
 }

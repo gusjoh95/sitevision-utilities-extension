@@ -6,6 +6,7 @@ import {
   sitevisionRest,
   spinner,
   status,
+  targetPermissions,
   targetTab,
 } from '../../api/index.js';
 import { getCurrentState } from './modules/getCurrentState.js'; // Getting params could be done in the API layer instead of the view layer.
@@ -16,6 +17,7 @@ import {
   clearReindexLog,
 } from './modules/runReindex.js';
 import { bindDelaySettings } from './modules/delaySettings.js';
+import { toRootNode } from './modules/rootNode.js';
 import {
   DEFAULT_API_DELAY_MS,
   DEFAULT_REINDEX_DELAY_MS,
@@ -82,18 +84,20 @@ async function initializeReindexView() {
   const nodeOutput = /** @type {HTMLOutputElement} */ (dom.getRequiredElement('#current-node-id'));
   const errorElement = dom.getRequiredElement('#error');
 
+  /** @param {string} message */
+  function showError(message) {
+    errorElement.textContent = i18n.getMessage('common_errorPrefix', [message]);
+  }
+
   if (!targetTab.isValidTargetContext(origin, anchorTabId)) {
-    errorElement.textContent = i18n.getMessage('common_errorPrefix', [
-      i18n.getMessage('common_invalidViewContext'),
-    ]);
+    showError(i18n.getMessage('common_invalidViewContext'));
     return;
   }
   if (!rootNodeId) {
-    errorElement.textContent = i18n.getMessage('common_errorPrefix', [
-      i18n.getMessage('reindex_rootIdMissing'),
-    ]);
+    showError(i18n.getMessage('reindex_rootIdMissing'));
     return;
   }
+  const tabId = Number(anchorTabId);
 
   /** @type {string | null} */
   let csrfToken = null;
@@ -101,6 +105,7 @@ async function initializeReindexView() {
   let rootNode = null;
   /** @type {'preview' | 'reindex' | null} */
   let lastOperation = null;
+  let targetLost = false;
 
   const { getReindexDelayMs, getApiDelayMs } = bindDelaySettings({
     reindexDelayInput,
@@ -127,6 +132,21 @@ async function initializeReindexView() {
     includeUnpublished.disabled = disabled;
   }
 
+  const unregisterTargetListener = targetPermissions.registerTargetPermissionListener({
+    tabId,
+    origin,
+    onLost: ({ message }) => {
+      targetLost = true;
+      cancelReindex();
+      startBtn.disabled = true;
+      previewBtn.disabled = true;
+      cancelBtn.disabled = true;
+      setIndexingOptionDisabled(true);
+      errorElement.textContent = i18n.getMessage('common_warningPrefix', [message]);
+    },
+  });
+  window.addEventListener('pagehide', unregisterTargetListener, { once: true });
+
   includeRobotsIndexFalse.addEventListener('change', () => {
     updateCachedPreviewSummary(includeRobotsIndexFalse.checked);
   });
@@ -150,84 +170,69 @@ async function initializeReindexView() {
     try {
       await spinner.withDeferredSpinner(operation, { spinnerEl, delayMs: 250 });
     } finally {
-      startBtn.disabled = !rootNode || !csrfToken;
-      previewBtn.disabled = !rootNode || !csrfToken;
+      startBtn.disabled = targetLost || !rootNode || !csrfToken;
+      previewBtn.disabled = targetLost || !rootNode || !csrfToken;
       cancelBtn.disabled = true;
-      setIndexingOptionDisabled(false);
+      setIndexingOptionDisabled(targetLost);
     }
   }
 
   try {
-    const rootProperties = await sitevisionRest.fetchNodeProperties(
-      Number(anchorTabId),
-      origin,
-      rootNodeId,
-      { modelVersion: '0' }
-    );
-    if (rootProperties.published != null && typeof rootProperties.published !== 'boolean') {
-      throw new Error(i18n.getMessage('reindex_invalidPublishedStatus'));
-    }
+    const rootProperties = await sitevisionRest.fetchNodeProperties(tabId, origin, rootNodeId, {
+      modelVersion: '0',
+    });
+    rootNode = toRootNode(rootProperties);
     includeUnpublished.checked = rootProperties.published === false;
-    // Strip "_sitePage" suffix from the UUID if present.
-    rootNode = {
-      id: rootProperties['jcr:uuid'].includes('_')
-        ? rootProperties['jcr:uuid'].split('_')[0]
-        : rootProperties['jcr:uuid'],
-      type: rootProperties['jcr:primaryType'],
-      displayName: rootProperties.displayName ?? '',
-      robotsIndex: rootProperties.robotsIndex !== false,
-      published: rootProperties.published ?? undefined,
-    };
     nodeOutput.value = rootNode.id;
     nodeOutput.textContent = rootNode.id;
-    csrfToken = await getBootstrapCsrfToken(Number(anchorTabId));
+    csrfToken = await getBootstrapCsrfToken(tabId);
     if (!csrfToken) {
       throw new Error(i18n.getMessage('reindex_csrfTokenMissing'));
     }
-    startBtn.disabled = false;
-    previewBtn.disabled = false;
-    includeUnpublished.disabled = false;
+    startBtn.disabled = targetLost;
+    previewBtn.disabled = targetLost;
+    includeUnpublished.disabled = targetLost;
   } catch (err) {
-    errorElement.textContent = i18n.getMessage('common_errorPrefix', [errors.messageOf(err)]);
+    if (!targetLost) showError(errors.messageOf(err));
   }
 
-  startBtn?.addEventListener('click', () => {
+  /** @returns {import('./modules/types.js').RootNode | null} */
+  function requireRootNode() {
+    if (!rootNode) {
+      errorElement.textContent = i18n.getMessage('reindex_missingRootProperties');
+    }
+    return rootNode;
+  }
+
+  startBtn.addEventListener('click', () => {
     void (async () => {
-      if (!rootNode) {
-        errorElement.textContent = i18n.getMessage('reindex_missingRootProperties');
-        return;
-      }
+      if (targetLost) return;
+      const node = requireRootNode();
+      if (!node) return;
 
       const token = csrfToken;
       if (!token) {
-        errorElement.textContent = i18n.getMessage('common_errorPrefix', [
-          i18n.getMessage('reindex_missingCsrfToken'),
-        ]);
+        showError(i18n.getMessage('reindex_missingCsrfToken'));
         return;
       }
 
       lastOperation = 'reindex';
-      await runWithQueueControls(() =>
-        runReindex(Number(anchorTabId), origin, rootNode, token, getQueueOptions())
-      );
+      await runWithQueueControls(() => runReindex(tabId, origin, node, token, getQueueOptions()));
     })();
   });
 
-  previewBtn?.addEventListener('click', () => {
+  previewBtn.addEventListener('click', () => {
     void (async () => {
-      if (!rootNode) {
-        errorElement.textContent = i18n.getMessage('reindex_missingRootProperties');
-        return;
-      }
+      if (targetLost) return;
+      const node = requireRootNode();
+      if (!node) return;
 
       lastOperation = 'preview';
-      await runWithQueueControls(() =>
-        previewReindex(Number(anchorTabId), origin, rootNode, getQueueOptions())
-      );
+      await runWithQueueControls(() => previewReindex(tabId, origin, node, getQueueOptions()));
     })();
   });
 
-  cancelBtn?.addEventListener('click', () => {
+  cancelBtn.addEventListener('click', () => {
     cancelReindex();
     cancelBtn.disabled = true;
   });

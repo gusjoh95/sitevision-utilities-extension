@@ -142,6 +142,66 @@ export function renderUI(data, state) {
 }
 
 /**
+ * Shows the request URL for the route and records it in the browser history.
+ * @param {{ origin: string, version: ModelVersion, node: string, anchorTabId: string, endpoint: ApiEndpoint }} state
+ * @param {"push" | "replace" | "none"} historyAction
+ * @returns {void}
+ */
+function updateRoute(state, historyAction) {
+  const requestUrl = sitevisionRest.getNodeEndpointUrl(state.origin, state.node, {
+    modelVersion: state.version,
+    endpoint: state.endpoint,
+  }).href;
+  const requestUrlLink = /** @type {HTMLAnchorElement} */ (dom.getRequiredElement('#request-url'));
+  requestUrlLink.href = requestUrl;
+  requestUrlLink.textContent = requestUrl;
+
+  const url = `${window.location.pathname}?${new URLSearchParams(state).toString()}`;
+  let historyIndex = window.history.state?.index ?? 0;
+  if (historyAction === 'push') {
+    historyIndex += 1;
+    sessionStorage.setItem('maxHistoryIndex', String(historyIndex));
+  }
+  const historyState = {
+    index: historyIndex,
+    node: state.node,
+    version: state.version,
+    endpoint: state.endpoint,
+  };
+  if (historyAction === 'push') {
+    window.history.pushState(historyState, '', url);
+  } else {
+    window.history.replaceState(historyState, '', url);
+  }
+  window.dispatchEvent(new CustomEvent('nodeChanged'));
+}
+
+/**
+ * Shows the loading text while keeping the previous height, so the layout does not jump.
+ * @returns {void}
+ */
+function showLoading() {
+  errorElem.textContent = '';
+  preElem.style.minHeight = `${preElem.getBoundingClientRect().height}px`;
+  preElem.textContent = i18n.getMessage('common_loading');
+  currentPropertiesText = i18n.getMessage('common_loading');
+}
+
+/**
+ * Converts a failed request into the error response rendered by `renderUI`. An error message that
+ * is a JSON payload from the API is shown pretty-printed.
+ * @param {string} message
+ * @returns {{ error: string, message: string }}
+ */
+function toErrorResponse(message) {
+  try {
+    return { error: 'API Error', message: JSON.stringify(JSON.parse(message), null, 2) };
+  } catch {
+    return { error: 'Fetch failed', message };
+  }
+}
+
+/**
  * Loads a node's properties and updates the current route and browser history.
  * @param {string} nextNode - ID of the node to display.
  * @param {{ version?: ModelVersion, endpoint?: ApiEndpoint, historyAction?: "push" | "replace" | "none" }} [navigationOptions={}] - Optional route overrides and history behavior.
@@ -155,39 +215,8 @@ export async function navigateToNode(nextNode, navigationOptions = {}) {
   state.version = version ?? state.version;
   state.endpoint = endpoint ?? state.endpoint;
 
-  const params = new URLSearchParams(state);
-  const newUrlString = `${window.location.pathname}?${params.toString()}`;
-  const requestUrl = sitevisionRest.getNodeEndpointUrl(state.origin, state.node, {
-    modelVersion: state.version,
-    endpoint: state.endpoint,
-  }).href;
-  const requestUrlLink = /** @type {HTMLAnchorElement} */ (dom.getRequiredElement('#request-url'));
-  requestUrlLink.href = requestUrl;
-  requestUrlLink.textContent = requestUrl;
-
-  const currentIndex = window.history.state?.index ?? 0;
-  let historyIndex = currentIndex;
-  if (historyAction === 'push') {
-    historyIndex += 1;
-    sessionStorage.setItem('maxHistoryIndex', String(historyIndex));
-    window.history.pushState(
-      { index: historyIndex, node: state.node, version: state.version, endpoint: state.endpoint },
-      '',
-      newUrlString
-    );
-  } else {
-    window.history.replaceState(
-      { index: historyIndex, node: state.node, version: state.version, endpoint: state.endpoint },
-      '',
-      newUrlString
-    );
-  }
-  window.dispatchEvent(new CustomEvent('nodeChanged'));
-
-  errorElem.textContent = '';
-  preElem.style.minHeight = `${preElem.getBoundingClientRect().height}px`;
-  preElem.textContent = i18n.getMessage('common_loading');
-  currentPropertiesText = i18n.getMessage('common_loading');
+  updateRoute(state, historyAction);
+  showLoading();
 
   try {
     await targetPermissions.assertTargetTabAccessible(Number(state.anchorTabId), state.origin);
@@ -217,9 +246,7 @@ export async function navigateToNode(nextNode, navigationOptions = {}) {
       return false;
     }
 
-    const msg = errors.messageOf(error);
     const targetAccessErrorMessage = targetPermissions.getTargetAccessErrorMessage(error);
-
     if (targetAccessErrorMessage) {
       errorElem.textContent = i18n.getMessage('common_warningPrefix', [targetAccessErrorMessage]);
       renderUI(
@@ -232,18 +259,7 @@ export async function navigateToNode(nextNode, navigationOptions = {}) {
       return true;
     }
 
-    // Safely check if the thrown error message is a JSON payload from the API.
-    let errorData;
-    try {
-      const parsed = JSON.parse(msg);
-      errorData = {
-        error: 'API Error',
-        message: JSON.stringify(parsed, null, 2),
-      };
-    } catch {
-      errorData = { error: 'Fetch failed', message: msg };
-    }
-    renderUI(errorData, state);
+    renderUI(toErrorResponse(errors.messageOf(error)), state);
   } finally {
     if (navigationId === activeNavigationId) {
       preElem.style.removeProperty('min-height');

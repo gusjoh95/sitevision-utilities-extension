@@ -208,16 +208,22 @@ export async function getInvocationTab() {
  * @returns {Promise<void>} Resolves when the script has been executed on the tab.
  */
 export async function reloadInvocationTab(invocationTab, respectOption = true) {
-  if (invocationTab.url && !invocationTab.url.includes('/edit')) {
-    const { reloadOnChange } = respectOption
-      ? await getSyncedOptions()
-      : { reloadOnChange: true };
-    if (reloadOnChange) {
-      if (typeof invocationTab?.id !== 'number') {
-        throw new Error('No active tab available for reload.');
-      }
-      await executeScript(invocationTab.id, () => window.location.reload());
+  if (!invocationTab.url) return;
+
+  let isEditMode;
+  try {
+    isEditMode = new URL(invocationTab.url).pathname.startsWith('/edit');
+  } catch {
+    return;
+  }
+  if (isEditMode) return;
+
+  const { reloadOnChange } = respectOption ? await getSyncedOptions() : { reloadOnChange: true };
+  if (reloadOnChange) {
+    if (typeof invocationTab?.id !== 'number') {
+      throw new Error('No active tab available for reload.');
     }
+    await executeScript(invocationTab.id, () => window.location.reload());
   }
 }
 
