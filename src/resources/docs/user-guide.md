@@ -27,6 +27,7 @@ Find login page, Reindex node tree, REST Search, and the Properties window open 
 - The browser tab must show a Sitevision website over HTTP(S). The popup reports an error otherwise; see [Sitevision detection](#sitevision-detection).
 - The available tools depend on the current site and context, such as the page or node you are viewing and whether you are in edit mode. Some features may be unavailable in certain contexts; for example, a folder in edit mode does not have a renderable view.
 - **Reindex node tree** requires you to be logged in through the target tab.
+- **Reindex node tree** and the **Properties** window need REST API access.
 - **REST Search** needs the site context of the page, and your account needs access to the REST API.
 
 ### Sitevision detection
@@ -288,7 +289,8 @@ Open the extension and the tool again from the desired Sitevision tab.
 
 ### Preview and Start Reindex are unavailable
 
-You are not logged in through the target tab, so no valid session token was found. Log in on the site, then open the popup and the tool again.
+- You are not logged in through the target tab, so no valid session token was found. Log in on the site, then open the popup and the tool again.
+- The root node's properties cannot be read because of a REST API or access problem. Read the error shown in the Reindex window, verify REST API access, and try again.
 
 ### A reindex stopped or was cancelled
 
