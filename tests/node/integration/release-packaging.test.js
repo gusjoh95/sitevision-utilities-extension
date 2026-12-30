@@ -87,3 +87,16 @@ test('release packaging fails instead of silently retaining a stale archive', as
   assert.notEqual(second.status, 0);
   assert.match(second.stderr, /already exists.*--force/);
 });
+
+test('release packaging fails for unfinished release notes', async (t) => {
+  const root = await createReleaseFixture(t, { name: 'Sitevision Utilities', messages: {} });
+  await writeFile(
+    path.join(root, 'src', 'resources', 'releases', '1.3.0.0.md'),
+    '# What is new\n\n## Unreleased\n'
+  );
+
+  const result = spawnSync(process.execPath, [script, '--yes'], { cwd: root, encoding: 'utf8' });
+
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Release notes.*unfinished.*Unreleased/);
+});

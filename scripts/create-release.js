@@ -108,6 +108,13 @@ for (const target of activeTargets) {
     );
     process.exit(1);
   }
+  const notes = fs.readFileSync(notesPath, 'utf8');
+  if (/^## Unreleased\s*$/m.test(notes)) {
+    console.error(
+      `\x1b[31mError: Release notes for v${version} are unfinished (## Unreleased).\x1b[0m`
+    );
+    process.exit(1);
+  }
 
   const entry = releasedVersions.find((release) => release.version === version);
   if (!entry) {
