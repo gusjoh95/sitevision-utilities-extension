@@ -7,7 +7,7 @@ import { importFresh, tagged, waitFor } from '../helpers/support.js';
 
 const test = tagged('docs');
 
-async function createHarness(t, { view = 'docs', missingGuide = false } = {}) {
+async function createHarness(t, { view = 'docs', missingGuide = false, url } = {}) {
   const html = await readFile(
     new URL(`../../../src/views/${view}/${view}.html`, import.meta.url),
     'utf8'
@@ -26,12 +26,15 @@ async function createHarness(t, { view = 'docs', missingGuide = false } = {}) {
     for (const child of node.children ?? []) registerIds(child);
   }
   for (const node of htmlParser.parseForESLint(html).ast.body) registerIds(node);
+  const scrolls = [];
 
   const env = createEnvironment(t, {
     version: '1.1.0.0',
     uiLanguage: 'sv',
     elements,
     lazy: false,
+    url,
+    window: { scrollTo: (x, y) => scrolls.push([x, y]) },
     browser: {
       storage: {
         sync: {
@@ -55,6 +58,7 @@ async function createHarness(t, { view = 'docs', missingGuide = false } = {}) {
     },
   });
   env.document.documentElement.lang = 'en';
+  env.scrolls = scrolls;
   return env;
 }
 
@@ -138,4 +142,19 @@ test('release note navigation steps through the catalogue and disables at its en
   await next.emit('click');
   assert.deepEqual(state(), ['1.1.0.0', false, true]);
   assert.equal(env.$('#page-title').textContent, 'English release notes');
+});
+
+test('switching release notes drops the previous section hash and records the version', async (t) => {
+  const env = await createHarness(t, {
+    view: 'changelog',
+    url: 'https://extension.test/views/changelog/changelog.html?version=1.1.0.0#a-section',
+  });
+  await importFresh('views/changelog/changelog.js');
+  await waitFor(() => env.$('#prev-version').hasListener('click'));
+
+  await env.$('#prev-version').emit('click');
+
+  assert.equal(env.window.location.search, '?version=1.0.0.0');
+  assert.equal(env.window.location.hash, '');
+  assert.deepEqual(env.scrolls, [[0, 0]]);
 });

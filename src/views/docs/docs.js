@@ -21,6 +21,7 @@ async function initDocsView() {
     }
 
     contentEl.replaceChildren(markdownRenderer.renderMarkdown(await response.text()));
+    dom.scrollToHash(window.location.hash);
   } catch (error) {
     const heading = document.createElement('h2');
     heading.textContent = 'User guide unavailable';

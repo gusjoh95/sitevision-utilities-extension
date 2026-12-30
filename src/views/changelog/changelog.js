@@ -52,6 +52,7 @@ async function initChangelogView() {
   const initialVersion = searchParams.get('version') || currentVersion;
 
   await renderVersion(contentEl, pageTitleEl, initialVersion);
+  dom.scrollToHash(window.location.hash);
 
   const versions = await releaseNotes.getAvailableVersions();
   // Oldest first; the initially requested version may not be in the catalogue (e.g. no notes yet).
@@ -78,7 +79,13 @@ async function initChangelogView() {
     if (nextIndex < 0 || nextIndex >= versions.length) return;
     index = nextIndex;
     updateNav();
+    // A section hash belongs to the previous version's notes; keep the URL reloadable instead.
+    const url = new URL(window.location.href);
+    url.searchParams.set('version', versions[index]);
+    url.hash = '';
+    window.history.replaceState(null, '', url);
     await renderVersion(contentEl, pageTitleEl, versions[index]);
+    window.scrollTo(0, 0);
   }
 
   prevButton.addEventListener('click', () => moveBy(-1));

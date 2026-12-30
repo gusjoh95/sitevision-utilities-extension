@@ -24,10 +24,10 @@
 
 ## Documentation
 
-- The user-facing feature guide is `src/resources/docs/user-guide.md`. Keep it concise and verify behavioral claims against the implementation.
+- The user-facing feature guide is `src/resources/docs/user-guide.md`.
 - Release notes are versioned in `src/resources/releases/<version>.md`; `src/resources/releases/versions.json` is their navigation catalogue. Do not recreate a root changelog.
 - `IDEAS.md` in the repository root records potential future features. Update it only when explicitly asked to do so.
-- These Markdown files are rendered by `src/api/ui/markdownRenderer.js`, which supports a limited syntax: headings, paragraphs, nested bullet lists, bold, strikethrough, code, and links. Use two spaces for each nested list level; do not rely on unsupported Markdown or embedded HTML.
+- Writing rules and the supported Markdown syntax for the guide and release notes are in [documentation.instructions.md](instructions/documentation.instructions.md).
 
 For Sitevision API references and platform-specific context, consult [sitevision-development.md](../docs/sitevision-development.md).
 

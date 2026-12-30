@@ -14,6 +14,22 @@ export function getRequiredElement(selector) {
 }
 
 /**
+ * Scrolls to the element named by a URL hash. Use after rendering content that loads after the
+ * page, which the browser cannot scroll to itself. A malformed hash is ignored.
+ * @param {string} hash - A URL hash such as `#section-id`.
+ */
+export function scrollToHash(hash) {
+  if (!hash) return;
+  let id;
+  try {
+    id = decodeURIComponent(hash.slice(1));
+  } catch {
+    return;
+  }
+  document.getElementById(id)?.scrollIntoView();
+}
+
+/**
  * @typedef {Object} MatchOptions
  * @property {string} [selector='*'] - CSS selector to target specific elements (e.g., 'script', 'meta').
  * @property {RegExp | string} [pattern] - The regex pattern to match against element content.
