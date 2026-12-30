@@ -697,6 +697,9 @@
   "popup_activeTabNotSitevision": {
     "message": "Den aktiva fliken är inte en Sitevision-webbplats."
   },
+  "popup_siteVerificationFailed": {
+    "message": "Den aktiva fliken kunde inte utvärderas som en Sitevision-webbplats (HTTP $1)."
+  },
   "reindex_reindexHttpFailure": {
     "message": "HTTP $1 vid omindexering av nod"
   }

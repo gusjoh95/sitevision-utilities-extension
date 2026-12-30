@@ -697,6 +697,9 @@
   "popup_activeTabNotSitevision": {
     "message": "Active tab is not a Sitevision site."
   },
+  "popup_siteVerificationFailed": {
+    "message": "The active tab could not be evaluated as a Sitevision site (HTTP $1)."
+  },
   "reindex_reindexHttpFailure": {
     "message": "HTTP $1 when reindexing node"
   }

@@ -99,9 +99,7 @@ async function verifySitevisionSite(invocationTab, tabId, origin, context) {
 
   const res = await targetTab.fetch(tabId, origin);
   if (!res.ok) {
-    throw new Error(
-      `Failed to verify Sitevision site (HTTP ${res.status}${res.statusText ? ` ${res.statusText}` : ''}).`
-    );
+    throw new Error(i18n.getMessage('popup_siteVerificationFailed', [String(res.status)]));
   }
   const isSitevision = dom.matchDOM(res.data, {
     selector: 'script',
