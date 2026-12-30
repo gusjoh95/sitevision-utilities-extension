@@ -1,6 +1,6 @@
 import { i18n, sitevisionRest, status } from '../../../api/index.js';
 import { REINDEX_DELAY_MESSAGE } from '../../../background/messages.js';
-import { reindexSingleNode } from './editApi.js';
+import { ReindexHttpError, reindexSingleNode } from './editApi.js';
 import {
   DISCOVERABLE_NODE_TYPES,
   INDEXABLE_NODE_TYPES,
@@ -16,6 +16,7 @@ export const DEFAULT_REINDEX_DELAY_MS = 125;
 /** Default delay in milliseconds between REST child-list requests. */
 export const DEFAULT_API_DELAY_MS = 125;
 const NODE_PROPERTIES = ['robotsIndex', 'displayName'];
+const MAX_CONSECUTIVE_FAILURES = 5;
 let isCancelled = false;
 
 /**
@@ -98,7 +99,11 @@ export function resetReindexCancellation() {
  * @param {Pick<PreviewQueueParams, 'tabId' | 'origin' | 'rootNode' | 'includeUnpublished' | 'apiDelayMs'>} params
  * @param {(node: DiscoveredNode) => Promise<void> | void} onNode
  */
-function walkReindexTree({ tabId, origin, rootNode, includeUnpublished, apiDelayMs }, onNode) {
+function walkReindexTree(
+  { tabId, origin, rootNode, includeUnpublished, apiDelayMs },
+  onNode,
+  isStopped = () => false
+) {
   const waitBeforeApiCall = createCallDelay(apiDelayMs);
   return walkNodeTree({
     rootNode,
@@ -112,7 +117,7 @@ function walkReindexTree({ tabId, origin, rootNode, includeUnpublished, apiDelay
       return children.map(normalizeNode);
     },
     shouldTraverse: (node) => TRAVERSABLE_NODE_TYPES.includes(node.type),
-    isCancelled: () => isCancelled,
+    isCancelled: () => isCancelled || isStopped(),
     onNode,
   });
 }
@@ -278,7 +283,8 @@ async function maybeReindexNode(
  * `robotsIndex: false` are skipped unless the caller enables the override.
  *
  * @param {ReindexQueueParams} params - Traversal parameters.
- * @returns {Promise<'completed' | 'cancelled'>} How the operation finished.
+ * @returns {Promise<'completed' | 'cancelled' | 'stopped'>} How the operation finished; `stopped`
+ *   means repeated reindex request failures ended it early.
  */
 export async function runReindexQueue({
   tabId,
@@ -309,19 +315,42 @@ export async function runReindexQueue({
 
   let processedCount = 0;
   let indexedCount = 0;
+  let failedCount = 0;
+  let consecutiveFailures = 0;
+  let stopAfterFailures = false;
+  /** @type {string[]} */
+  const failedNodes = [];
   const waitBeforeReindexCall = createCallDelay(reindexDelayMs);
 
   /** @param {DiscoveredNode} node */
-  const indexNode = (node) =>
-    maybeReindexNode(
-      tabId,
-      origin,
-      node,
-      csrfToken,
-      logger,
-      includeRobotsIndexFalse,
-      waitBeforeReindexCall
-    );
+  const indexNode = async (node) => {
+    try {
+      const wasIndexed = await maybeReindexNode(
+        tabId,
+        origin,
+        node,
+        csrfToken,
+        logger,
+        includeRobotsIndexFalse,
+        waitBeforeReindexCall
+      );
+      if (wasIndexed) consecutiveFailures = 0;
+      return wasIndexed;
+    } catch (error) {
+      if (!(error instanceof ReindexHttpError)) throw error;
+      if ([401, 403, 429].includes(error.status)) throw error;
+
+      failedCount++;
+      consecutiveFailures++;
+      failedNodes.push(node.id);
+      logger.log(
+        'error',
+        i18n.getMessage('reindex_nodeFailed', [node.displayName, node.id, error.message])
+      );
+      if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) stopAfterFailures = true;
+      return false;
+    }
+  };
 
   /** @param {boolean} wasIndexed */
   function recordProgress(wasIndexed) {
@@ -341,7 +370,7 @@ export async function runReindexQueue({
     reason = 'completed';
 
     for (const node of preview.nodes) {
-      if (isCancelled) {
+      if (isCancelled || stopAfterFailures) {
         reason = 'cancelled';
         break;
       }
@@ -359,22 +388,40 @@ export async function runReindexQueue({
     ({ reason } = await walkReindexTree(
       { tabId, origin, rootNode, includeUnpublished, apiDelayMs },
       async (node) => {
+        if (stopAfterFailures) return;
         const wasIndexed = await indexNode(node);
         if (!isCancelled) recordProgress(wasIndexed);
-      }
+      },
+      () => stopAfterFailures
     ));
   }
 
+  if (failedCount > 0) {
+    logger.log('warn', i18n.getMessage('reindex_failedNodes', [failedNodes.join(', ')]));
+  }
+  if (stopAfterFailures) {
+    logger.log(
+      'error',
+      i18n.getMessage('reindex_reindexStoppedAfterFailures', [String(MAX_CONSECUTIVE_FAILURES)])
+    );
+    setProgressStatus('error', 'reindex_statusReindexStopped', processedCount, indexedCount);
+    return 'stopped';
+  }
   if (reason === 'cancelled') {
     logger.log('warn', i18n.getMessage('reindex_reindexCancelled'));
     setProgressStatus('warn', 'reindex_statusReindexCancelled', processedCount, indexedCount);
     return 'cancelled';
   }
   logger.log(
-    'success',
+    failedCount > 0 ? 'warn' : 'success',
     i18n.getMessage('reindex_reindexFinished', [String(processedCount), String(indexedCount)])
   );
-  setProgressStatus('success', 'reindex_statusReindexCompleted', processedCount, indexedCount);
+  setProgressStatus(
+    failedCount > 0 ? 'warn' : 'success',
+    'reindex_statusReindexCompleted',
+    processedCount,
+    indexedCount
+  );
   return 'completed';
 }
 

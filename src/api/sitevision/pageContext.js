@@ -10,13 +10,13 @@ let pageContextSource = undefined;
  * @property {string} pageId
  * @property {string} siteId
  * @property {string} userIdentityId
- * @property {number} userIdentityReadTimeout
- * @property {string} userLocale
+ * @property {number} [userIdentityReadTimeout]
+ * @property {string} [userLocale]
  * @property {boolean} dev
  * @property {string} csrfToken
  * @property {boolean} html5
- * @property {boolean} useServerSideEvents
- * @property {boolean} nodeIsReadOnly
+ * @property {boolean} [useServerSideEvents]
+ * @property {boolean} [nodeIsReadOnly]
  */
 
 /**

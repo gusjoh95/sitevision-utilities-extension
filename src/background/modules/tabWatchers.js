@@ -12,47 +12,54 @@ import { SET_ACTIVE_TARGET_MESSAGE, TARGET_LOST_MESSAGE } from '../messages.js';
  * @returns {void}
  */
 export function registerTabWatchers() {
-  /** @type {Map<number, ActiveTarget>} */
-  const activeTargets = new Map();
+  let queue = Promise.resolve();
+  /** @param {() => void | Promise<void>} task */
+  function enqueue(task) {
+    queue = queue.then(task).catch((error) => console.warn('Target watcher failed:', error));
+  }
+
+  /** @param {number} tabId */
+  function getKey(tabId) {
+    return `watchedTarget:${tabId}`;
+  }
 
   browser.runtime.onMessage.addListener((msg) => {
     if (msg.type === SET_ACTIVE_TARGET_MESSAGE) {
-      activeTargets.set(msg.tabId, { tabId: msg.tabId, origin: msg.origin });
+      enqueue(async () => {
+        const target = { tabId: msg.tabId, origin: msg.origin };
+        await browser.storage.session.set({ [getKey(msg.tabId)]: target });
+      });
     }
   });
 
-  /**
-   * Stops watching a target and tells its views that the target is gone.
-   * @param {number} tabId
-   * @param {'closed' | 'cross-origin'} reason
-   */
-  function releaseTarget(tabId, reason) {
-    void browser.runtime
-      .sendMessage({ type: TARGET_LOST_MESSAGE, tabId, reason })
-      .catch((error) => {
-        console.warn('Failed to notify a view about target access loss:', error);
-      });
-    activeTargets.delete(tabId);
-  }
-
   // 1. Detect if the tab is completely closed
   browser.tabs.onRemoved.addListener((tabId) => {
-    if (activeTargets.has(tabId)) {
-      releaseTarget(tabId, 'closed');
-    }
+    enqueue(async () => {
+      const key = getKey(tabId);
+      const stored = await browser.storage.session.get(key);
+      if (!stored[key]) return;
+      await browser.storage.session.remove(key);
+      await browser.runtime.sendMessage({ type: TARGET_LOST_MESSAGE, tabId, reason: 'closed' });
+    });
   });
 
   // 2. Detect if the tab reloads or navigates
   browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
-    // Skip immediately if it's the wrong tab or not in loading state
-    const activeTarget = activeTargets.get(tabId);
-    if (!activeTarget) return;
     if (changeInfo.status !== 'loading') return;
-
-    // tab.pendingUrl is available during navigation, tab.url is the current address
-    if (!isSameOriginNavigation(tab.pendingUrl || tab.url, activeTarget.origin)) {
-      releaseTarget(tabId, 'cross-origin');
-    }
+    enqueue(async () => {
+      const key = getKey(tabId);
+      const stored = await browser.storage.session.get(key);
+      /** @type {ActiveTarget | undefined} */
+      const activeTarget = stored[key];
+      if (!activeTarget) return;
+      if (isSameOriginNavigation(tab.pendingUrl || tab.url, activeTarget.origin)) return;
+      await browser.storage.session.remove(key);
+      await browser.runtime.sendMessage({
+        type: TARGET_LOST_MESSAGE,
+        tabId,
+        reason: 'cross-origin',
+      });
+    });
   });
 }
 

@@ -38,7 +38,7 @@ export async function initCookieConsent(tab) {
   async function deleteConsentCookie() {
     try {
       const details = await browser.cookies.remove(cookieDetails);
-      console.log(`Deleted cookie: ${details}`);
+      console.log(`Deleted cookie: ${details?.name ?? COOKIE_NAME}`);
       await targetTab.reloadInvocationTab(tab, false);
     } catch (error) {
       showPopupError(error);

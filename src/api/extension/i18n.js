@@ -45,10 +45,10 @@ export function getMessage(messageName, substitutions = []) {
   const message = activeMessages?.[messageName]?.message ?? browser.i18n.getMessage(messageName);
   if (!message) return messageName;
 
-  return substitutions.reduce(
-    (result, substitution, index) => result.replaceAll(`$${index + 1}`, () => String(substitution)),
-    message
-  );
+  return message.replace(/\$(\d+)/g, (placeholder, number) => {
+    const value = substitutions[Number(number) - 1];
+    return value === undefined ? placeholder : String(value);
+  });
 }
 
 /**

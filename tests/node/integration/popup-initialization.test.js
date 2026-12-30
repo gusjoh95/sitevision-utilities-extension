@@ -217,10 +217,7 @@ test('the popup does not cache a failed Sitevision verification request', async 
 
   assert.equal(
     env.$('#error').textContent,
-    env.message(
-      'common_errorPrefix',
-      'Failed to verify Sitevision site (HTTP 503 Service Unavailable).'
-    )
+    env.message('common_errorPrefix', env.message('popup_siteVerificationFailed', '503'))
   );
   assert.deepEqual(await browser.storage.session.get(null), {});
   assert.equal(env.requests.length, 1);

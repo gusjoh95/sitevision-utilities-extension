@@ -10,6 +10,10 @@ import { getSearchContext } from './getSearchContext.js';
 import { getResultBadge } from './resultBadge.js';
 import { initSearchForm } from './searchForm.js';
 import { initSearchResults } from './searchResults.js';
+import { createSearchScheduler } from './searchScheduler.js';
+
+/** @typedef {import('./searchScheduler.js').SearchSnapshot} SearchSnapshot */
+/** @typedef {import('./searchScheduler.js').SearchOutcome} SearchOutcome */
 
 /**
  * Initializes index loading, search submission, result rendering, and target-loss handling.
@@ -47,36 +51,14 @@ export async function initSearchView() {
   };
   const controls = initSearchForm(version, {
     onDraftChange: onOptionsChange,
-    onCommit: () => scheduleSearch(),
-    onTextCommit: scheduleTextSearch,
+    onCommit: () => scheduler.scheduleSearch(),
+    onTextCommit: () => scheduler.scheduleTextSearch(),
   });
   const results = initSearchResults();
-  const searchState = { lastResultKey: '', activeKey: '', failedKey: '' };
-  /**
-   * A queued search with no snapshot reads the form after the indexes have been reloaded.
-   * @type {{ indexes: boolean, processing: boolean, search: { force: boolean, snapshot: SearchSnapshot | null } | null }}
-   */
-  const pending = {
-    indexes: false,
-    processing: false,
-    search: null,
-  };
-  /** @type {ReturnType<typeof setTimeout> | null} */
-  let textTimer = null;
-  /** @type {(() => void) | null} */
-  let resolveTextTimer = null;
 
   function updateControls() {
     controls.updateControls(state);
   }
-
-  /**
-   * @typedef {object} SearchSnapshot
-   * @property {NonNullable<ReturnType<typeof controls.getSearchOptions>>} options
-   * @property {string} indexId
-   * @property {ReturnType<typeof controls.getVersion>} modelVersion
-   * @property {string} key
-   */
 
   /**
    * @param {boolean} [reportValidity]
@@ -96,9 +78,21 @@ export async function initSearchView() {
     };
   }
 
+  const scheduler = createSearchScheduler({
+    getSnapshot: getSearchSnapshot,
+    isTargetLost: () => state.targetLost,
+    areIndexesReady: () => state.indexesReady,
+    loadIndexes,
+    search: executeSearch,
+    updateResultStatus,
+  });
+
   function updateResultStatus() {
     results.setBadge(
-      getResultBadge({ ...searchState, targetLost: state.targetLost }, getSearchSnapshot()?.key)
+      getResultBadge(
+        { ...scheduler.getResultKeys(), targetLost: state.targetLost },
+        getSearchSnapshot()?.key
+      )
     );
   }
 
@@ -142,145 +136,49 @@ export async function initSearchView() {
   }
 
   /**
-   * Whether queued work will replace the outcome of a search for the snapshot.
    * @param {SearchSnapshot} snapshot
+   * @returns {Promise<SearchOutcome>}
    */
-  function isSuperseded(snapshot) {
-    return (
-      pending.indexes || (pending.search !== null && pending.search.snapshot?.key !== snapshot.key)
-    );
-  }
-
-  /** @param {SearchSnapshot} snapshot */
-  async function search(snapshot) {
+  async function executeSearch(snapshot) {
     const { options, indexId, modelVersion } = snapshot;
-    searchState.activeKey = snapshot.key;
     results.showPending();
     updateResultStatus();
     try {
       await targetPermissions.assertTargetTabAccessible(anchorTabId, origin);
-      if (state.targetLost) return;
+      if (state.targetLost) return 'target-lost';
       const startedAt = performance.now();
       const result = await spinner.withDeferredSpinner(
         () =>
           sitevisionRest.searchIndex(anchorTabId, origin, indexId, { ...options, modelVersion }),
         { spinnerEl: results.spinnerElement, delayMs: 250 }
       );
-      if (state.targetLost) return;
+      if (state.targetLost) return 'target-lost';
       if (!Array.isArray(result)) throw new Error(i18n.getMessage('search_invalidResults'));
-      if (searchState.lastResultKey && isSuperseded(snapshot)) {
+      if (scheduler.getResultKeys().lastResultKey && scheduler.isSuperseded(snapshot)) {
         results.restoreStatus();
-        return;
+        return 'superseded';
       }
       results.showResults(result, {
         limit: options.limit,
         elapsedMs: performance.now() - startedAt,
       });
-      searchState.lastResultKey = snapshot.key;
-      searchState.failedKey = '';
+      return 'success';
     } catch (error) {
-      if (state.targetLost) return;
-      if (isSuperseded(snapshot)) {
+      if (state.targetLost) return 'target-lost';
+      if (scheduler.isSuperseded(snapshot)) {
         results.restoreStatus();
-        return;
+        return 'superseded';
       }
-      searchState.failedKey = snapshot.key;
       results.showError(error);
-    } finally {
-      searchState.activeKey = '';
-      updateResultStatus();
+      return 'failed';
     }
-  }
-
-  async function processPending() {
-    // An active loop will pick up queued work; this call does not wait for that loop.
-    if (pending.processing) return;
-    pending.processing = true;
-    try {
-      while (!state.targetLost) {
-        if (pending.indexes) {
-          pending.indexes = false;
-          await loadIndexes();
-          continue;
-        }
-        if (!pending.search) break;
-        const { force, snapshot: committedSnapshot } = pending.search;
-        const snapshot = committedSnapshot ?? getSearchSnapshot();
-        pending.search = null;
-        if (
-          !snapshot ||
-          (!force && (!searchState.lastResultKey || snapshot.key === searchState.lastResultKey))
-        ) {
-          continue;
-        }
-        await search(snapshot);
-      }
-    } finally {
-      pending.processing = false;
-    }
-  }
-
-  function cancelTextSearch() {
-    if (textTimer === null) return;
-    clearTimeout(textTimer);
-    textTimer = null;
-    resolveTextTimer?.();
-    resolveTextTimer = null;
-  }
-
-  /** @returns {Promise<void>} */
-  function scheduleTextSearch() {
-    cancelTextSearch();
-    if (
-      state.targetLost ||
-      !state.indexesReady ||
-      (!searchState.lastResultKey && !searchState.activeKey)
-    ) {
-      return Promise.resolve();
-    }
-    return new Promise((resolve) => {
-      resolveTextTimer = resolve;
-      // Use the committed values, but let an action following the field's blur, which takes a
-      // fresh snapshot, replace this search.
-      const snapshot = getSearchSnapshot();
-      textTimer = setTimeout(() => {
-        textTimer = null;
-        resolveTextTimer = null;
-        resolve(scheduleSearch(false, snapshot));
-      }, 150);
-    });
-  }
-
-  /**
-   * @param {boolean} [force]
-   * @param {SearchSnapshot | null} [snapshot] The committed values to search for.
-   */
-  async function scheduleSearch(force = false, snapshot = getSearchSnapshot()) {
-    cancelTextSearch();
-    if (state.targetLost || (!force && !searchState.lastResultKey && !searchState.activeKey))
-      return;
-    if (!snapshot && !pending.indexes) {
-      pending.search = null;
-      updateResultStatus();
-      return;
-    }
-    if (
-      snapshot &&
-      (snapshot.key === searchState.activeKey ||
-        (!force && !searchState.activeKey && snapshot.key === searchState.lastResultKey))
-    ) {
-      pending.search = null;
-      return;
-    }
-    pending.search = { force: force || (pending.search?.force ?? false), snapshot };
-    await processPending();
   }
 
   controls.form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (state.busy || state.targetLost) return;
     const snapshot = getSearchSnapshot(true);
-    if (snapshot) await scheduleSearch(true, snapshot);
+    if (snapshot) await scheduler.scheduleSearch(true, snapshot);
   });
 
   results.copyButton.addEventListener('click', async () => {
@@ -295,23 +193,19 @@ export async function initSearchView() {
   for (const input of controls.versionInputs) {
     input.addEventListener('change', async () => {
       if (state.busy || state.targetLost) return;
-      cancelTextSearch();
       state.indexesReady = false;
       updateRequestAddress();
-      pending.indexes = true;
-      if (pending.search || searchState.lastResultKey || searchState.activeKey) {
-        pending.search = { force: pending.search?.force ?? false, snapshot: null };
-      }
+      scheduler.queueIndexReload();
       updateControls();
       updateResultStatus();
-      await processPending();
+      await scheduler.processPending();
     });
   }
   controls.indexSelect.addEventListener('change', async () => {
     if (state.busy || state.targetLost) return;
     onOptionsChange();
     updateControls();
-    await scheduleSearch();
+    await scheduler.scheduleSearch();
   });
 
   if (!targetTab.isValidTargetContext(origin, rawTabId)) {
@@ -333,7 +227,7 @@ export async function initSearchView() {
     origin,
     onLost: ({ message }) => {
       state.targetLost = true;
-      cancelTextSearch();
+      scheduler.cancelTextSearch();
       indexStatus.textContent = '';
       updateRequestAddress();
       results.showTargetLost(message);

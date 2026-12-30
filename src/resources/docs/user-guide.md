@@ -27,6 +27,7 @@ Find login page, Reindex node tree, REST Search, and the Properties window open 
 - The browser tab must show a Sitevision website over HTTP(S). The popup reports an error otherwise; see [Sitevision detection](#sitevision-detection).
 - The available tools depend on the current site and context, such as the page or node you are viewing and whether you are in edit mode. Some features may be unavailable in certain contexts; for example, a folder in edit mode does not have a renderable view.
 - **Reindex node tree** requires you to be logged in through the target tab.
+- **Reindex node tree** and the **Properties** window need REST API access.
 - **REST Search** needs the site context of the page, and your account needs access to the REST API.
 
 ### Sitevision detection
@@ -124,6 +125,7 @@ Changing **Include unpublished nodes** clears any cached preview; if the last op
 #### Delays and interruptions
 
 Both delay settings default to 125 ms: one paces reindex requests and the other tree-discovery REST calls.
+Entered delays are rounded up to the nearest 25 ms, with a maximum of 60000 ms.
 
 > [!WARNING]
 > Delays below 100 ms require confirmation and are more likely to cause rate limiting or an unresponsive session.
@@ -288,11 +290,14 @@ Open the extension and the tool again from the desired Sitevision tab.
 
 ### Preview and Start Reindex are unavailable
 
-You are not logged in through the target tab, so no valid session token was found. Log in on the site, then open the popup and the tool again.
+- You are not logged in through the target tab, so no valid session token was found. Log in on the site, then open the popup and the tool again.
+- The root node's properties cannot be read because of a REST API or access problem. Read the error shown in the Reindex window, verify REST API access, and try again.
 
 ### A reindex stopped or was cancelled
 
 - Nodes already reindexed are not rolled back. Run the operation again if needed.
+- A failed reindex request for a single node is logged, and the operation continues with the next node. The failed node IDs are listed when the operation ends.
+- The operation stops after five consecutive failed reindex requests, or at the first request that is denied (HTTP 401 or 403) or rate limited (HTTP 429).
 - An invalid child-list response stops the operation and reports an error.
 - If the site starts rate limiting or the session becomes unresponsive, increase the delays.
 

@@ -9,11 +9,7 @@ export async function initOpenOptions() {
   const optionsBtn = dom.getRequiredElement('#open-options');
   optionsBtn.addEventListener('click', async () => {
     try {
-      if (browser.runtime.openOptionsPage) {
-        await browser.runtime.openOptionsPage();
-      } else {
-        window.open(browser.runtime.getURL('options.html'));
-      }
+      await browser.runtime.openOptionsPage();
     } catch (error) {
       showPopupError(error);
     }
