@@ -125,6 +125,7 @@ Changing **Include unpublished nodes** clears any cached preview; if the last op
 #### Delays and interruptions
 
 Both delay settings default to 125 ms: one paces reindex requests and the other tree-discovery REST calls.
+Entered delays are rounded up to the nearest 25 ms, with a maximum of 60000 ms.
 
 > [!WARNING]
 > Delays below 100 ms require confirmation and are more likely to cause rate limiting or an unresponsive session.
