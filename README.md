@@ -84,9 +84,9 @@ Long views may be cropped or scrolled to show the relevant content. Review legib
 
 Versions use four numeric components: `MAJOR.MINOR.PATCH.HOTFIX`. Keep browser manifest versions aligned unless a release intentionally targets one browser.
 
-For a release, update the source manifests, add `src/resources/releases/<version>.md`, and add the version to `src/resources/releases/versions.json`. Set `hotfixTarget` to `chrome` or `firefox` only for platform-specific notes. `npm run create-release` validates the notes and catalogue, then creates browser-specific archives under `dist/`, using the default locale's extension name for their filenames.
+For a release, update the source manifests, add `src/resources/releases/<version>.md`, and add the version to `src/resources/releases/versions.json`. Set `hotfixTarget` to `chrome` or `firefox` only for platform-specific notes. `npm run create-release` validates the notes and catalogue, then creates browser-specific archives under `dist/`, using the default locale's extension name for their filenames. It refuses a manifest version older than the newest version listed for that browser in the catalogue, which catches a forgotten version bump. After validation, it asks for confirmation if the manifests differ in a shared key other than `background`, which must differ between the browsers.
 
-Use `--force` to overwrite existing archives and `--yes` to skip prompts. The release script may limit output to the higher-version browser when manifest versions differ.
+Use `--force` to overwrite existing archives, `--yes` to skip prompts, and `--allow-older` to build an older release line deliberately. The release script may limit output to the higher-version browser when manifest versions differ.
 
 ## License
 

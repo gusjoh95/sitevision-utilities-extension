@@ -7,6 +7,10 @@ import { ZipArchive } from 'archiver';
 const ARGV = new Set(process.argv);
 const FORCE_OVERWRITE = ARGV.has('--force') || ARGV.has('-f');
 const FORCE_YES = ARGV.has('--yes') || ARGV.has('-y');
+const ALLOW_OLDER = ARGV.has('--allow-older');
+
+// Chromium requires `service_worker`, while Firefox requires `scripts`.
+const EXPECTED_DIFF_KEYS = new Set(['background']);
 
 const TARGETS = {
   chrome: { path: path.resolve('src/manifest.chrome.json') },
@@ -22,11 +26,27 @@ for (const config of Object.values(TARGETS)) {
   config.manifest = JSON.parse(fs.readFileSync(config.path, 'utf8'));
 }
 
-/** Compare shared keys between two objects. */
+/** Compare shared keys between two objects, ignoring intentional platform differences. */
 function findDiffs(objA, objB) {
   return Object.keys(objA)
-    .filter((key) => key in objB && JSON.stringify(objA[key]) !== JSON.stringify(objB[key]))
+    .filter(
+      (key) =>
+        !EXPECTED_DIFF_KEYS.has(key) &&
+        key in objB &&
+        JSON.stringify(objA[key]) !== JSON.stringify(objB[key])
+    )
     .map((key) => ({ key, chromeVal: objA[key], firefoxVal: objB[key] }));
+}
+
+/** Compare dotted numeric versions; returns -1, 0, or 1. */
+function compareVersions(a, b) {
+  const partsA = a.split('.').map(Number);
+  const partsB = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(partsA.length, partsB.length); i++) {
+    const diff = (partsA[i] ?? 0) - (partsB[i] ?? 0);
+    if (diff !== 0) return Math.sign(diff);
+  }
+  return 0;
 }
 
 /** Prompt user for confirmation in CLI. */
@@ -37,31 +57,11 @@ async function askConfirmation(query) {
   return ['y', 'ja'].includes(answer.trim().toLowerCase());
 }
 
-// 1. Check general manifest differences
-const diffs = findDiffs(TARGETS.chrome.manifest, TARGETS.firefox.manifest);
-if (diffs.length > 0) {
-  console.log('\x1b[33m\n[WARN] Differences detected between shared manifest keys:\x1b[0m');
-  for (const { key, chromeVal, firefoxVal } of diffs) {
-    console.log(
-      `\x1b[36m Key: "${key}"\x1b[0m\n   Chrome : ${JSON.stringify(chromeVal)}\n   Firefox: ${JSON.stringify(firefoxVal)}`
-    );
-  }
-  console.log('');
-
-  if (
-    !FORCE_YES &&
-    !(await askConfirmation('\x1b[35mDo you want to proceed with diff inspection? (y/N): \x1b[0m'))
-  ) {
-    console.log('\x1b[31mBuild aborted by user.\x1b[0m');
-    process.exit(0);
-  }
-}
-
-// 2. Specific version check & target filtering
+// 1. Version check & target filtering
 let activeTargets = Object.keys(TARGETS);
 const vChrome = TARGETS.chrome.manifest.version;
 const vFirefox = TARGETS.firefox.manifest.version;
-const vDiff = vChrome.localeCompare(vFirefox, undefined, { numeric: true, sensitivity: 'base' });
+const vDiff = compareVersions(vChrome, vFirefox);
 
 if (vDiff !== 0) {
   const highest = vDiff > 0 ? 'chrome' : 'firefox';
@@ -86,7 +86,7 @@ if (vDiff !== 0) {
   }
 }
 
-// 3. Verify release notes exist for every version being built
+// 2. Validate the release notes and catalogue for every version being built
 const RELEASES_DIR = path.resolve('src/resources/releases');
 const VERSIONS_FILE = path.join(RELEASES_DIR, 'versions.json');
 
@@ -100,6 +100,20 @@ const releasedVersions = Array.isArray(catalogue?.releases) ? catalogue.releases
 
 for (const target of activeTargets) {
   const version = TARGETS[target].manifest.version;
+
+  const newestListed = releasedVersions
+    .filter((release) => !release.hotfixTarget || release.hotfixTarget === target)
+    .map((release) => release.version)
+    .reduce(
+      (newest, candidate) => (compareVersions(candidate, newest) > 0 ? candidate : newest),
+      version
+    );
+  if (newestListed !== version && !ALLOW_OLDER) {
+    console.error(
+      `\x1b[31mError: The ${target} manifest version v${version} is older than v${newestListed} in ${VERSIONS_FILE}. Update the manifest version, or pass --allow-older to build an older release.\x1b[0m`
+    );
+    process.exit(1);
+  }
 
   const notesPath = path.join(RELEASES_DIR, `${version}.md`);
   if (!fs.existsSync(notesPath)) {
@@ -129,6 +143,26 @@ for (const target of activeTargets) {
       `\x1b[31mError: v${version} is marked as a '${entry.hotfixTarget}'-only hotfix in ${VERSIONS_FILE}, but is being built for ${target}.\x1b[0m`
     );
     process.exit(1);
+  }
+}
+
+// 3. Confirm unexpected differences between the manifests
+const diffs = findDiffs(TARGETS.chrome.manifest, TARGETS.firefox.manifest);
+if (diffs.length > 0) {
+  console.log('\x1b[33m\n[WARN] Unexpected differences between shared manifest keys:\x1b[0m');
+  for (const { key, chromeVal, firefoxVal } of diffs) {
+    console.log(
+      `\x1b[36m Key: "${key}"\x1b[0m\n   Chrome : ${JSON.stringify(chromeVal)}\n   Firefox: ${JSON.stringify(firefoxVal)}`
+    );
+  }
+  console.log('');
+
+  if (
+    !FORCE_YES &&
+    !(await askConfirmation('\x1b[35mBuild with these differences? (y/N): \x1b[0m'))
+  ) {
+    console.log('\x1b[31mBuild aborted by user.\x1b[0m');
+    process.exit(0);
   }
 }
 
