@@ -10,7 +10,8 @@ import { i18n, targetTab } from '../../../api/index.js';
  * @returns {Promise<import('../../../api/types.js').FetchResult>} The API response.
  */
 export async function reindexSingleNode(tabId, origin, nodeId, csrfToken) {
-  const url = `${origin}/edit-api/1/${nodeId}/${nodeId}/reindexNode/${nodeId}`;
+  const id = encodeURIComponent(nodeId);
+  const url = `${origin}/edit-api/1/${id}/${id}/reindexNode/${id}`;
 
   const res = await targetTab.fetch(tabId, url, {
     reqOptions: {
