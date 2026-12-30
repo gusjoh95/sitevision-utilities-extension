@@ -133,6 +133,25 @@ test('unfocused preview and reindex report completion, cancellation and errors',
   );
 });
 
+test('an unfocused reindex with failed nodes reports completion with failures', async (t) => {
+  const h = await createReindexHarness(t, {
+    localSettings: { notifyOnCompletion: true },
+    respond: (request, respond) =>
+      request.method === 'PUT' && request.url.pathname.includes('/19.def/')
+        ? fakeResponse([], { status: 500 })
+        : respond(request),
+  });
+  h.env.document.hasFocus = () => false;
+  h.env.permissions.notificationGranted = true;
+
+  await runReindex(42, origin, root, 'token', { ...options, includeRobotsIndexFalse: true });
+
+  assert.deepEqual(
+    h.env.createdNotifications.map(({ message }) => message),
+    [h.env.message('reindex_statusReindexCompletedWithFailures')]
+  );
+});
+
 test('navigation guard is removed after a request fails', async (t) => {
   const h = await createHarness(t, { respond: () => fakeResponse([], { status: 403 }) });
 

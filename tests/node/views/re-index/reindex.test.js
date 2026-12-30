@@ -429,7 +429,7 @@ test('a 500 reindex failure continues and warns after the run', async (t) => {
 
   const result = await runReindexQueue(params(h, { includeRobotsIndexFalse: true, logger }));
 
-  assert.equal(result, 'completed');
+  assert.equal(result, 'completed-with-failures');
   assert.deepEqual(
     h.puts.map((request) => request.url.pathname),
     [reindexPath('19.def'), reindexPath('22.abc')]
@@ -454,8 +454,42 @@ test('a 500 reindex failure continues and warns after the run', async (t) => {
     )
   );
   assert.ok(!logs.some(({ level }) => level === 'success'));
+  assert.equal(logs.at(-1).message, h.env.message('reindex_reindexFinishedWithFailures', 4, 1, 1));
+  assert.equal(h.summary.textContent, h.env.message('reindex_statusReindexCompletedWithFailures'));
   assert.equal(h.badge.className, 'badge badge-warn');
 });
+
+for (const usePreview of [false, true]) {
+  const source = usePreview ? 'cached preview' : 'live traversal';
+  test(`a 403 during ${source} still reports the earlier 500 failure`, async (t) => {
+    const h = await createReindexHarness(t, {
+      respond: (request, respond) =>
+        request.method === 'PUT'
+          ? fakeResponse([], {
+              status: request.url.pathname === reindexPath('19.def') ? 500 : 403,
+            })
+          : respond(request),
+    });
+    const options = params(h, { includeRobotsIndexFalse: true });
+    if (usePreview) await previewReindexQueue(options);
+    t.mock.method(h.logger, 'log');
+
+    await assert.rejects(runReindexQueue(options), {
+      message: h.env.message('reindex_reindexHttpFailure', 403),
+      status: 403,
+    });
+    assert.deepEqual(
+      h.puts.map((request) => request.url.pathname),
+      [reindexPath('19.def'), reindexPath('22.abc')]
+    );
+    assert.deepEqual(
+      h.logger.log.mock.calls
+        .map(({ arguments: args }) => args)
+        .filter(([level]) => level === 'warn'),
+      [['warn', h.env.message('reindex_failedNodes', '19.def')]]
+    );
+  });
+}
 
 test('five consecutive reindex failures stop the queue', async (t) => {
   const h = await createReindexHarness(t, {

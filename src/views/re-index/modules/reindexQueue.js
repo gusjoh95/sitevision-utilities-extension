@@ -283,8 +283,9 @@ async function maybeReindexNode(
  * `robotsIndex: false` are skipped unless the caller enables the override.
  *
  * @param {ReindexQueueParams} params - Traversal parameters.
- * @returns {Promise<'completed' | 'cancelled' | 'stopped'>} How the operation finished; `stopped`
- *   means repeated reindex request failures ended it early.
+ * @returns {Promise<'completed' | 'completed-with-failures' | 'cancelled' | 'stopped'>} How the
+ *   operation finished; `completed-with-failures` means it reached the end but some reindex
+ *   requests failed, and `stopped` means repeated reindex request failures ended it early.
  */
 export async function runReindexQueue({
   tabId,
@@ -362,43 +363,46 @@ export async function runReindexQueue({
   /** @type {'completed' | 'cancelled'} */
   let reason;
 
-  if (rootExcluded) {
-    logger.log('warn', i18n.getMessage('reindex_unpublishedRootSkipped'));
-    reason = isCancelled ? 'cancelled' : 'completed';
-  } else if (preview) {
-    logger.log('info', i18n.getMessage('reindex_reusingPreview', [String(preview.nodes.length)]));
-    reason = 'completed';
+  try {
+    if (rootExcluded) {
+      logger.log('warn', i18n.getMessage('reindex_unpublishedRootSkipped'));
+      reason = isCancelled ? 'cancelled' : 'completed';
+    } else if (preview) {
+      logger.log('info', i18n.getMessage('reindex_reusingPreview', [String(preview.nodes.length)]));
+      reason = 'completed';
 
-    for (const node of preview.nodes) {
-      if (isCancelled || stopAfterFailures) {
-        reason = 'cancelled';
-        break;
-      }
+      for (const node of preview.nodes) {
+        if (isCancelled || stopAfterFailures) {
+          reason = 'cancelled';
+          break;
+        }
 
-      const wasIndexed = await indexNode(node);
-      if (isCancelled) {
-        reason = 'cancelled';
-        break;
-      }
-      recordProgress(wasIndexed);
-    }
-  } else {
-    logger.log('info', i18n.getMessage('reindex_fetchingRootChildren', [rootNodeId]));
-
-    ({ reason } = await walkReindexTree(
-      { tabId, origin, rootNode, includeUnpublished, apiDelayMs },
-      async (node) => {
-        if (stopAfterFailures) return;
         const wasIndexed = await indexNode(node);
-        if (!isCancelled) recordProgress(wasIndexed);
-      },
-      () => stopAfterFailures
-    ));
+        if (isCancelled) {
+          reason = 'cancelled';
+          break;
+        }
+        recordProgress(wasIndexed);
+      }
+    } else {
+      logger.log('info', i18n.getMessage('reindex_fetchingRootChildren', [rootNodeId]));
+
+      ({ reason } = await walkReindexTree(
+        { tabId, origin, rootNode, includeUnpublished, apiDelayMs },
+        async (node) => {
+          if (stopAfterFailures) return;
+          const wasIndexed = await indexNode(node);
+          if (!isCancelled) recordProgress(wasIndexed);
+        },
+        () => stopAfterFailures
+      ));
+    }
+  } finally {
+    if (failedCount > 0) {
+      logger.log('warn', i18n.getMessage('reindex_failedNodes', [failedNodes.join(', ')]));
+    }
   }
 
-  if (failedCount > 0) {
-    logger.log('warn', i18n.getMessage('reindex_failedNodes', [failedNodes.join(', ')]));
-  }
   if (stopAfterFailures) {
     logger.log(
       'error',
@@ -412,16 +416,28 @@ export async function runReindexQueue({
     setProgressStatus('warn', 'reindex_statusReindexCancelled', processedCount, indexedCount);
     return 'cancelled';
   }
+  if (failedCount > 0) {
+    logger.log(
+      'warn',
+      i18n.getMessage('reindex_reindexFinishedWithFailures', [
+        String(processedCount),
+        String(indexedCount),
+        String(failedCount),
+      ])
+    );
+    setProgressStatus(
+      'warn',
+      'reindex_statusReindexCompletedWithFailures',
+      processedCount,
+      indexedCount
+    );
+    return 'completed-with-failures';
+  }
   logger.log(
-    failedCount > 0 ? 'warn' : 'success',
+    'success',
     i18n.getMessage('reindex_reindexFinished', [String(processedCount), String(indexedCount)])
   );
-  setProgressStatus(
-    failedCount > 0 ? 'warn' : 'success',
-    'reindex_statusReindexCompleted',
-    processedCount,
-    indexedCount
-  );
+  setProgressStatus('success', 'reindex_statusReindexCompleted', processedCount, indexedCount);
   return 'completed';
 }
 

@@ -132,6 +132,7 @@ export async function runReindex(tabId, origin, rootNode, csrfToken, options) {
   );
   const keys = {
     completed: 'reindex_statusReindexCompleted',
+    'completed-with-failures': 'reindex_statusReindexCompletedWithFailures',
     cancelled: 'reindex_statusReindexCancelled',
     stopped: 'reindex_statusReindexStopped',
     error: 'notification_reindexError',

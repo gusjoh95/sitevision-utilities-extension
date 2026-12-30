@@ -550,6 +550,12 @@
   "reindex_statusReindexCompleted": {
     "message": "Omindexeringen slutfördes"
   },
+  "reindex_reindexFinishedWithFailures": {
+    "message": "Klart, men med fel. $1 noder har bearbetats; $2 har indexerats; $3 misslyckades."
+  },
+  "reindex_statusReindexCompletedWithFailures": {
+    "message": "Omindexeringen slutfördes med fel"
+  },
   "reindex_previewingReindexTree": {
     "message": "Förhandsvisar omindexering av nodträdet från roten $1..."
   },

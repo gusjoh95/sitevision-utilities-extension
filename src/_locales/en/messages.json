@@ -550,6 +550,12 @@
   "reindex_statusReindexCompleted": {
     "message": "Reindex completed"
   },
+  "reindex_reindexFinishedWithFailures": {
+    "message": "Finished with failures. Processed $1 nodes; indexed $2; $3 failed."
+  },
+  "reindex_statusReindexCompletedWithFailures": {
+    "message": "Reindex completed with failures"
+  },
   "reindex_previewingReindexTree": {
     "message": "Previewing reindex tree from root $1..."
   },
