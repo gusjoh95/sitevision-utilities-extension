@@ -55,6 +55,6 @@ For Sitevision API references and platform-specific context, consult [sitevision
 - Run `npm run typecheck` after changes to JavaScript or type declarations covered by `jsconfig.json`; it checks `src/` and `types/` without emitting files.
 - Run `npm test` for the Node.js regression suite; add focused tests for behavior introduced or fixed by a change.
 - `npm run format` formats the whole repository. For a focused formatting change, format only the affected files rather than rewriting unrelated files.
-- CI (`.github/workflows/ci.yml`) runs `npm run format:check`, lint, typecheck and `npm test`, then the browser suite.
+- CI (`.github/workflows/ci.yml`) runs `npm run format:check`, lint, typecheck, `npm run check:theme-contrast` and `npm test`, then the browser suite.
 - Versions use four numeric components: major, minor, patch, and platform hotfix. Keep browser manifest versions aligned unless a platform-specific hotfix is intended.
 - When changing a release version, update the matching release notes and `src/resources/releases/versions.json`; use `npm run create-release` to validate and package releases.
