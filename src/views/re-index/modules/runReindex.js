@@ -79,12 +79,13 @@ async function withBeforeUnloadGuard(tabId, logger, operation) {
 /**
  * Creates the view logger, announces an operation, and shares its error handling.
  *
+ * @template {string} R
  * @param {number} tabId - ID of the Sitevision tab.
  * @param {string} origin - Sitevision origin.
  * @param {string} startingMessage - Operation-specific starting status.
  * @param {string} errorPrefix - Operation-specific error message prefix.
- * @param {(logger: import('../../../api/types.js').Logger) => Promise<'completed' | 'cancelled'>} operation
- * @returns {Promise<'completed' | 'cancelled' | 'error'>}
+ * @param {(logger: import('../../../api/types.js').Logger) => Promise<R>} operation
+ * @returns {Promise<R | 'error'>}
  */
 async function runLoggedOperation(tabId, origin, startingMessage, errorPrefix, operation) {
   const logContainer = dom.getRequiredElement('#log-container');
@@ -132,6 +133,7 @@ export async function runReindex(tabId, origin, rootNode, csrfToken, options) {
   const keys = {
     completed: 'reindex_statusReindexCompleted',
     cancelled: 'reindex_statusReindexCancelled',
+    stopped: 'reindex_statusReindexStopped',
     error: 'notification_reindexError',
   };
   await notifications.notifyCompletion(

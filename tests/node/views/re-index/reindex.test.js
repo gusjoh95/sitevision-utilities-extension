@@ -412,6 +412,69 @@ test('a failed reindex request stops the queue before later nodes', async (t) =>
   assert.notEqual(h.badge.className, 'badge badge-success');
 });
 
+test('a 500 reindex failure continues and warns after the run', async (t) => {
+  const h = await createReindexHarness(t, {
+    respond: (request, respond) =>
+      request.method === 'PUT' && request.url.pathname === reindexPath('19.def')
+        ? fakeResponse([], { status: 500 })
+        : respond(request),
+  });
+  const logs = [];
+  const logger = {
+    log(level, message) {
+      logs.push({ level, message });
+    },
+    append() {},
+  };
+
+  const result = await runReindexQueue(params(h, { includeRobotsIndexFalse: true, logger }));
+
+  assert.equal(result, 'completed');
+  assert.deepEqual(
+    h.puts.map((request) => request.url.pathname),
+    [reindexPath('19.def'), reindexPath('22.abc')]
+  );
+  assert.ok(
+    logs.some(
+      ({ level, message }) =>
+        level === 'error' &&
+        message ===
+          h.env.message(
+            'reindex_nodeFailed',
+            'Hidden',
+            '19.def',
+            h.env.message('reindex_reindexHttpFailure', 500)
+          )
+    )
+  );
+  assert.ok(
+    logs.some(
+      ({ level, message }) =>
+        level === 'warn' && message === h.env.message('reindex_failedNodes', '19.def')
+    )
+  );
+  assert.ok(!logs.some(({ level }) => level === 'success'));
+  assert.equal(h.badge.className, 'badge badge-warn');
+});
+
+test('five consecutive reindex failures stop the queue', async (t) => {
+  const h = await createReindexHarness(t, {
+    respond: (request, respond) =>
+      request.method === 'PUT' ? fakeResponse([], { status: 500 }) : respond(request),
+  });
+  h.children['2.abc'] = Array.from({ length: 5 }, (_, index) => ({
+    id: `50.def${index}`,
+    type: 'sv:file',
+    properties: { displayName: `File ${index}` },
+  }));
+
+  const result = await runReindexQueue(params(h, { includeRobotsIndexFalse: true }));
+
+  assert.equal(result, 'stopped');
+  assert.equal(h.puts.length, 5);
+  assert.equal(h.badge.className, 'badge badge-error');
+});
+
 test('invalid child response fails preview instead of reporting an incomplete success', async (t) => {
   const h = await createReindexHarness(t);
   h.children['20.abc'] = { unexpected: 'response' };

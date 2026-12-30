@@ -511,6 +511,12 @@
   "reindex_okArrow": {
     "message": "-> OK"
   },
+  "reindex_nodeFailed": {
+    "message": "Det gick inte att omindexera $1 ($2): $3"
+  },
+  "reindex_failedNodes": {
+    "message": "Noder som inte kunde omindexeras: $1"
+  },
   "reindex_reusingPreview": {
     "message": "Återanvänder förhandsvisning: bearbetar $1 tidigare hittade noder..."
   },
@@ -531,6 +537,12 @@
   },
   "reindex_statusReindexCancelled": {
     "message": "Omindexeringen avbröts"
+  },
+  "reindex_reindexStoppedAfterFailures": {
+    "message": "Omindexeringen stoppades efter $1 misslyckade omindexeringsanrop i rad."
+  },
+  "reindex_statusReindexStopped": {
+    "message": "Omindexeringen stoppades efter upprepade fel"
   },
   "reindex_reindexFinished": {
     "message": "Klart! $1 noder har bearbetats; $2 har indexerats."

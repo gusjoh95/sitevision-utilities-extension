@@ -293,6 +293,8 @@ You are not logged in through the target tab, so no valid session token was foun
 ### A reindex stopped or was cancelled
 
 - Nodes already reindexed are not rolled back. Run the operation again if needed.
+- A failed reindex request for a single node is logged, and the operation continues with the next node. The failed node IDs are listed when the operation ends.
+- The operation stops after five consecutive failed reindex requests, or at the first request that is denied (HTTP 401 or 403) or rate limited (HTTP 429).
 - An invalid child-list response stops the operation and reports an error.
 - If the site starts rate limiting or the session becomes unresponsive, increase the delays.
 

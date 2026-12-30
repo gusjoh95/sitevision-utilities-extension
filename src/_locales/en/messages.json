@@ -511,6 +511,12 @@
   "reindex_okArrow": {
     "message": "-> OK"
   },
+  "reindex_nodeFailed": {
+    "message": "Failed to reindex $1 ($2): $3"
+  },
+  "reindex_failedNodes": {
+    "message": "Nodes that failed to reindex: $1"
+  },
   "reindex_reusingPreview": {
     "message": "Reusing preview: processing $1 previously discovered nodes..."
   },
@@ -531,6 +537,12 @@
   },
   "reindex_statusReindexCancelled": {
     "message": "Reindex cancelled"
+  },
+  "reindex_reindexStoppedAfterFailures": {
+    "message": "Reindex stopped after $1 consecutive failed reindex requests."
+  },
+  "reindex_statusReindexStopped": {
+    "message": "Reindex stopped after repeated failures"
   },
   "reindex_reindexFinished": {
     "message": "Finished! Processed $1 nodes; indexed $2."

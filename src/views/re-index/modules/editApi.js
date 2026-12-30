@@ -1,5 +1,14 @@
 import { i18n, targetTab } from '../../../api/index.js';
 
+export class ReindexHttpError extends Error {
+  /** @param {number} status */
+  constructor(status) {
+    super(i18n.getMessage('reindex_reindexHttpFailure', [String(status)]));
+    this.name = 'ReindexHttpError';
+    this.status = status;
+  }
+}
+
 /**
  * Triggers reindex on a single node via the Sitevision Edit API.
  *
@@ -19,7 +28,7 @@ export async function reindexSingleNode(tabId, origin, nodeId, csrfToken) {
       headers: { 'x-csrf-token': csrfToken },
     },
   });
-  if (!res.ok) throw new Error(i18n.getMessage('reindex_reindexHttpFailure', [String(res.status)]));
+  if (!res.ok) throw new ReindexHttpError(res.status);
 
   return res;
 }
