@@ -1,12 +1,14 @@
 <!doctype html>
-<html lang="sv">
+<html lang="en">
   <head>
-    <title data-i18n="options_optionsTitle"></title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script src="../../resources/script/theme-init.js"></script>
     <link rel="stylesheet" href="../../resources/style/base.css" />
     <link rel="stylesheet" href="../../resources/style/json.css" />
-    <link rel="stylesheet" type="text/css" href="options.css" />
     <link id="json-theme" href="../../resources/style/json-themes/default.css" rel="stylesheet" />
+    <link rel="stylesheet" href="options.css" />
+    <title data-i18n="options_optionsTitle"></title>
   </head>
 
   <body>
@@ -85,16 +87,24 @@
           data-i18n-tooltip="options_richJsonViewHelp"
           data-tooltip="Enables syntax highlighting and clickable node traversal in the properties view."
         >
-          <input type="checkbox" id="use-syntax-highlighting" aria-describedby="syntax-desc" />
+          <input
+            type="checkbox"
+            id="use-syntax-highlighting"
+            aria-describedby="use-syntax-highlighting-help"
+          />
           <span data-i18n="options_richJsonView"></span>
-          <span id="syntax-desc" class="sr-only" data-i18n="options_richJsonViewHelp">
+          <span
+            id="use-syntax-highlighting-help"
+            class="sr-only"
+            data-i18n="options_richJsonViewHelp"
+          >
             Enables syntax highlighting and clickable node traversal in the properties view.
           </span>
         </label>
         <div>
           <label for="theme-dropdown">
             <span data-i18n="options_jsonTheme"></span>
-            <select name="Theme" id="theme-dropdown">
+            <select name="json-theme" id="theme-dropdown">
               <option value="" data-i18n="common_default"></option>
             </select>
           </label>

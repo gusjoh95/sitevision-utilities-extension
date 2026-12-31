@@ -1,10 +1,12 @@
 <!doctype html>
-<html lang="sv">
+<html lang="en">
   <head>
-    <title>SV-Utilities</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script src="../../resources/script/theme-init.js"></script>
-    <link rel="stylesheet" type="text/css" href="../../resources/style/base.css" />
-    <link rel="stylesheet" type="text/css" href="popup.css" />
+    <link rel="stylesheet" href="../../resources/style/base.css" />
+    <link rel="stylesheet" href="popup.css" />
+    <title data-i18n="manifest_extensionName"></title>
   </head>
 
   <body>
@@ -123,25 +125,34 @@
       <div id="session-params-wrapper">
         <h2 data-i18n="common_sessionParameters"></h2>
         <div id="session-params-form">
-          <label data-i18n-tooltip="popup_profilingTooltip">
+          <label
+            data-i18n-tooltip="popup_profilingTooltip"
+            data-tooltip="Displays profiling results to help analyze page performance."
+          >
             <input type="checkbox" disabled id="toggle-profiling" />
             <span>?profiling=true</span>
-            <span class="sr-only">
-              <span data-i18n="popup_profilingTooltip"></span>
+            <span class="sr-only" data-i18n="popup_profilingTooltip">
+              Displays profiling results to help analyze page performance.
             </span>
           </label>
-          <label data-i18n-tooltip="popup_jsdebugTooltip">
+          <label
+            data-i18n-tooltip="popup_jsdebugTooltip"
+            data-tooltip="Disables minification and bundling of Sitevision CSS and JavaScript."
+          >
             <input type="checkbox" disabled id="toggle-jsdebug" />
             <span>?jsdebug=true</span>
-            <span class="sr-only">
-              <span data-i18n="popup_jsdebugTooltip"></span>
+            <span class="sr-only" data-i18n="popup_jsdebugTooltip">
+              Disables minification and bundling of Sitevision CSS and JavaScript.
             </span>
           </label>
-          <label data-i18n-tooltip="popup_slimrenderTooltip">
+          <label
+            data-i18n-tooltip="popup_slimrenderTooltip"
+            data-tooltip="Enables a lightweight rendering mode that reduces the amount of CSS and JavaScript."
+          >
             <input type="checkbox" disabled id="toggle-slimrender" />
             <span>?slimRender=true</span>
-            <span class="sr-only">
-              <span data-i18n="popup_slimrenderTooltip"></span>
+            <span class="sr-only" data-i18n="popup_slimrenderTooltip">
+              Enables a lightweight rendering mode that reduces the amount of CSS and JavaScript.
             </span>
           </label>
         </div>
