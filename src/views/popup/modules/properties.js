@@ -56,7 +56,7 @@ export async function initProperties(
     event.preventDefault();
 
     /** @type {HTMLInputElement} */
-    const checkedRadio = dom.getRequiredElement('input[name="radio"]:checked');
+    const checkedRadio = dom.getRequiredElement('input[name="version"]:checked');
     const version = checkedRadio.value;
 
     let node;

@@ -54,7 +54,7 @@ const openers = [
     params: { origin: 'https://example.test', version: '1', node: '4.abc', anchorTabId: '42' },
     failureKey: 'common_errorPrefix',
     async open(env) {
-      env.$('input[name="radio"]:checked').value = '1';
+      env.$('input[name="version"]:checked').value = '1';
       await initProperties(tab, { pageId: '4.abc' });
       await env.$('#properties-form').emit('submit', {
         submitter: new FakeElement('button', { value: 'getCurrentPage' }),
@@ -101,7 +101,7 @@ test('popup windows use the browser namespace and preserve special characters in
     globals: { chrome: undefined },
     elements: { '#properties-id-input': { value: '19.abc&version=0 +#' } },
   });
-  env.$('input[name="radio"]:checked').value = '1';
+  env.$('input[name="version"]:checked').value = '1';
 
   await initReindex(tab, '19.abc&test=1 +#');
   await env.$('#reindex-tree').emit('click');
